@@ -28,7 +28,7 @@
 | `a03b43f` | "the CCN Cloud" throughout |
 | `34d8a46` | the Game of Life and Mines; the kernel's `lifeRun` and `puzzles`; "the CCN Cloud" in the pages' own words |
 
-| (this commit) | Sudoku and Nonograms; the kernel's puzzles for them; the shared page parts |
+| `da87e43` | Sudoku and Nonograms; the kernel's puzzles for them; the shared page parts |
 
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0
