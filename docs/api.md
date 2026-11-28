@@ -1,6 +1,6 @@
 # CCN Casual Games: reference of every call
 
-*CCNG 1.0a1 · updated 28 November 2026, 20:51 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
+*CCNG 1.0a1 · updated 28 November 2026, 21:19 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
 
 ## 1. How to read this
 
@@ -98,7 +98,7 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 *Each needs `key`: the owner's pass key (`Games/passkey`), or a judge's key (`Games/judges`, an association of judge's name → key, kept by the owner). Spaces and surrounding quotes in keys are ignored, as everywhere in CCN.*
 
 1. **`whoami`:** replies `role` (`owner` or `judge`) and `name`.
-2. **`createRound`** (the owner only): request `game`, `params` (for the Tower of Hanoi, `discs` 3 to 8 and `start` `classic` or `scrambled`; for Mines, `rows` and `cols` 5 to 30 and `mines` 1 to rows × cols − 9; for Sudoku, `level`; for Nonograms and Snake, `size`; for Doubles, none, `{}`; for Tangram, `kind`, `square` or `shape`), `opens` and `closes` (ISO times, closes after opens), `description`, `prize` (in words), `finalists` (1 to 100; 10 if not given). The CCN Cloud chooses the seed; for Mines, one whose board can be solved without guessing (if none is found within 15 seconds, the reply says so, and the call can simply be made again). Replies `round`, with its `id` (`<year>-<month>-<game>-<nn>`, by the month of opening) and `seed`. Kept at `Games/rounds/<id>` and listed in `Games/rounds/index`.
+2. **`createRound`** (the owner only): request `game`, `params` (for the Tower of Hanoi, `discs` 3 to 8 and `start` `classic` or `scrambled`; for Mines, `rows` and `cols` 5 to 30 and `mines` 1 to rows × cols − 9; for Sudoku, `level`; for Nonograms and Snake, `size`; for Doubles, none, `{}`; for Tangram, `kind`, `square` or `shape`; for Ring Tower, `level`, 1 to 20), `opens` and `closes` (ISO times, closes after opens), `description`, `prize` (in words), `finalists` (1 to 100; 10 if not given). The CCN Cloud chooses the seed; for Mines, one whose board can be solved without guessing (if none is found within 15 seconds, the reply says so, and the call can simply be made again). Replies `round`, with its `id` (`<year>-<month>-<game>-<nn>`, by the month of opening) and `seed`. Kept at `Games/rounds/<id>` and listed in `Games/rounds/index`.
 3. **`listRounds`:** every round, closed ones included, with `seed` and `players` (the number of players with a score).
 4. **`finalists`:** request `id`; replies the best `finalists` players with, for each, the `player` identifier, the whole `record` (for the replay), and the latest verdict with who gave it and why.
 5. **`verdict`:** request `round`, `player`, `verdict` (`confirmed` or `disqualified`) and `reason` (needed for a disqualification). Each verdict is kept as its own object (`Games/verdicts/<round>/<player>-<uuid>`); the latest is the one in force. A disqualified player leaves the ranking; nothing is deleted.
@@ -134,6 +134,8 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 | `tgClip[a, b]` | exact: the area of two convex polygons' intersection, with √2 kept exact |
 | `tgFillsQ[placed, solution]` | exact: no overlap, and each piece wholly in the silhouette |
 | `tgOutline`, `tgGenerate`, `tangramPuzzle`, `tangramFreshSeed`, `tangramReplay[record]` | the outline, a silhouette from a seed, the puzzle, a seed, the judgement |
+| `ringParamsQ`, `ringBelow`, `ringStart[params, seed]` | Ring Tower: the level, a draw from the seed, the tower and guard at tick 0 |
+| `ringCoversQ`, `ringStep[state, fire]`, `ringScore`, `ringReplay[record]` | Ring Tower: the guard on the line, a tick, the score, the judgement |
 | `gamesGet`, `gamesPut` | the only functions that touch the CCN Cloud (read, and write privately) |
 | `gamesKernelDeploy[]` | deploys the API at `GamesKernel`, public for execution |
 | `ffGamesKernelSave[]` | the release: saves the functions to `AI/freeform/ff/gameskernel/` and deploys |
@@ -225,6 +227,24 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 4. **`fills(placements, outline)`:** the approximate check, to notice the end; **`replay(record, outline)`:** the last placement of each piece counts; score 7000 ÷ placements when filled.
 5. **The exact check is the CCN Cloud's alone** (`tgFillsQ`).
 
+## 9d4. `games/ringtower/ringtower-rules.js`: the rules of Ring Tower
+
+1. **Units:** 30 ticks a second; angles are whole numbers, 36 000 to a full turn (hundredths of a degree); the cannon's line is angle 0.
+2. **`start(params, seed)`:** level 1 to 20; 20 + 5 × level rings, each needing two hits with chance min(40, 5 × (level − 1)) in 100, else one, and one of six colours; then the guard: 1 to 4 arcs (one more every six levels), each 30 to 50 degrees wide, spread evenly round with a little drawn offset; the speed, 1.2 + 0.12 × level degrees a tick plus up to 0.6 more drawn; the starting angle; and from level 3 the tick of the first reversal (2 to 6 seconds in). Everything is drawn from the seed with xorshift32, in this order.
+3. **`guardCovers(state)`**, **`canFire(state)`** (at most one shot every 4 ticks).
+4. **`step(state, fire)`:** one tick, in this order: the tick counts on; the guard turns; it reverses if this is the tick drawn (and the next reversal is drawn, 2 to 6 seconds on); the shots arriving now (6 ticks after firing) each take one hit off the top ring, unless the guard covers the line, which ends the game; then a new shot is fired if asked.
+5. **`score(state)`:** 10 for each ring that fell; clearing the tower adds 1000, and 1000 less a third of the ticks taken (never below 0).
+6. **`replay(record)`:** moves are the ticks at which shots were fired, rising, at least 4 apart; `record.ticks` is how many ticks were played (at most 30 000). The reasons: `cleared`, `hit the guard`, `stopped`, or why the record was refused (`bad parameters`, `no moves`, `tick t after the game ended`, `illegal move at i`). `optimal` is the hits the tower needs. The kernel's `ringReplay` is the same, statement for statement.
+
+## 9d5. `kit/k3d.js`: the shared 3D parts
+
+1. **`THREE`:** three.js r186, vendored in `kit/three/` (its README names the release and the licence).
+2. **`PALETTE`:** CCN's colours, and six piece colours told apart also with colour-blindness.
+3. **`stage(canvas, {fov, background, aspect})`:** a WebGL renderer, scene, soft lights and camera, resizing with the page; `ok` is false when the device cannot draw 3D, and the page says so.
+4. **`TickClock(tps, onTick, onDraw)`:** runs the rules at a fixed number of ticks a second whatever the device's speed, catching up at most 8 ticks after a slow frame, and draws in between with `alpha`, how far play is towards the next tick. `start()`, `stop()`, `running`.
+5. **`holdInput(target, keys)`:** `held()`, and `taps()`, the presses begun since it was last asked, so that a quick tap between two ticks is not lost.
+6. **`bursts(scene)`:** pieces that fly and fall, for show only; **`toRadians(a, full)`**.
+
 ## 9e. `kit/play-common.js`: parts of the game pages
 
 1. **`showRounds(game, box, describe, onPlay, name)`**, **`playRound(id, box, onPlay)`**, **`askToRegister()`**, **`showMine(game, box, describe)`**.
@@ -236,7 +256,8 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 3. **`node tests/sudoku-nonogram-rules.test.mjs`:** 42 Sudoku and 36 Nonogram games on puzzles made by the kernel (`tests/sn-puzzles.json`).
 4. **`node tests/doubles-snake-rules.test.mjs`:** a known slide and tick, 20 Doubles and 35 Snake games.
 5. **`node tests/tangram-rules.test.mjs`:** 64 placements and 44 Tangram games, on silhouettes made by the kernel (`tests/tg-puzzles.json`).
-6. **`tests/GamesKernelTests.nb`:** run in a separate `wolframscript` with every cloud function blocked (section 2 of `kernel/README.md`): the kernel's rules on every recorded game and case above and on the generator, the no-guess check, that Sudoku puzzles are solvable by reasoning alone, a Mines round from creation to ranking, a Sudoku round giving its puzzle but never its solution, a Snake round, the same Tangram corners for every piece, turn and flip and the same judgement of every recorded Tangram game (now exact), a Tangram round giving its outline but never its solution, and the tests of every call against a store held in memory: 59 results. Last run 28 November 2026, 20:48: all true.
+6. **`node tests/ringtower-rules.test.mjs`:** the guard's edges, and 39 Ring Tower games on every level, by a careful, a patient and a careless test player (`tools/make_ringtower_records.mjs`).
+7. **`tests/GamesKernelTests.nb`:** run in a separate `wolframscript` with every cloud function blocked (section 2 of `kernel/README.md`): the kernel's rules on every recorded game and case above and on the generator, the no-guess check, that Sudoku puzzles are solvable by reasoning alone, a Mines round from creation to ranking, a Sudoku round giving its puzzle but never its solution, a Snake round, the same Tangram corners for every piece, turn and flip and the same judgement of every recorded Tangram game (now exact), a Tangram round giving its outline but never its solution, the same judgement of every recorded Ring Tower game, and the tests of every call against a store held in memory: 60 results. Last run 28 November 2026, 21:13: all true.
 
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0

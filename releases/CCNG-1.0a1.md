@@ -1,6 +1,6 @@
 # CCNG 1.0a1
 
-*The first alpha of CCN Casual Games. Internal: the commits behind this version. Updated 28 November 2026, 20:51 (Europe/Dublin).*
+*The first alpha of CCN Casual Games. Internal: the commits behind this version. Updated 28 November 2026, 21:20 (Europe/Dublin).*
 
 ## 1. What it holds
 
@@ -11,8 +11,9 @@
 5. **Sudoku** and **Nonograms** (`games/sudoku/`, `games/nonograms/`): puzzles made only by the CCN Cloud, solvable by reasoning alone, kept for offline play; the device never holds a solution.
 6. **Doubles** (CCN's sliding-number game) and **Snake** (`games/doubles/`, `games/snake/`): played on the device; Snake in ticks, every turn recorded with its tick; both replayed by the CCN Cloud.
 7. **Tangram** (`games/tangram/`): the classic square, and silhouettes built by the CCN Cloud from seeds; exact placements; the CCN Cloud's exact check, in the Wolfram Language.
-8. **The ranking page** and **the organisers' and judges' page** (`ranking.html`, `admin/`).
-9. **The kernel** `kernel/ff_gameskernel.nb` (cell `2d4649c9-5dce-4111-986a-f96fd288a5b1`), and its tests.
+8. **Ring Tower** (`games/ringtower/`), the first 3D game, and the shared 3D kit (`kit/k3d.js`, three.js r186 in `kit/three/`): 20 levels; the tower and guard drawn from the seed; every shot recorded by its tick and replayed by the CCN Cloud.
+9. **The ranking page** and **the organisers' and judges' page** (`ranking.html`, `admin/`).
+10. **The kernel** `kernel/ff_gameskernel.nb` (cell `2d4649c9-5dce-4111-986a-f96fd288a5b1`), and its tests.
 
 ## 2. State
 
