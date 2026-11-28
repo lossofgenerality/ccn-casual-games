@@ -31,7 +31,7 @@
 
 | `da87e43` | Sudoku and Nonograms; the kernel's puzzles for them; the shared page parts |
 
-| (this commit) | Doubles and Snake |
+| `4b8ee23` | Doubles and Snake |
 
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0
