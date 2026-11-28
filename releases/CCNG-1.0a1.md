@@ -25,7 +25,7 @@
 
 | `cb0d87c` | the commit behind the release, in this file |
 | `a03b43f` | "the CCN Cloud" throughout |
-| (this commit) | the Game of Life and Mines; the kernel's `lifeRun` and `puzzles`; "the CCN Cloud" in the pages' own words |
+| `34d8a46` | the Game of Life and Mines; the kernel's `lifeRun` and `puzzles`; "the CCN Cloud" in the pages' own words |
 
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0
