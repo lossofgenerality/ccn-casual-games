@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://www.wolframcloud.com">
+<meta name="robots" content="noindex">
+<title>Organisers · CCN Casual Games</title>
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="../kit/ccng.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<header class="ccng-top">
+  <a class="tile" href="../" aria-label="CCN Casual Games, home">CCN</a>
+  <div class="title">Organisers and judges<small>CCN Casual Games</small></div>
+</header>
+<main>
+  <section class="card" id="signin">
+    <h2>Sign in</h2>
+    <p class="small">The owner signs in with the pass key kept in the Cloud as <code>Games/passkey</code>; each judge with the key the owner gave them. The key is kept only in this page while it is open, never stored.</p>
+    <div class="row"><input id="key" type="password" autocomplete="off" placeholder="your key" aria-label="Key"><button id="go">Sign in</button></div>
+    <p id="who" class="small" aria-live="polite"></p>
+  </section>
+
+  <section class="card" id="create" hidden>
+    <h2>New round</h2>
+    <div class="row">
+      <div><label for="c-game">Game</label><select id="c-game"><option value="hanoi">Tower of Hanoi</option></select></div>
+      <div><label for="c-discs">Discs</label><select id="c-discs"></select></div>
+      <div><label for="c-start">Start</label><select id="c-start"><option value="scrambled">Scrambled</option><option value="classic">Classic</option></select></div>
+      <div><label for="c-fin">Finalists</label><input id="c-fin" type="number" min="1" max="100" value="10"></div>
+    </div>
+    <div class="row">
+      <div><label for="c-opens">Opens (your local time)</label><input id="c-opens" type="datetime-local"></div>
+      <div><label for="c-closes">Closes (your local time)</label><input id="c-closes" type="datetime-local"></div>
+    </div>
+    <label for="c-desc">Description</label><input id="c-desc" class="wide" maxlength="120">
+    <label for="c-prize">Prize, in words</label><input id="c-prize" class="wide" maxlength="120">
+    <p class="small muted">The Cloud chooses the round's seed and keeps it secret until the round opens.</p>
+    <div class="row"><button id="c-go">Create the round</button><span id="c-out" class="small" aria-live="polite"></span></div>
+  </section>
+
+  <section class="card" id="rounds-card" hidden>
+    <h2>Rounds</h2>
+    <div id="rounds"></div>
+  </section>
+
+  <section class="card" id="round-card" hidden>
+    <h2 id="r-title">Finalists</h2>
+    <p id="r-about" class="small muted"></p>
+    <div class="row noprint"><button class="quiet" id="export">Export CSV</button><button class="quiet" id="print">Print, or save as PDF</button></div>
+    <div id="finalists"></div>
+  </section>
+
+  <section class="card" id="replay-card" hidden>
+    <h2 id="p-title">Replay</h2>
+    <svg id="p-board" viewBox="0 0 600 300" aria-label="The game, replayed"></svg>
+    <div class="row noprint"><button class="quiet" id="p-first">⏮</button><button class="quiet" id="p-back">◀</button><span id="p-step" class="chip">0 / 0</span><button class="quiet" id="p-next">▶</button><button class="quiet" id="p-last">⏭</button></div>
+    <p id="p-result" class="small"></p>
+  </section>
+</main>
+<script type="module" src="admin.js"></script>
+</body>
+</html>

@@ -1,14 +1,34 @@
 # CCN Casual Games
 
-*Updated 28 November 2026, 14:30 (Europe/Dublin).*
+*Updated 28 November 2026, 15:00 (Europe/Dublin).*
 
 CCN's own versions of well-known mobile and browser games, 2D and 3D, played in the browser and installable on phones as a web app, with every internal operation in the Wolfram Cloud. For games from other studios, only how a game plays is followed; the art, names and characters are CCN's own. Traditional games free of anyone's rights are made in full.
 
 ## State
 
-1. **Release in preparation:** CCNG 1.0a1. Nothing is built yet.
-2. **Design for approval:** [`docs/competitions.md`](docs/competitions.md) (and `.pdf`): offline play, rankings and competitions with prizes, the Cloud's replay of every game.
-3. **First game:** the Tower of Hanoi.
+1. **Release:** CCNG 1.0a1, built and tested; the kernel awaits the account `ccn` (30 November or 1 December 2026).
+2. **First game:** the Tower of Hanoi, in the browser and installable on phones and computers, playable offline.
+3. **Documents** (each also as `.pdf`):
+   3.1. [`docs/user-guide-hanoi.md`](docs/user-guide-hanoi.md): for players;\
+   3.2. [`docs/organisers-guide.md`](docs/organisers-guide.md): for the owner and the finalist judges;\
+   3.3. [`docs/api.md`](docs/api.md): every call of the kernel and of the pages;\
+   3.4. [`docs/competitions.md`](docs/competitions.md): the approved design of rankings and competitions;\
+   3.5. [`kernel/README.md`](kernel/README.md): releasing and testing the kernel;\
+   3.6. [`releases/CCNG-1.0a1.md`](releases/CCNG-1.0a1.md): what the release holds.
+4. **Screenshots:** `docs/screenshots/`, for iPhone, Pixel and desktop.
+
+## Layout
+
+1. `index.html`, `ranking.html`, `manifest.webmanifest`, `sw.js`, `icons/`: the site and the installable app.
+2. `kit/`: the shared code; the kernel's address is the one line in `kit/config.js`.
+3. `games/hanoi/`: the Tower of Hanoi; its rules in `hanoi-rules.js`, the same as the kernel's.
+4. `admin/`: the organisers' and judges' page.
+5. `kernel/ff_gameskernel.nb`: GamesKernel, for the Wolfram Cloud; `tests/`: the tests of both halves.
+6. `tools/`: `stamp_build.py` (the build stamp) and `make_hanoi_records.mjs` (the recorded games).
+
+## Publishing
+
+The site is plain files: GitHub Pages from the repository's root serves it as it is.
 
 ## The order of games
 

@@ -1,0 +1,26 @@
+// CCN Casual Games · the service worker: keeps every page and script on the device, so that the games play offline.
+// The Wolfram Cloud is never cached: its calls always go to the network.
+// The cache's name carries the build, so a new build replaces the old pages (tools/stamp_build.py stamps it).
+// © Computational Classnotes · CC BY-NC-SA 4.0
+const BUILD = '2026.11.28-1448';
+const CACHE = 'ccng-' + BUILD;
+const SHELL = [
+  './', 'index.html', 'ranking.html', 'manifest.webmanifest',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/icon-180.png',
+  'kit/ccng.css', 'kit/config.js', 'kit/version.js', 'kit/rng.js', 'kit/kernel.js', 'kit/player.js', 'kit/queue.js', 'kit/rounds.js', 'kit/ui.js', 'kit/home.js', 'kit/ranking.js',
+  'games/hanoi/', 'games/hanoi/index.html', 'games/hanoi/hanoi.css', 'games/hanoi/hanoi.js', 'games/hanoi/hanoi-rules.js',
+];
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('ccng-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin) return;   // the Cloud: always the network
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).then((res) => {
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
+    return res;
+  })));
+});

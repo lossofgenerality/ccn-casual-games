@@ -1,0 +1,163 @@
+# CCN Casual Games: reference of every call
+
+*CCNG 1.0a1 · updated 28 November 2026, 15:00 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
+
+## 1. How to read this
+
+1. **Two halves.** Section 2 is the kernel in the Wolfram Cloud, `GamesKernel` (from `kernel/ff_gameskernel.nb`); sections 3 to 9 are the JavaScript modules of the pages.
+2. **Every call to the kernel** is an HTTP `POST` to its address with three form fields:
+   2.1. `mode`: the name of the call, as in section 2;\
+   2.2. `data`: the call's request, as JSON text (`{}` when it takes none);\
+   2.3. `key`: the organiser's or a judge's key, for the organisers' calls only; otherwise empty.
+3. **Every reply** is JSON with `ok`: `true` with the call's fields, or `false` with `error`, a sentence in plain English.
+4. **The address:** `https://www.wolframcloud.com/obj/ccn/GamesKernel` once released in the account `ccn` (set in one line, `kit/config.js`).
+5. **Trying a call by hand:**
+
+```
+curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=ping
+curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSolve --data-urlencode 'data={"position":[0,0,0]}'
+```
+
+## 2. The kernel's calls
+
+*All limits hold for every call: a request of at most 256 KB, 20 seconds and 256 MB; past them the reply is an error. The kernel never deletes anything, and holds no AI key.*
+
+### 2.1. `ping`: is the kernel live?
+
+1. **Request:** none.
+2. **Reply:** `kernel`, `release`, `build`, `passKeyFound` (whether `Games/passkey` holds a key of at least 20 characters; true or false only), `judgesFound` (whether `Games/judges` exists), `time` (ISO, UTC).
+
+```json
+{"ok":true,"kernel":"GamesKernel","release":"CCNG 1.0a1","build":"2026.11.28-1450","passKeyFound":true,"judgesFound":true,"time":"2026-12-02T12:00:00Z"}
+```
+
+### 2.2. `register`: a player joins, or changes nickname
+
+1. **Request:** `key` (the player key, 64 hexadecimal characters, made on the device), `nickname` (2 to 20 letters, digits, spaces, dots, dashes or underscores; not containing *admin*, *judge*, *ccn*, *official* or *moderator*), `adult` (must be `true`: players must be 18 or over).
+2. **Reply:** `player` (the identifier, `p_` and 12 hexadecimal characters, derived from the key), `nickname`.
+3. **Kept:** `Games/players/<player>`: the nickname, a random salt and the SHA-256 of salt and key; **never the key itself.** A second `register` with the same key changes the nickname; a different key with the same identifier is refused.
+4. **Errors:** the player key must be 64 hexadecimal characters; players must be 18 or over; the nickname must be …; this player key does not match.
+
+### 2.3. `rounds`: the open and coming rounds
+
+1. **Request:** none.
+2. **Reply:** `rounds`: each with `id`, `game`, `params`, `opens`, `closes`, `description`, `prize`, `finalists`, `state` (`coming` or `open`). **No seeds.** Closed rounds are not listed.
+
+### 2.4. `round`: one open round, with its seed
+
+1. **Request:** `id`.
+2. **Reply:** `round`: as in 2.3, with `seed`.
+3. **Errors:** no such round; the round has not opened yet (the seed stays secret until then).
+
+### 2.5. `submit`: a finished game, to be replayed and judged
+
+1. **Request:** `record` (section 4 of `docs/competitions.md`), and `key` (the player key; needed for a round).
+2. **What the kernel does:** checks that the game is known and was played under this release's rules; **replays the moves** under the rules (for the Tower of Hanoi, `hanoiReplay`) and computes the result itself; for a round, also checks that the round is open by the Cloud's clock, that the seed and parameters are the round's, that the player key matches the player, and that `recordId` is 32 hexadecimal characters.
+3. **Reply:** `result` (`valid`, `solved`, `moves`, `optimal`, `score`, `reason`), `ranked` (`false` for free play), and for a round, `place` in the ranking.
+4. **Kept, for a round:** the record and its result at `Games/records/<round>/<recordId>`, and the player's best at `Games/best/<round>` when the score is higher than the player's best so far (an equal score does not replace it, so a tie goes to the earlier submission). Free play is not kept.
+5. **Sent twice:** the same `recordId` again returns the first result, with `already: true`; nothing is kept twice.
+6. **Errors:** no record; unknown game; this record was played under other rules; no such round; the round is not open; this record is not of this round's puzzle; unknown player, or the player key does not match; the record needs a recordId of 32 hexadecimal characters.
+
+```json
+{"ok":true,"result":{"valid":true,"solved":true,"moves":15,"optimal":15,"score":4000,"reason":"solved"},"ranked":true,"place":1}
+```
+
+### 2.6. `ranking`: a round's public ranking
+
+1. **Request:** `id`.
+2. **Reply:** `round` (as in 2.3), `ranking`: each with `place`, `nickname`, `code` (the last six characters of the player identifier), `score`, `received`, `verdict` (`confirmed`, or `null`). Disqualified players are left out. **No player identifiers and no records** are given to the public.
+
+### 2.7. `hanoiSolve`: a hint
+
+1. **Request:** `position`: a list of 3 to 8 pegs (0, 1 or 2), the peg of each disc, the smallest first.
+2. **Reply:** `next` (one best move, `[from, to]`, or `null` when solved), `optimal` (the fewest moves left).
+
+```json
+{"ok":true,"next":[0,2],"optimal":7}
+```
+
+### 2.8. The organisers' calls
+
+*Each needs `key`: the owner's pass key (`Games/passkey`), or a judge's key (`Games/judges`, an association of judge's name → key, kept by the owner). Spaces and surrounding quotes in keys are ignored, as everywhere in CCN.*
+
+1. **`whoami`:** replies `role` (`owner` or `judge`) and `name`.
+2. **`createRound`** (the owner only): request `game`, `params` (for the Tower of Hanoi, `discs` 3 to 8 and `start` `classic` or `scrambled`), `opens` and `closes` (ISO times, closes after opens), `description`, `prize` (in words), `finalists` (1 to 100; 10 if not given). The Cloud chooses the seed. Replies `round`, with its `id` (`<year>-<month>-<game>-<nn>`, by the month of opening) and `seed`. Kept at `Games/rounds/<id>` and listed in `Games/rounds/index`.
+3. **`listRounds`:** every round, closed ones included, with `seed` and `players` (the number of players with a score).
+4. **`finalists`:** request `id`; replies the best `finalists` players with, for each, the `player` identifier, the whole `record` (for the replay), and the latest verdict with who gave it and why.
+5. **`verdict`:** request `round`, `player`, `verdict` (`confirmed` or `disqualified`) and `reason` (needed for a disqualification). Each verdict is kept as its own object (`Games/verdicts/<round>/<player>-<uuid>`); the latest is the one in force. A disqualified player leaves the ranking; nothing is deleted.
+6. **`export`:** request `id`; replies `csv`: place, nickname, code, score, received, verdict.
+7. **Logged:** `createRound` and `verdict` write a line to `Games/log/<date>/<uuid>`: what, by whom (the owner or the judge's name), when.
+
+### 2.9. The kernel's functions (inside `ff_gameskernel.nb`)
+
+| Function | Does |
+|---|---|
+| `gamesKernel[mode, data, key]` | the entry point: limits, JSON, dispatch to `gamesMode` |
+| `gamesMode[mode, data, key]` | one definition per call above |
+| `xorshift32[x]` | one step of the generator (section 3) |
+| `hanoiStart[discs, start, seed]` | the starting position, or `$Failed` |
+| `hanoiLegalQ`, `hanoiApply`, `hanoiTop`, `hanoiSolvedQ` | the rules of a move |
+| `hanoiOptimal[pos]`, `hanoiNext[pos]` | the fewest moves left, and one best move |
+| `hanoiScore[discs, optimal, moves, solved]` | ⌊1000 × discs × optimal ÷ moves⌋, 0 if not solved |
+| `hanoiReplay[record]` | the whole judgement of a record |
+| `gamesGet`, `gamesPut` | the only functions that touch the Cloud (read, and write privately) |
+| `gamesKernelDeploy[]` | deploys the API at `GamesKernel`, public for execution |
+| `ffGamesKernelSave[]` | the release: saves the functions to `AI/freeform/ff/gameskernel/` and deploys |
+
+## 3. `kit/rng.js`: the generator
+
+1. **`xorshift32(x)`:** one step, on an unsigned 32-bit whole number; the same sequence as the kernel's `xorshift32`, bit for bit (tested: `tests/hanoi-records.json`, `xorshift32`).
+2. **`new Rng(seed)`:** a stream from a seed of 1 to 2³² − 1; `.next()` gives the next number; `.below(n)` a number from 0 to n − 1.
+3. **`freshSeed()`:** a seed for free play, from the device's secure random source.
+
+## 4. `kit/kernel.js`: talking to the Cloud
+
+1. **`callKernel(mode, data = {}, key = '')`:** one call (section 2); resolves to the reply, or to `{ok:false, unreachable:true, error}` when the Cloud cannot be reached (offline, or not yet released), after at most 15 seconds.
+2. **`cloudConnected()`:** true when `ping` answers.
+
+## 5. `kit/player.js`: the player on this device
+
+1. **`getPlayer()`:** `{key, id, nickname, adult}`, made on first use and kept in `localStorage` (`ccng.player`).
+2. **`savePlayer(p)`**, **`newKey()`** (64 hexadecimal characters).
+3. **`recoveryCode(key)`:** the key in eight groups of eight.
+4. **`restoreFromCode(code)`:** brings a player to this device; spaces and other characters are ignored; null if the code is not valid.
+5. **`register(nickname, adult)`:** calls `register` (2.2); on success keeps the identifier.
+
+## 6. `kit/queue.js`: games kept on this device
+
+1. **`newRecordId()`:** 32 hexadecimal characters.
+2. **`enqueue(record)`:** keeps a finished game in IndexedDB (`ccng`, store `records`) as `waiting`.
+3. **`listRecords()`:** every kept game, newest first, each with `status` (`waiting`, `judged` with `result` and `place`, or `refused` with `error`).
+4. **`flush()`:** sends the waiting games, oldest first, each once; stops at the first that cannot reach the Cloud; resolves to `{sent, waiting, unreachable}`.
+
+## 7. `kit/rounds.js`: rounds
+
+1. **`getRounds()`:** calls `rounds` (2.3), keeping a copy on the device; offline, gives the copy with `fromCache: true`.
+2. **`getRound(id)`:** calls `round` (2.4) and keeps it, so that a round fetched once can be played offline.
+3. **`getRanking(id)`:** calls `ranking` (2.6).
+4. **`timeLeft(iso)`:** "4 days 23 h", or "closed".
+
+## 8. `kit/ui.js`: shared parts of the pages
+
+1. **`el(tag, attrs, ...children)`:** builds an element; `on…` attributes become event listeners.
+2. **`footer(root)`:** release, build, credits and copyright.
+3. **`cloudStatus(chip, onChange)`:** shows *Offline*, *Cloud not yet connected* or *Cloud connected*, checks again when the network changes, and sends waiting games when connected.
+4. **`installButton(button)`:** shows the button only where the browser offers installing.
+5. **`offlineReady(base)`:** registers the service worker (`sw.js`).
+
+## 9. `games/hanoi/hanoi-rules.js`: the rules of the Tower of Hanoi
+
+1. **The position:** `pos[d − 1]` is the peg (0 left, 1 middle, 2 right) of disc `d`, disc 1 the smallest; the goal is every disc on peg 2 (`TARGET`).
+2. **`startPosition(discs, start, seed)`:** `classic`, all on peg 0; `scrambled`, for each disc from the largest, `rng.next() % 3`, drawn again if already solved. 3 to 8 discs.
+3. **`isSolved`, `topDisc`, `isLegal`, `applyMove`:** the rules of a move.
+4. **`optimalMoves(pos)`:** the fewest moves to the goal; **`nextOptimalMove(pos)`:** one best move. Both are checked against a search of every position from 3 to 6 discs (`tests/hanoi-rules.test.mjs`).
+5. **`score(discs, optimal, moves, solved)`:** ⌊1000 × discs × optimal ÷ moves⌋; a perfect game of 5 discs scores 5000.
+6. **`replay(record)`:** the same judgement as the kernel's `hanoiReplay`, with the same reasons, word for word.
+
+## 10. Tests
+
+1. **`node tests/hanoi-rules.test.mjs`:** the JavaScript rules against search, and the 43 recorded games.
+2. **`tests/GamesKernelTests.nb`:** run in a separate `wolframscript` with every cloud function blocked (section 2 of `kernel/README.md`): the Wolfram rules on the same 43 games and the generator, and 34 tests of the calls against a store held in memory. Last run 28 November 2026, 15:00: all true.
+
+---
+© Computational Classnotes · CC BY-NC-SA 4.0

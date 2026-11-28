@@ -1,6 +1,6 @@
 # CCN Casual Games: competitions and rankings
 
-*Design for the owner's approval. Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory. Written 28 November 2026, 14:30 (Europe/Dublin), for CCNG 1.0a1. Nothing here is built yet.*
+*Design approved by the owner on 28 November 2026, 14:20; the answers of 14:21 added at 14:50 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory. For CCNG 1.0a1; built as described in `docs/api.md`.*
 
 > By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)
 > AI System Programming Laboratory
@@ -11,7 +11,8 @@
 2. **Prizes are given,** so players are ranked, and there are tools for organising competitions.
 3. **No multiplayer:** each player plays alone; **the highest score wins.**
 4. **A tie goes to the earlier submission** (proposed 14:16, accepted 14:14 "All yes").
-5. **All internal operations go through the Wolfram Cloud,** in the public account `ccn`, available from Monday 30 November or Tuesday 1 December 2026.
+5. **Finalist judges; players 18 and over only; no limit on attempts** (owner, 14:21).
+6. **All internal operations go through the Wolfram Cloud,** in the public account `ccn`, available from Monday 30 November or Tuesday 1 December 2026.
 
 ## 2. The difficulty, and the principle that answers it
 
@@ -83,18 +84,18 @@
 2. **Its particulars:** `id`, `game`, `params`, `opens`, `closes`, a short public description, and the prize, in words.
 3. **The seed is secret until the round opens.** It is chosen by the Cloud when the round is created and given out only from `opens`, so that no one can practise the round's puzzle beforehand.
 4. **When a game counts:** a game counts for a round if its record **reaches the Cloud between `opens` and `closes`.** The device's own clock cannot be trusted, so the Cloud's time of receipt is what counts. An offline player must therefore come online before the round closes; the page says so plainly, with the time remaining.
-5. **Attempts:** each player's **best** score in a round counts. A round may limit the number of attempts, counted by the Cloud.
+5. **Attempts:** no limit (owner, 14:21); each player's **best** score in a round counts.
 6. **Ranking:** by score, highest first; **a tie goes to the earlier submission** (the Cloud's time of receipt of the record that set the score).
-7. **Results** are fixed when the round closes and are then never changed, except by the owner, who can disqualify a record, with a reason kept in the log.
+7. **Results** are fixed when the round closes. **Finalist judges** then review the best players' games (section 8) and confirm each, or disqualify it with a reason; a disqualified player leaves the ranking, and nothing is deleted.
 
 ## 8. The organisers' tool
 
-1. **A page, `admin/`,** for the owner and those he names. It is opened with the pass key `Games/passkey` (see `common/cloud-keys.md`), typed by the owner; the page never stores it.
+1. **A page, `admin/`,** for the owner and the finalist judges. The owner signs in with the pass key `Games/passkey` (see `common/cloud-keys.md`); each judge with their own key, kept by the owner in `Games/judges` (an association of judge's name → key). The page never stores a key.
 2. **It can:**\
-   2.1. create a round (game, parameters, times, description, prize), its seed chosen by the Cloud;\
+   2.1. create a round (game, parameters, times, description, prize, number of finalists), its seed chosen by the Cloud (the owner only);\
    2.2. list rounds, open, closing and closed, with the number of players and records;\
    2.3. show a round's ranking, and each record's replay, move by move;\
-   2.4. disqualify a record, with a reason;\
+   2.4. give a verdict on each finalist: confirmed, or disqualified with a reason (the owner and the judges), each kept with who gave it;\
    2.5. export a closed round's results as CSV and PDF, for the prize-giving.
 3. **It cannot delete anything.** Records, rounds and players are never deleted by the kernel or the tool; a disqualified record stays, marked. Under the first regulation of cloud operations, any deletion is the owner's alone.
 
@@ -108,9 +109,9 @@
    2.4. `round`: one open round's seed and parameters;\
    2.5. `submit`: takes a record; replays it; returns the Cloud's score and, for a round, the place in the ranking;\
    2.6. `ranking`: a round's ranking, nicknames and short codes only;\
-   2.7. `puzzles`: a pack of puzzles for offline free play (Sudoku, Minesweeper, Nonograms);\
+   2.7. `puzzles`: a pack of puzzles for offline free play (Sudoku, Minesweeper, Nonograms), from the release that brings those games;\
    2.8. the game modes the games need, for example `hanoiSolve` (the shortest solution, for the hint);\
-   2.9. admin modes (`createRound`, `listRounds`, `disqualify`, `export`), refused without the pass key.
+   2.9. the organisers' modes (`whoami`, `createRound`, `listRounds`, `finalists`, `verdict`, `export`), refused without the owner's or a judge's key; `createRound` is the owner's alone.
 3. **Limits on every call:** time (`TimeConstrained`), memory, size of the request, and calls per player per hour, so that no one caller can make the kernel slow or costly for others.
 4. **No AI-model** in the kernel, and therefore no AI key.
 5. **The store, in `ccn`, private:** `Games/rounds/<id>`, `Games/records/<round>/<n>`, `Games/players/<identifier>`, `Games/log/<date>`. Records are appended, never overwritten.
@@ -122,7 +123,7 @@
 1. **Prize competitions in Ireland:** a competition of skill, free to enter, is generally outside the law on gambling and lotteries; this is to be confirmed under the Gambling Regulation Act 2024 and the Gambling Regulatory Authority of Ireland's rules, and for every country where players may live.
 2. **Terms and conditions** for each round: who may enter, how scores are decided (section 7), how ties are broken, the prize, how winners are told and must claim, and that play assisted by other people or programs is not allowed.
 3. **Personal data:** nicknames and player identifiers are pseudonymous personal data under the GDPR; winners' contact details are personal data; a privacy notice, a lawful basis, how long each is kept, and who sees it.
-4. **Children:** these games will attract them. The age under which a parent's consent is needed to enter, and to receive a prize; whether rounds with prizes are for adults only. This joins the section on young people in `common/rules-and-laws.md`.
+4. **Adults only, at this time** (owner, 14:21): players confirm they are 18 or over when they register, and the kernel refuses a registration without it. Whether a confirmation is enough, or an age check is needed, is for the solicitor; the young-people section of `common/rules-and-laws.md` still applies to free play, which needs no registration.
 5. **The Wolfram Cloud as processor** of these records, held in the USA.
 
 ## 11. The order of work
@@ -134,11 +135,11 @@
 5. The admin page.
 6. Documentation, user guides and screenshots; then the release `CCNG 1.0a1`.
 
-## 12. Questions still open
+## 12. The owner's answers (28 November 2026, 14:21)
 
-1. **Attempts:** unlimited in a round (best counts), or a limit?
-2. **Rounds with prizes:** for adults only at first, until the solicitor has settled the matter of children?
-3. **Who besides the owner** may use the organisers' tool?
+1. **Attempts:** no limit; the best score counts.
+2. **Children:** no children may play in rounds at this time; players must be 18 or over.
+3. **Who reviews:** finalist judges, as well as the owner.
 
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0

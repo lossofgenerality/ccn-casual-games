@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://www.wolframcloud.com; manifest-src 'self'; worker-src 'self'">
+<title>CCN Casual Games</title>
+<meta name="theme-color" content="#17202b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="kit/ccng.css">
+</head>
+<body>
+<header class="ccng-top">
+  <a class="tile" href="./" aria-label="CCN Casual Games, home">CCN</a>
+  <div class="title">CCN Casual Games<small>Computational Classnotes</small></div>
+  <button id="install">Install</button>
+</header>
+<main>
+  <p class="row"><span class="chip" id="cloud">Checking the Cloud…</span></p>
+  <h1>Games</h1>
+  <div class="games">
+    <a class="game-card" href="games/hanoi/">
+      <svg viewBox="0 0 300 120" aria-hidden="true"><rect x="10" y="104" width="280" height="8" rx="4" fill="#17202b"/><rect x="47" y="30" width="6" height="76" rx="3" fill="#17202b"/><rect x="147" y="30" width="6" height="76" rx="3" fill="#17202b"/><rect x="247" y="30" width="6" height="76" rx="3" fill="#17202b"/><rect x="5" y="88" width="90" height="15" rx="7" fill="#c69cf2"/><rect x="15" y="72" width="70" height="15" rx="7" fill="#5ec2d6"/><rect x="25" y="56" width="50" height="15" rx="7" fill="#ffd166"/><rect x="232" y="88" width="36" height="15" rx="7" fill="#fa8f2b"/></svg>
+      <strong>Tower of Hanoi</strong><div class="muted small">Move the tower, one disc at a time. 3 to 8 discs; classic or scrambled.</div>
+    </a>
+  </div>
+
+  <section class="card" aria-labelledby="player-h">
+    <h2 id="player-h">You, the player</h2>
+    <p id="player-state" class="muted"></p>
+    <p class="small">Competition rounds are for players of 18 and over. You need only a nickname; no name or email is asked. Winners are asked for contact details only when they claim a prize.</p>
+    <div class="row">
+      <div><label for="nick">Nickname</label><input id="nick" maxlength="20" autocomplete="nickname"></div>
+      <label class="row"><input type="checkbox" id="adult"> I am 18 or over</label>
+      <div><label>&nbsp;</label><button id="register">Register</button></div>
+    </div>
+    <p id="register-result" class="small" aria-live="polite"></p>
+    <details>
+      <summary>Recovery code</summary>
+      <p class="small">Write this down. With it, your scores can be brought to another device. Anyone who has it can play as you.</p>
+      <code class="recovery" id="code"></code>
+      <label for="restore">Bring a player to this device</label>
+      <div class="row"><input id="restore" placeholder="the recovery code" autocomplete="off"><button class="quiet" id="restore-go">Use this code</button></div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>About</h2>
+    <p class="small">Every game plays on this device, online or not. Finished games are sent to the Wolfram Cloud, which replays each one under the same rules and gives the score that counts. Competition rounds are decided by the Cloud's scores; the highest wins, and a tie goes to the earlier submission. Finalists are reviewed by judges.</p>
+  </section>
+</main>
+<script type="module" src="kit/home.js"></script>
+</body>
+</html>

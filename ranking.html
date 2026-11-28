@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://www.wolframcloud.com; manifest-src 'self'; worker-src 'self'">
+<title>Ranking · CCN Casual Games</title>
+<meta name="theme-color" content="#17202b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="kit/ccng.css">
+</head>
+<body>
+<header class="ccng-top">
+  <a class="tile" href="./" aria-label="CCN Casual Games, home">CCN</a>
+  <div class="title">Ranking<small>CCN Casual Games</small></div>
+</header>
+<main>
+  <p class="row"><span class="chip" id="cloud">Checking the Cloud…</span></p>
+  <h1 id="title">Ranking</h1>
+  <p id="about" class="muted small"></p>
+  <div id="table" class="card"><p class="muted">Loading…</p></div>
+  <p class="small muted">Scores are the Cloud's, from its own replay of each game. The highest score wins; a tie goes to the earlier submission. Results are final only when the round has closed and the judges have reviewed the finalists.</p>
+</main>
+<script type="module" src="kit/ranking.js"></script>
+</body>
+</html>

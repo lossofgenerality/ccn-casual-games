@@ -1,0 +1,8 @@
+/* CCN Casual Games · organisers' page · © Computational Classnotes · CC BY-NC-SA 4.0 */
+input.wide { width: 100%; }
+#p-board { width: 100%; max-width: 600px; height: auto; display: block; background: #fff; border: 1px solid var(--line); border-radius: 14px; margin: 8px 0; }
+#p-board .peg, #p-board .base { fill: var(--ink); }
+#p-board .disc rect { stroke: rgba(23,32,43,0.35); stroke-width: 1.5; }
+#p-board text { font: 700 13px var(--font); fill: var(--ink); }
+td .row { gap: 6px; } td input { min-width: 12em; }
+@media print { .noprint, header, #signin, #create, #rounds-card, .ccng-footer, button { display: none !important; } .card { border: 0; } }
