@@ -37,5 +37,7 @@
 
 | `6a3d054` | Tangram |
 
+| `7db666e` | Ring Tower and the 3D kit |
+
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0
