@@ -1,15 +1,15 @@
 # CCN Casual Games
 
-*Updated 28 November 2026, 19:00 (Europe/Dublin).*
+*Updated 28 November 2026, 19:13 (Europe/Dublin).*
 
 CCN's own versions of well-known mobile and browser games, 2D and 3D, played in the browser and installable on phones as a web app, with every internal operation in the CCN Cloud. For games from other studios, only how a game plays is followed; the art, names and characters are CCN's own. Traditional games free of anyone's rights are made in full.
 
 ## State
 
 1. **Release:** CCNG 1.0a1, built and tested; the kernel awaits the account `ccn` (30 November or 1 December 2026).
-2. **First game:** the Tower of Hanoi, in the browser and installable on phones and computers, playable offline.
+2. **Games:** the Tower of Hanoi, the Game of Life and Mines, in the browser and installable on phones and computers, playable offline.
 3. **Documents** (each also as `.pdf`):
-   3.1. [`docs/user-guide-hanoi.md`](docs/user-guide-hanoi.md): for players;\
+   3.1. [`docs/user-guide-hanoi.md`](docs/user-guide-hanoi.md), [`docs/user-guide-life.md`](docs/user-guide-life.md), [`docs/user-guide-mines.md`](docs/user-guide-mines.md): for players;\
    3.2. [`docs/organisers-guide.md`](docs/organisers-guide.md): for the owner and the finalist judges;\
    3.3. [`docs/api.md`](docs/api.md): every call of the kernel and of the pages;\
    3.4. [`docs/competitions.md`](docs/competitions.md): the approved design of rankings and competitions;\
@@ -21,10 +21,10 @@ CCN's own versions of well-known mobile and browser games, 2D and 3D, played in 
 
 1. `index.html`, `ranking.html`, `manifest.webmanifest`, `sw.js`, `icons/`: the site and the installable app.
 2. `kit/`: the shared code; the kernel's address is the one line in `kit/config.js`.
-3. `games/hanoi/`: the Tower of Hanoi; its rules in `hanoi-rules.js`, the same as the kernel's.
+3. `games/hanoi/`, `games/life/`, `games/mines/`: the games; each one's rules in its `*-rules.js`, the same as the kernel's.
 4. `admin/`: the organisers' and judges' page.
 5. `kernel/ff_gameskernel.nb`: GamesKernel, for the CCN Cloud; `tests/`: the tests of both halves.
-6. `tools/`: `stamp_build.py` (the build stamp) and `make_hanoi_records.mjs` (the recorded games).
+6. `tools/`: `stamp_build.py` (the build stamp), `make_hanoi_records.mjs` and `make_life_mines_records.mjs` (the recorded games).
 
 ## Publishing
 
@@ -34,7 +34,7 @@ The site is plain files: GitHub Pages from the repository's root serves it as it
 
 1. Logic classics with no characters: the Tower of Hanoi, the Game of Life, Minesweeper, Sudoku, Nonograms, a sliding-number game, Snake, Tangram.
 2. Simple arcade games, under CCN names.
-3. Small board games against the Cloud: Reversi, Nine men's morris, Mancala and Oware, Draughts, Hnefatafl, Backgammon.
+3. Small board games against the CCN Cloud: Reversi, Nine men's morris, Mancala and Oware, Draughts, Hnefatafl, Backgammon.
 4. Cards and tiles: Klondike, FreeCell, Mahjong solitaire.
 5. The large boards: Xiangqi, Shogi, Chess, Go.
 6. Mechanic-led games with light art.

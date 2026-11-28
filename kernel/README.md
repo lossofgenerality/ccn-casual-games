@@ -1,6 +1,6 @@
 # GamesKernel: releasing and testing
 
-*CCNG 1.0a1 · updated 28 November 2026, 19:00 (Europe/Dublin)*
+*CCNG 1.0a1 · updated 28 November 2026, 19:13 (Europe/Dublin)*
 
 ## 1. Releasing (the owner)
 
@@ -18,7 +18,7 @@
 
 ## 3. A caution learnt on 28 November 2026
 
-`wolframscript` on the owner's Mac is signed in to the Cloud as the owner (`ccn2`). A faulty build check once released the cell's statements from their hold, and the cell ran and wrote six objects to `ccn2` (listed in the conversation record). Every build and test now runs with every cloud function blocked, checked before and after.
+`wolframscript` on the owner's Mac is signed in to the CCN Cloud as the owner (`ccn2`). A faulty build check once released the cell's statements from their hold, and the cell ran and wrote six objects to `ccn2` (listed in the conversation record). Every build and test now runs with every cloud function blocked, checked before and after.
 
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0

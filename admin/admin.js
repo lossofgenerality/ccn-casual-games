@@ -1,6 +1,6 @@
 // CCN Casual Games · the organisers' and judges' page
 // The key typed here is held only in this page's memory and sent with each organiser call; it is never stored.
-// Nothing here deletes anything: a disqualified score stays in the Cloud, marked, with its reason.
+// Nothing here deletes anything: a disqualified score stays in the CCN Cloud, marked, with its reason.
 // © Computational Classnotes · CC BY-NC-SA 4.0
 import { callKernel } from '../kit/kernel.js';
 import { el, footer } from '../kit/ui.js';
@@ -13,7 +13,7 @@ const say = (node, text, ok) => { node.className = 'small ' + (ok ? 'confirmed' 
 $('go').addEventListener('click', async () => {
   key = $('key').value; $('key').value = '';
   const r = await callKernel('whoami', {}, key);
-  if (!r.ok) { key = ''; role = null; say($('who'), r.unreachable ? 'The Cloud cannot be reached.' : r.error, false); return; }
+  if (!r.ok) { key = ''; role = null; say($('who'), r.unreachable ? 'The CCN Cloud cannot be reached.' : r.error, false); return; }
   role = r.role;
   say($('who'), role === 'owner' ? 'Signed in as the owner.' : `Signed in as judge: ${r.name}.`, true);
   $('create').hidden = role !== 'owner';
@@ -50,7 +50,7 @@ async function openRound(id) {
   current = r;
   $('round-card').hidden = false;
   $('r-title').textContent = `Finalists · ${r.round.id}`;
-  $('r-about').textContent = `${r.round.description || ''} · ${r.round.state} · the best ${r.round.finalists} by the Cloud's scores${r.round.prize ? ' · prize: ' + r.round.prize : ''}`;
+  $('r-about').textContent = `${r.round.description || ''} · ${r.round.state} · the best ${r.round.finalists} by the CCN Cloud's scores${r.round.prize ? ' · prize: ' + r.round.prize : ''}`;
   if (!r.finalists.length) { $('finalists').replaceChildren(el('p', { class: 'muted' }, 'No score yet.')); return; }
   $('finalists').replaceChildren(el('table', {},
     el('tr', {}, el('th', {}, 'Place'), el('th', {}, 'Player'), el('th', {}, 'Score'), el('th', {}, 'Received'), el('th', {}, 'Verdict'), el('th', { class: 'noprint' }, '')),
@@ -92,7 +92,7 @@ function showReplay(f) {
   $('replay-card').hidden = false;
   $('p-title').textContent = `Replay · ${f.nickname} (${f.code})`;
   const res = H.replay(rec);
-  $('p-result').textContent = `${res.moves} moves; fewest possible ${res.optimal}; ${res.reason}; score ${res.score} (the Cloud gave ${f.score}).`;
+  $('p-result').textContent = `${res.moves} moves; fewest possible ${res.optimal}; ${res.reason}; score ${res.score} (the CCN Cloud gave ${f.score}).`;
   drawReplay();
   $('replay-card').scrollIntoView({ behavior: 'smooth' });
 }

@@ -99,7 +99,7 @@ export function score(discs, optimal, moves, solved) {
 }
 
 /**
- * Replays a game record, as the Cloud does.
+ * Replays a game record, as the CCN Cloud does.
  * @param {{seed:number, params:{discs:number, start:string}, moves:number[][]}} record
  * @returns {{valid:boolean, solved:boolean, moves:number, optimal:number, score:number, reason:string}}
  */

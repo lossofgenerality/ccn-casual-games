@@ -5,7 +5,7 @@ import { callKernel } from './kernel.js';
 
 const CACHE = 'ccng.rounds';
 
-/** The open and coming rounds (without seeds), from the Cloud, or from this device when offline. */
+/** The open and coming rounds (without seeds), from the CCN Cloud, or from this device when offline. */
 export async function getRounds() {
   const r = await callKernel('rounds');
   if (r.ok) { try { localStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), rounds: r.rounds })); } catch {} return { rounds: r.rounds, fromCache: false }; }

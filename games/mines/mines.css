@@ -1,0 +1,12 @@
+/* CCN Casual Games · Mines · © Computational Classnotes · CC BY-NC-SA 4.0 */
+#grid { display: grid; gap: 2px; margin: 10px 0; user-select: none; -webkit-user-select: none; touch-action: manipulation; max-width: 640px; }
+#grid button { aspect-ratio: 1; min-height: 0; min-width: 0; padding: 0; border-radius: 4px; font: 700 clamp(9px, 2.6vw, 16px) var(--font); background: #d9cbb9; color: var(--ink); display: grid; place-items: center; }
+#grid button.open { background: #fff; border: 1px solid var(--line); cursor: default; }
+#grid button.flag { background: var(--orange); }
+#grid button.boom { background: var(--bad); color: #fff; }
+#grid button.mine { background: #f3d2d2; }
+#grid button.n1 { color: #1d4ed8; } #grid button.n2 { color: #15803d; } #grid button.n3 { color: #b91c1c; } #grid button.n4 { color: #6d28d9; }
+#grid button.n5 { color: #9a3412; } #grid button.n6 { color: #0f766e; } #grid button.n7 { color: #17202b; } #grid button.n8 { color: #5b6573; }
+#flag[aria-pressed="true"] { background: var(--orange); }
+.hud { gap: 8px; } .hud h2 { margin-right: auto; }
+.score { font: 700 2rem var(--head); }

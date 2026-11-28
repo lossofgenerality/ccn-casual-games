@@ -1,6 +1,6 @@
-// CCN Casual Games Kit · finished games kept on this device until the Cloud has them
+// CCN Casual Games Kit · finished games kept on this device until the CCN Cloud has them
 // Each finished game is a record (docs/competitions.md, section 4), kept in IndexedDB with a status:
-// 'waiting' (not yet sent), 'judged' (the Cloud gave its result), or 'refused' (the Cloud would not take it, with the reason).
+// 'waiting' (not yet sent), 'judged' (the CCN Cloud gave its result), or 'refused' (the CCN Cloud would not take it, with the reason).
 // © Computational Classnotes · CC BY-NC-SA 4.0
 import { callKernel } from './kernel.js';
 import { getPlayer } from './player.js';
@@ -45,7 +45,7 @@ export async function listRecords() {
 }
 
 /**
- * Sends every waiting game to the Cloud, oldest first, each once.
+ * Sends every waiting game to the CCN Cloud, oldest first, each once.
  * @returns {Promise<{sent:number, waiting:number, unreachable:boolean}>}
  */
 export async function flush() {

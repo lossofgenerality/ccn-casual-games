@@ -1,5 +1,5 @@
 // CCN Casual Games · Tower of Hanoi · the page
-// Play happens here, on the device, and works offline. The score that counts is the Cloud's: each finished game is kept
+// Play happens here, on the device, and works offline. The score that counts is the CCN Cloud's: each finished game is kept
 // as a record (seed, parameters, moves) and sent to GamesKernel, which replays it (docs/competitions.md).
 // © Computational Classnotes · CC BY-NC-SA 4.0
 
@@ -115,23 +115,23 @@ async function finish() {
   $('result').replaceChildren(el('div', { class: 'card' },
     el('p', {}, `Solved in ${res.moves} moves; the fewest possible is ${res.optimal}.`),
     el('p', {}, 'Score on this device: ', el('span', { class: 'score' }, String(res.score))),
-    el('p', { class: 'muted small' }, game.round ? 'Sending to the Cloud, which replays the game and gives the score that counts…' : 'Free play is not ranked; the Cloud still checks the score when it is online.')));
+    el('p', { class: 'muted small' }, game.round ? 'Sending to the CCN Cloud, which replays the game and gives the score that counts…' : 'Free play is not ranked; the CCN Cloud still checks the score when it is online.')));
   await sendAndShow();
 }
 
 async function sendAndShow() {
   const r = await flush();
-  if (r.unreachable && game.round) $('result').append(el('p', { class: 'small' }, `This game is kept on this device and will be sent when the Cloud can be reached. It counts only if it arrives before the round closes (${timeLeft(game.round.closes)} left).`));
+  if (r.unreachable && game.round) $('result').append(el('p', { class: 'small' }, `This game is kept on this device and will be sent when the CCN Cloud can be reached. It counts only if it arrives before the round closes (${timeLeft(game.round.closes)} left).`));
   await showMine();
 }
 
-// ---------- hints, from the Cloud ----------
+// ---------- hints, from the CCN Cloud ----------
 async function hint() {
   if (game.done || game.round) return;
-  $('hint-text').textContent = 'Asking the Cloud…';
+  $('hint-text').textContent = 'Asking the CCN Cloud…';
   const r = await callKernel('hanoiSolve', { position: game.pos });
   if (r.ok && r.next) $('hint-text').textContent = `Move the top disc of peg ${r.next[0] + 1} to peg ${r.next[1] + 1}. ${r.optimal} moves remain at best.`;
-  else $('hint-text').textContent = r.unreachable ? 'Hints need the Cloud, which cannot be reached just now.' : (r.error || 'No hint.');
+  else $('hint-text').textContent = r.unreachable ? 'Hints need the CCN Cloud, which cannot be reached just now.' : (r.error || 'No hint.');
 }
 
 // ---------- rounds ----------
@@ -141,7 +141,7 @@ async function showRounds() {
   const list = r.rounds.filter((x) => x.game === H.GAME);
   if (!list.length) {
     box.replaceChildren(el('p', { class: 'muted' }, r.unreachable
-      ? 'Rounds are listed when the Cloud can be reached.' : 'No round of the Tower of Hanoi is open or coming just now.'));
+      ? 'Rounds are listed when the CCN Cloud can be reached.' : 'No round of the Tower of Hanoi is open or coming just now.'));
     return;
   }
   box.replaceChildren(...list.map((x) => el('div', { class: 'row' },
@@ -155,7 +155,7 @@ async function playRound(id) {
   const p = getPlayer();
   if (!p.id) { if (!(await askToRegister())) return; }
   const round = await getRound(id);
-  if (!round || !round.seed) { $('rounds').prepend(el('p', { class: 'refused small' }, 'This round could not be fetched; it needs the Cloud once, to begin.')); return; }
+  if (!round || !round.seed) { $('rounds').prepend(el('p', { class: 'refused small' }, 'This round could not be fetched; it needs the CCN Cloud once, to begin.')); return; }
   newGame({ round, seed: round.seed, params: round.params });
   $('play').scrollIntoView({ behavior: 'smooth' });
 }
@@ -170,7 +170,7 @@ function askToRegister() {
       e.preventDefault();
       if (!$('adult').checked) { $('register-error').textContent = 'Rounds are for players of 18 and over.'; return; }
       const r = await register($('nick').value.trim(), true);
-      if (r.ok) { d.close(); resolve(true); } else $('register-error').textContent = r.error || 'The Cloud could not be reached.';
+      if (r.ok) { d.close(); resolve(true); } else $('register-error').textContent = r.error || 'The CCN Cloud could not be reached.';
     };
   });
 }
@@ -180,7 +180,7 @@ async function showMine() {
   const rows = (await listRecords()).filter((e) => e.record.game === H.GAME).slice(0, 12);
   if (!rows.length) { $('mine').replaceChildren(el('p', { class: 'muted small' }, 'No finished game yet.')); return; }
   $('mine').replaceChildren(el('table', {},
-    el('tr', {}, el('th', {}, 'Finished'), el('th', {}, 'Game'), el('th', {}, 'This device'), el('th', {}, 'The Cloud')),
+    el('tr', {}, el('th', {}, 'Finished'), el('th', {}, 'Game'), el('th', {}, 'This device'), el('th', {}, 'The CCN Cloud')),
     ...rows.map((e) => el('tr', {},
       el('td', {}, new Date(e.record.finishedOnDevice).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })),
       el('td', {}, `${e.record.params.discs} discs, ${e.record.params.start}${e.record.round ? ' · ' + e.record.round : ''}`),

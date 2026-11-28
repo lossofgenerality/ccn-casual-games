@@ -1,6 +1,6 @@
 # Organisers and judges: guide
 
-*CCN Casual Games · CCNG 1.0a1 · updated 28 November 2026, 19:00 (Europe/Dublin)*
+*CCN Casual Games · CCNG 1.0a1 · updated 28 November 2026, 19:13 (Europe/Dublin)*
 
 > By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)
 > AI System Programming Laboratory
@@ -25,14 +25,14 @@
 ## 3. Creating a round (the owner)
 
 1. **Game, discs, start, finalists** (how many top players the judges review; 10 unless changed).
-2. **Opens and closes,** in your local time; they are sent to the Cloud in UTC.
+2. **Opens and closes,** in your local time; they are sent to the CCN Cloud in UTC.
 3. **Description and prize,** in words, as players will see them.
-4. **Create the round.** The Cloud chooses the puzzle's seed and keeps it secret until the round opens. The round's name is its month and game, for example `2026-12-hanoi-01`.
+4. **Create the round.** The CCN Cloud chooses the puzzle's seed and keeps it secret until the round opens. The round's name is its month and game, for example `2026-12-hanoi-01`.
 
 ## 4. Reviewing the finalists (the owner and the judges)
 
-1. **Rounds → Finalists:** the best players by the Cloud's scores, the time each score arrived, and any verdict so far.
-2. **Replay:** steps through the finalist's game move by move, with the same rules, and states the result beside the Cloud's.
+1. **Rounds → Finalists:** the best players by the CCN Cloud's scores, the time each score arrived, and any verdict so far.
+2. **Replay:** steps through the finalist's game move by move, with the same rules, and states the result beside the CCN Cloud's.
 3. **Confirm**, or **Disqualify** with a reason. Each verdict is kept with who gave it and when; the latest one stands. A disqualified player leaves the public ranking, but nothing is deleted.
 4. **Export CSV** for the prize-giving; **Print, or save as PDF** for the record.
 
@@ -41,8 +41,8 @@
 ## 5. What the organisers cannot do
 
 1. **Delete** anything: no round, record, player or verdict. Under CCN's first regulation of cloud operations, the owner alone deletes, with `DeleteFile[ ]`.
-2. **See players' keys,** which the Cloud never holds, only their salted hashes.
-3. **Change a score:** scores are the Cloud's replays; the only remedy is a verdict.
+2. **See players' keys,** which the CCN Cloud never holds, only their salted hashes.
+3. **Change a score:** scores are the CCN Cloud's replays; the only remedy is a verdict.
 
 ## 6. Before the first prize
 

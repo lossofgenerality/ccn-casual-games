@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://www.wolframcloud.com; manifest-src 'self'; worker-src 'self'">
+<title>Game of Life · CCN Casual Games</title>
+<meta name="theme-color" content="#17202b">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<link rel="stylesheet" href="../../kit/ccng.css">
+<link rel="stylesheet" href="life.css">
+</head>
+<body>
+<header class="ccng-top">
+  <a class="tile" href="../../" aria-label="CCN Casual Games, home">CCN</a>
+  <div class="title">Game of Life<small>CCN Casual Games</small></div>
+</header>
+<main>
+  <p class="row"><span class="chip" id="cloud">Checking the CCN Cloud…</span></p>
+  <section class="card">
+    <div class="row hud">
+      <h2>The board</h2>
+      <span class="chip" id="gen">Generation 0</span>
+      <span class="chip" id="pop">Alive: 0</span>
+    </div>
+    <p class="muted small">Tap a square to bring it to life or clear it, or choose a pattern and tap where it should go. A live square with two or three live neighbours lives on; an empty one with exactly three comes to life. The edges wrap round.</p>
+    <canvas id="board" width="600" height="600" aria-label="The board" tabindex="0"></canvas>
+    <div class="row">
+      <button id="play">▶ Run</button>
+      <button class="quiet" id="step">Step</button>
+      <button class="quiet" id="clear">Clear</button>
+      <button class="quiet" id="random">Random</button>
+    </div>
+    <div class="row">
+      <div><label for="size">Board</label><select id="size"><option value="24">24 × 24</option><option value="40" selected>40 × 40</option><option value="60">60 × 60</option><option value="100">100 × 100</option></select></div>
+      <div><label for="pattern">Place</label><select id="pattern"><option value="">One square</option></select></div>
+      <div><label for="speed">Speed</label><input id="speed" type="range" min="1" max="30" value="8"></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Ask the CCN Cloud</h2>
+    <p class="small">The CCN Cloud runs the same board with <code>CellularAutomaton</code>, in the Wolfram Language, and the page compares its answer with its own.</p>
+    <div class="row"><div><label for="far">Generations</label><select id="far"><option>10</option><option selected>100</option><option>500</option><option>1000</option></select></div><div><label>&nbsp;</label><button class="quiet" id="ask">Run in the CCN Cloud</button></div></div>
+    <p id="answer" class="small" aria-live="polite"></p>
+  </section>
+</main>
+<script type="module" src="life.js"></script>
+</body>
+</html>

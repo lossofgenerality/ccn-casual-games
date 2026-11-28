@@ -1,4 +1,4 @@
-// CCN Casual Games Kit · the parts every page shares: the footer, the Cloud status, installing, the service worker
+// CCN Casual Games Kit · the parts every page shares: the footer, the CCN Cloud status, installing, the service worker
 // © Computational Classnotes · CC BY-NC-SA 4.0
 import { RELEASE, APP_BUILD } from './version.js';
 import { cloudConnected } from './kernel.js';
@@ -26,7 +26,7 @@ export function footer(root) {
 }
 
 /**
- * The Cloud status chip: 'offline', 'Cloud not yet connected' or 'Cloud connected'; when connected,
+ * The CCN Cloud status chip: 'offline', 'CCN Cloud not yet connected' or 'CCN Cloud connected'; when connected,
  * waiting games are sent. Calls onChange(state) each time it is checked.
  */
 export function cloudStatus(chip, onChange) {
@@ -35,7 +35,7 @@ export function cloudStatus(chip, onChange) {
     if (!navigator.onLine) state = 'offline';
     else state = (await cloudConnected()) ? 'connected' : 'unreachable';
     chip.dataset.state = state;
-    chip.textContent = { offline: 'Offline: games are kept on this device', unreachable: 'Cloud not yet connected: games are kept on this device', connected: 'Cloud connected' }[state];
+    chip.textContent = { offline: 'Offline: games are kept on this device', unreachable: 'CCN Cloud not yet connected: games are kept on this device', connected: 'CCN Cloud connected' }[state];
     if (state === 'connected') await flush();
     onChange && onChange(state);
   }

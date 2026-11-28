@@ -16,7 +16,7 @@ $('register').addEventListener('click', async () => {
   out.className = 'small muted'; out.textContent = 'Registering…';
   const r = await register($('nick').value.trim(), true);
   out.className = r.ok ? 'small confirmed' : 'small refused';
-  out.textContent = r.ok ? 'Registered.' : (r.unreachable ? 'The Cloud cannot be reached just now; please try again later.' : r.error);
+  out.textContent = r.ok ? 'Registered.' : (r.unreachable ? 'The CCN Cloud cannot be reached just now; please try again later.' : r.error);
   showPlayer();
 });
 $('restore-go').addEventListener('click', () => {

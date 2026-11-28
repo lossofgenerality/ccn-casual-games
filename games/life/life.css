@@ -1,0 +1,4 @@
+/* CCN Casual Games · Game of Life · © Computational Classnotes · CC BY-NC-SA 4.0 */
+#board { width: 100%; max-width: 640px; aspect-ratio: 1; height: auto; display: block; margin: 8px auto 12px; border-radius: 12px; border: 1px solid var(--line); background: #fff; touch-action: manipulation; cursor: crosshair; }
+.hud { gap: 8px; } .hud h2 { margin-right: auto; }
+input[type="range"] { min-height: 44px; padding: 0; }

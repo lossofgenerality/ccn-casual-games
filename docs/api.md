@@ -1,6 +1,6 @@
 # CCN Casual Games: reference of every call
 
-*CCNG 1.0a1 · updated 28 November 2026, 19:00 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
+*CCNG 1.0a1 · updated 28 November 2026, 19:13 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
 
 ## 1. How to read this
 
@@ -52,7 +52,7 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 ### 2.5. `submit`: a finished game, to be replayed and judged
 
 1. **Request:** `record` (section 4 of `docs/competitions.md`), and `key` (the player key; needed for a round).
-2. **What the kernel does:** checks that the game is known and was played under this release's rules; **replays the moves** under the rules (for the Tower of Hanoi, `hanoiReplay`) and computes the result itself; for a round, also checks that the round is open by the Cloud's clock, that the seed and parameters are the round's, that the player key matches the player, and that `recordId` is 32 hexadecimal characters.
+2. **What the kernel does:** checks that the game is known and was played under this release's rules; **replays the moves** under the rules (for the Tower of Hanoi, `hanoiReplay`) and computes the result itself; for a round, also checks that the round is open by the CCN Cloud's clock, that the seed and parameters are the round's, that the player key matches the player, and that `recordId` is 32 hexadecimal characters.
 3. **Reply:** `result` (`valid`, `solved`, `moves`, `optimal`, `score`, `reason`), `ranked` (`false` for free play), and for a round, `place` in the ranking.
 4. **Kept, for a round:** the record and its result at `Games/records/<round>/<recordId>`, and the player's best at `Games/best/<round>` when the score is higher than the player's best so far (an equal score does not replace it, so a tie goes to the earlier submission). Free play is not kept.
 5. **Sent twice:** the same `recordId` again returns the first result, with `already: true`; nothing is kept twice.
@@ -76,12 +76,24 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 {"ok":true,"next":[0,2],"optimal":7}
 ```
 
+### 2.7a. `lifeRun`: the Game of Life, far ahead
+
+1. **Request:** `rows`, `cols` (8 to 120 each), `cells` (the live cells, as `[row, col]` from 0), `steps` (0 to 1000; rows × columns × steps at most 2 000 000).
+2. **What the kernel does:** runs Conway's rule on a board that wraps, with `CellularAutomaton` in the Wolfram Language.
+3. **Reply:** `cells` (the live cells after `steps`, in reading order), `population` (the number alive after each step).
+
+### 2.7b. `puzzles`: boards checked in advance, for offline play
+
+1. **Request:** `game` (`mines`), `params` (`rows`, `cols`, `mines`), `count` (1 to 10; 5 if not given).
+2. **What the kernel does:** draws fresh seeds and keeps those whose boards can be solved without guessing (`minesSolvableQ`: from the start, each number alone, then each pair of numbers whose unknown squares nest, must uncover every safe square; and at least one click must be needed). It stops after 15 seconds with what it has.
+3. **Reply:** `game`, `params`, `seeds`. Measured on 28 November 2026: three Easy or Medium boards in under a second; three Hard boards in about 15 seconds.
+
 ### 2.8. The organisers' calls
 
 *Each needs `key`: the owner's pass key (`Games/passkey`), or a judge's key (`Games/judges`, an association of judge's name → key, kept by the owner). Spaces and surrounding quotes in keys are ignored, as everywhere in CCN.*
 
 1. **`whoami`:** replies `role` (`owner` or `judge`) and `name`.
-2. **`createRound`** (the owner only): request `game`, `params` (for the Tower of Hanoi, `discs` 3 to 8 and `start` `classic` or `scrambled`), `opens` and `closes` (ISO times, closes after opens), `description`, `prize` (in words), `finalists` (1 to 100; 10 if not given). The Cloud chooses the seed. Replies `round`, with its `id` (`<year>-<month>-<game>-<nn>`, by the month of opening) and `seed`. Kept at `Games/rounds/<id>` and listed in `Games/rounds/index`.
+2. **`createRound`** (the owner only): request `game`, `params` (for the Tower of Hanoi, `discs` 3 to 8 and `start` `classic` or `scrambled`; for Mines, `rows` and `cols` 5 to 30 and `mines` 1 to rows × cols − 9), `opens` and `closes` (ISO times, closes after opens), `description`, `prize` (in words), `finalists` (1 to 100; 10 if not given). The CCN Cloud chooses the seed; for Mines, one whose board can be solved without guessing (if none is found within 15 seconds, the reply says so, and the call can simply be made again). Replies `round`, with its `id` (`<year>-<month>-<game>-<nn>`, by the month of opening) and `seed`. Kept at `Games/rounds/<id>` and listed in `Games/rounds/index`.
 3. **`listRounds`:** every round, closed ones included, with `seed` and `players` (the number of players with a score).
 4. **`finalists`:** request `id`; replies the best `finalists` players with, for each, the `player` identifier, the whole `record` (for the replay), and the latest verdict with who gave it and why.
 5. **`verdict`:** request `round`, `player`, `verdict` (`confirmed` or `disqualified`) and `reason` (needed for a disqualification). Each verdict is kept as its own object (`Games/verdicts/<round>/<player>-<uuid>`); the latest is the one in force. A disqualified player leaves the ranking; nothing is deleted.
@@ -100,7 +112,12 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 | `hanoiOptimal[pos]`, `hanoiNext[pos]` | the fewest moves left, and one best move |
 | `hanoiScore[discs, optimal, moves, solved]` | ⌊1000 × discs × optimal ÷ moves⌋, 0 if not solved |
 | `hanoiReplay[record]` | the whole judgement of a record |
-| `gamesGet`, `gamesPut` | the only functions that touch the Cloud (read, and write privately) |
+| `lifeRun[rows, cols, cells, steps]` | the Game of Life, with `CellularAutomaton` |
+| `minesBoard[params, seed]` | the board: mines, numbers, neighbours, the start |
+| `minesUncover`, `minesClicksNeeded`, `minesScore` | uncovering, the fewest clicks (3BV), the score |
+| `minesReplay[record]` | the whole judgement of a Mines record |
+| `minesSolvableQ[board]`, `minesFreshSeed[params, seconds]` | the no-guess check, and a seed that passes it |
+| `gamesGet`, `gamesPut` | the only functions that touch the CCN Cloud (read, and write privately) |
 | `gamesKernelDeploy[]` | deploys the API at `GamesKernel`, public for execution |
 | `ffGamesKernelSave[]` | the release: saves the functions to `AI/freeform/ff/gameskernel/` and deploys |
 
@@ -110,9 +127,9 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 2. **`new Rng(seed)`:** a stream from a seed of 1 to 2³² − 1; `.next()` gives the next number; `.below(n)` a number from 0 to n − 1.
 3. **`freshSeed()`:** a seed for free play, from the device's secure random source.
 
-## 4. `kit/kernel.js`: talking to the Cloud
+## 4. `kit/kernel.js`: talking to the CCN Cloud
 
-1. **`callKernel(mode, data = {}, key = '')`:** one call (section 2); resolves to the reply, or to `{ok:false, unreachable:true, error}` when the Cloud cannot be reached (offline, or not yet released), after at most 15 seconds.
+1. **`callKernel(mode, data = {}, key = '')`:** one call (section 2); resolves to the reply, or to `{ok:false, unreachable:true, error}` when the CCN Cloud cannot be reached (offline, or not yet released), after at most 15 seconds.
 2. **`cloudConnected()`:** true when `ping` answers.
 
 ## 5. `kit/player.js`: the player on this device
@@ -128,7 +145,7 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 1. **`newRecordId()`:** 32 hexadecimal characters.
 2. **`enqueue(record)`:** keeps a finished game in IndexedDB (`ccng`, store `records`) as `waiting`.
 3. **`listRecords()`:** every kept game, newest first, each with `status` (`waiting`, `judged` with `result` and `place`, or `refused` with `error`).
-4. **`flush()`:** sends the waiting games, oldest first, each once; stops at the first that cannot reach the Cloud; resolves to `{sent, waiting, unreachable}`.
+4. **`flush()`:** sends the waiting games, oldest first, each once; stops at the first that cannot reach the CCN Cloud; resolves to `{sent, waiting, unreachable}`.
 
 ## 7. `kit/rounds.js`: rounds
 
@@ -141,7 +158,7 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 
 1. **`el(tag, attrs, ...children)`:** builds an element; `on…` attributes become event listeners.
 2. **`footer(root)`:** release, build, credits and copyright.
-3. **`cloudStatus(chip, onChange)`:** shows *Offline*, *Cloud not yet connected* or *Cloud connected*, checks again when the network changes, and sends waiting games when connected.
+3. **`cloudStatus(chip, onChange)`:** shows *Offline*, *CCN Cloud not yet connected* or *CCN Cloud connected*, checks again when the network changes, and sends waiting games when connected.
 4. **`installButton(button)`:** shows the button only where the browser offers installing.
 5. **`offlineReady(base)`:** registers the service worker (`sw.js`).
 
@@ -154,10 +171,29 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 5. **`score(discs, optimal, moves, solved)`:** ⌊1000 × discs × optimal ÷ moves⌋; a perfect game of 5 discs scores 5000.
 6. **`replay(record)`:** the same judgement as the kernel's `hanoiReplay`, with the same reasons, word for word.
 
+## 9a. `games/life/life-rules.js`: the rules of the Game of Life
+
+1. **`emptyGrid(rows, cols)`**, **`fromCells(rows, cols, cells)`**, **`liveCells(grid)`**, **`population(grid)`**.
+2. **`step(grid)`:** one generation, the edges wrapping; **`run(grid, steps)`:** the last board and the population after each step.
+3. **`PATTERNS`:** the patterns offered for placing.
+
+## 9b. `games/mines/mines-rules.js`: the rules of Mines
+
+1. **`LEVELS`**, and **`paramsOk(params)`**: 5 to 30 rows and columns, 1 to rows × columns − 9 mines.
+2. **`board(params, seed)`:** the mines, placed by a partial shuffle drawn with xorshift32; the numbers; the start, the square with no mine around it nearest the middle (−1 if none).
+3. **`neighbours`**, **`uncover(board, open, k)`**, **`clicksNeeded(board)`** (3BV), **`score(mines, needed, clicks, solved)`**.
+4. **`replay(record)`:** moves are the squares uncovered, as `[row, col]`; the same judgement and reasons as the kernel's `minesReplay`.
+
+## 9c. `kit/puzzles.js`: checked boards kept on the device
+
+1. **`refill(game, params, want, ask)`:** tops the pack up from `puzzles` (2.7b) when the CCN Cloud can be reached.
+2. **`take(game, params)`:** one seed from the pack, or null; **`packSize(game, params)`**.
+
 ## 10. Tests
 
 1. **`node tests/hanoi-rules.test.mjs`:** the JavaScript rules against search, and the 43 recorded games.
-2. **`tests/GamesKernelTests.nb`:** run in a separate `wolframscript` with every cloud function blocked (section 2 of `kernel/README.md`): the Wolfram rules on the same 43 games and the generator, and 34 tests of the calls against a store held in memory. Last run 28 November 2026, 19:00: all true.
+2. **`node tests/life-mines-rules.test.mjs`:** Life's known behaviour and 13 recorded cases; 12 Mines boards and 76 recorded games.
+3. **`tests/GamesKernelTests.nb`:** run in a separate `wolframscript` with every cloud function blocked (section 2 of `kernel/README.md`): the kernel's rules on every recorded game and case above and on the generator, the no-guess check, a Mines round from creation to ranking, and the tests of every call against a store held in memory: 46 results. Last run 28 November 2026, 19:07: all true.
 
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0

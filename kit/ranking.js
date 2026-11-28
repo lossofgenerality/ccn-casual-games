@@ -7,7 +7,7 @@ const id = new URLSearchParams(location.search).get('round') || '';
 
 async function show() {
   const r = await getRanking(id);
-  if (!r.ok) { $('table').replaceChildren(el('p', { class: 'muted' }, r.unreachable ? 'The ranking needs the Cloud, which cannot be reached just now.' : r.error)); return; }
+  if (!r.ok) { $('table').replaceChildren(el('p', { class: 'muted' }, r.unreachable ? 'The ranking needs the CCN Cloud, which cannot be reached just now.' : r.error)); return; }
   const me = getPlayer().id;
   $('title').textContent = r.round.description || `Round ${r.round.id}`;
   $('about').textContent = `${r.round.id} · ${r.round.state === 'open' ? `closes in ${timeLeft(r.round.closes)}` : r.round.state}${r.round.prize ? ' · prize: ' + r.round.prize : ''}`;
