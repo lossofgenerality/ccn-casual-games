@@ -1,6 +1,6 @@
 # CCN Casual Games: reference of every call
 
-*CCNG 1.0a1 · updated 28 November 2026, 21:35 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
+*CCNG 1.0a1 · updated 28 November 2026, 22:00 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
 
 ## 1. How to read this
 
@@ -98,7 +98,7 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 *Each needs `key`: the owner's pass key (`Games/passkey`), or a judge's key (`Games/judges`, an association of judge's name → key, kept by the owner). Spaces and surrounding quotes in keys are ignored, as everywhere in CCN.*
 
 1. **`whoami`:** replies `role` (`owner` or `judge`) and `name`.
-2. **`createRound`** (the owner only): request `game`, `params` (for the Tower of Hanoi, `discs` 3 to 8 and `start` `classic` or `scrambled`; for Mines, `rows` and `cols` 5 to 30 and `mines` 1 to rows × cols − 9; for Sudoku, `level`; for Nonograms and Snake, `size`; for Doubles, none, `{}`; for Tangram, `kind`, `square` or `shape`; for Ring Tower, `level`, 1 to 20; for Sky Stack, none, `{}`), `opens` and `closes` (ISO times, closes after opens), `description`, `prize` (in words), `finalists` (1 to 100; 10 if not given). The CCN Cloud chooses the seed; for Mines, one whose board can be solved without guessing (if none is found within 15 seconds, the reply says so, and the call can simply be made again). Replies `round`, with its `id` (`<year>-<month>-<game>-<nn>`, by the month of opening) and `seed`. Kept at `Games/rounds/<id>` and listed in `Games/rounds/index`.
+2. **`createRound`** (the owner only): request `game`, `params` (for the Tower of Hanoi, `discs` 3 to 8 and `start` `classic` or `scrambled`; for Mines, `rows` and `cols` 5 to 30 and `mines` 1 to rows × cols − 9; for Sudoku, `level`; for Nonograms and Snake, `size`; for Doubles, none, `{}`; for Tangram, `kind`, `square` or `shape`; for Ring Tower, `level`, 1 to 20; for Sky Stack, none, `{}`; for Spiral Drop, `level`, 1 to 20), `opens` and `closes` (ISO times, closes after opens), `description`, `prize` (in words), `finalists` (1 to 100; 10 if not given). The CCN Cloud chooses the seed; for Mines, one whose board can be solved without guessing (if none is found within 15 seconds, the reply says so, and the call can simply be made again). Replies `round`, with its `id` (`<year>-<month>-<game>-<nn>`, by the month of opening) and `seed`. Kept at `Games/rounds/<id>` and listed in `Games/rounds/index`.
 3. **`listRounds`:** every round, closed ones included, with `seed` and `players` (the number of players with a score).
 4. **`finalists`:** request `id`; replies the best `finalists` players with, for each, the `player` identifier, the whole `record` (for the replay), and the latest verdict with who gave it and why.
 5. **`verdict`:** request `round`, `player`, `verdict` (`confirmed` or `disqualified`) and `reason` (needed for a disqualification). Each verdict is kept as its own object (`Games/verdicts/<round>/<player>-<uuid>`); the latest is the one in force. A disqualified player leaves the ranking; nothing is deleted.
@@ -138,6 +138,8 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 | `ringCoversQ`, `ringStep[state, fire]`, `ringScore`, `ringReplay[record]` | Ring Tower: the guard on the line, a tick, the score, the judgement |
 | `skyParamsQ`, `skyNext`, `skyStart[params, seed]` | Sky Stack: no choices, the next slab, the start |
 | `skyStep[state, drop]`, `skyScore`, `skyReplay[record]` | Sky Stack: a tick, the score, the judgement |
+| `spiralParamsQ`, `spiralStart[params, seed]`, `spiralPartUnder`, `spiralTurnQ` | Spiral Drop: the level, the start, the part under the ball, a turn allowed |
+| `spiralStep[state, turn]`, `spiralScore`, `spiralReplay[record]` | Spiral Drop: a tick, the score, the judgement |
 | `gamesGet`, `gamesPut` | the only functions that touch the CCN Cloud (read, and write privately) |
 | `gamesKernelDeploy[]` | deploys the API at `GamesKernel`, public for execution |
 | `ffGamesKernelSave[]` | the release: saves the functions to `AI/freeform/ff/gameskernel/` and deploys |
@@ -247,12 +249,21 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 5. **`score(state)`:** 10 for each slab kept, 5 more for each perfect drop.
 6. **`replay(record)`:** moves are the ticks of the drops, strictly rising; `record.ticks` at most 30 000; the result also gives `height` and `perfects`; the reasons: `missed`, `stopped`, or why the record was refused. `solved` is never true: a stack has no end. The kernel's `skyReplay` is the same, statement for statement.
 
+## 9d4c. `games/spiraldrop/spiraldrop-rules.js`: the rules of Spiral Drop
+
+1. **Units:** 30 ticks a second; angles 36 000 to a turn; each platform 24 parts of 15 degrees (`SECTOR`, 1500); heights in units, 1000 between platforms (`GAP`), counted downward from the ball's start; the ball stays at angle 0, facing the player.
+2. **`start(params, seed)`:** level 1 to 20; 8 + level platforms; the gap 4 parts, 3 from level 8, 2 from level 15, at the start of each platform's parts; for each platform, drawn in this order: its offset (where its part 0 begins), then (from the second platform) the number of red parts, min(8, ⌊level ÷ 2⌋ + 0 or 1), then each red part's place among the rest (a place drawn twice stays one red part).
+3. **`partUnder(state, i)`:** 0 solid, 1 gap, 2 red; **`turnOk(d)`:** a whole number, not 0, at most `MAX_TURN` (1800) either way.
+4. **`step(state, turn)`:** one tick: the tower turns; the falling speed grows by 6 (`GRAVITY`), at most 120 (`MAX_FALL`); if the ball reaches the next platform's height falling: through the gap (the run grows, 10 × run points); or, after a run of 3 (`SMASH`), the platform is smashed (50 points, a bounce, the run ends); or on red, the game ends; or a bounce, upward at 100 (`BOUNCE`), the run ends. Reaching the base after the last platform clears the level (500 points). `event` names what happened in the tick.
+5. **`score(state)`:** the points, and for clearing, max(0, 500 − ⌊ticks ÷ 6⌋) more.
+6. **`replay(record)`:** moves are `[tick, turn]`, ticks strictly rising; `record.ticks` at most 30 000; reasons `cleared`, `landed on red`, `stopped`, or why the record was refused; `optimal` is the number of platforms. The kernel's `spiralReplay` is the same, statement for statement.
+
 ## 9d5. `kit/k3d.js`: the shared 3D parts
 
 1. **`THREE`:** three.js r186, vendored in `kit/three/` (its README names the release and the licence).
 2. **`PALETTE`:** CCN's colours, and six piece colours told apart also with colour-blindness.
 3. **`stage(canvas, {fov, background, aspect})`:** a WebGL renderer, scene, soft lights and camera, resizing with the page; `ok` is false when the device cannot draw 3D, and the page says so.
-4. **`TickClock(tps, onTick, onDraw)`:** runs the rules at a fixed number of ticks a second whatever the device's speed, catching up at most 8 ticks after a slow frame, and draws in between with `alpha`, how far play is towards the next tick. `start()`, `stop()`, `running`.
+4. **`TickClock(tps, onTick, onDraw)`:** reads `performance.now()` each frame and runs the rules at a fixed number of ticks a second whatever the device's speed, catching up at most 8 ticks after a slow frame, and draws in between with `alpha`, how far play is towards the next tick. `start()`, `stop()`, `running`.
 5. **`holdInput(target, keys)`:** `held()`, and `taps()`, the presses begun since it was last asked, so that a quick tap between two ticks is not lost.
 6. **`bursts(scene)`:** pieces that fly and fall, for show only; **`toRadians(a, full)`**.
 
@@ -269,7 +280,8 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 5. **`node tests/tangram-rules.test.mjs`:** 64 placements and 44 Tangram games, on silhouettes made by the kernel (`tests/tg-puzzles.json`).
 6. **`node tests/ringtower-rules.test.mjs`:** the guard's edges, and 39 Ring Tower games on every level, by a careful, a patient and a careless test player (`tools/make_ringtower_records.mjs`).
 7. **`node tests/skystack-rules.test.mjs`:** a cut, a perfect drop, a miss and the turn at the end by hand, and 35 Sky Stack games by a careful, a shaky and a careless test player (`tools/make_skystack_records.mjs`).
-8. **`tests/GamesKernelTests.nb`:** run in a separate `wolframscript` with every cloud function blocked (section 2 of `kernel/README.md`): the kernel's rules on every recorded game and case above and on the generator, the no-guess check, that Sudoku puzzles are solvable by reasoning alone, a Mines round from creation to ranking, a Sudoku round giving its puzzle but never its solution, a Snake round, the same Tangram corners for every piece, turn and flip and the same judgement of every recorded Tangram game (now exact), a Tangram round giving its outline but never its solution, the same judgement of every recorded Ring Tower and Sky Stack game, and the tests of every call against a store held in memory: 61 results. Last run 28 November 2026, 21:29: all true.
+8. **`node tests/spiraldrop-rules.test.mjs`:** the part under the ball at its edges, a fall through, a bounce, a red landing, a run and its smash, the base, the turns allowed by hand; and 40 Spiral Drop games on every level by a careful, a slow and a careless test player (`tools/make_spiraldrop_records.mjs`).
+9. **`tests/GamesKernelTests.nb`:** run in a separate `wolframscript` with every cloud function blocked (section 2 of `kernel/README.md`): the kernel's rules on every recorded game and case above and on the generator, the no-guess check, that Sudoku puzzles are solvable by reasoning alone, a Mines round from creation to ranking, a Sudoku round giving its puzzle but never its solution, a Snake round, the same Tangram corners for every piece, turn and flip and the same judgement of every recorded Tangram game (now exact), a Tangram round giving its outline but never its solution, the same judgement of every recorded Ring Tower, Sky Stack and Spiral Drop game, and the tests of every call against a store held in memory: 62 results. Last run 28 November 2026, 21:52: all true.
 
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0

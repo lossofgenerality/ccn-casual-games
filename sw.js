@@ -2,7 +2,7 @@
 // The CCN Cloud is never cached: its calls always go to the network.
 // The cache's name carries the build, so a new build replaces the old pages (tools/stamp_build.py stamps it).
 // © Computational Classnotes · CC BY-NC-SA 4.0
-const BUILD = '2026.11.28-2139';
+const BUILD = '2026.11.28-2202';
 const CACHE = 'ccng-' + BUILD;
 const SHELL = [
   './', 'index.html', 'ranking.html', 'manifest.webmanifest',
@@ -18,6 +18,7 @@ const SHELL = [
   'games/tangram/', 'games/tangram/index.html', 'games/tangram/tangram.css', 'games/tangram/tangram.js', 'games/tangram/tangram-rules.js',
   'games/ringtower/', 'games/ringtower/index.html', 'games/ringtower/ringtower.css', 'games/ringtower/ringtower.js', 'games/ringtower/ringtower-rules.js',
   'games/skystack/', 'games/skystack/index.html', 'games/skystack/skystack.css', 'games/skystack/skystack.js', 'games/skystack/skystack-rules.js',
+  'games/spiraldrop/', 'games/spiraldrop/index.html', 'games/spiraldrop/spiraldrop.css', 'games/spiraldrop/spiraldrop.js', 'games/spiraldrop/spiraldrop-rules.js',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

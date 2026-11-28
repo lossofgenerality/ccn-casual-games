@@ -45,8 +45,9 @@ export class TickClock {
   constructor(tps, onTick, onDraw) { this.ms = 1000 / tps; this.onTick = onTick; this.onDraw = onDraw; this.running = false; this.acc = 0; this.last = 0; this.raf = 0; }
   start() {
     if (this.running) return; this.running = true; this.acc = 0; this.last = performance.now();
-    const frame = (now) => {
+    const frame = () => {
       if (!this.running) return;
+      const now = performance.now();               // the same clock as start(), whatever time the frame is stamped with
       this.acc += Math.min(now - this.last, this.ms * 8); this.last = now;
       while (this.acc >= this.ms && this.running) { this.acc -= this.ms; this.onTick(); }
       this.onDraw(this.running ? this.acc / this.ms : 0);
