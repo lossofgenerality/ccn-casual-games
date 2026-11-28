@@ -1,6 +1,6 @@
 # CCNG 1.0a1
 
-*The first alpha of CCN Casual Games. Internal: the commits behind this version. Updated 28 November 2026, 20:02 (Europe/Dublin).*
+*The first alpha of CCN Casual Games. Internal: the commits behind this version. Updated 28 November 2026, 20:36 (Europe/Dublin).*
 
 ## 1. What it holds
 
@@ -9,8 +9,9 @@
 3. **The Game of Life** (`games/life/`): the board, patterns, and runs far ahead in the CCN Cloud (`lifeRun`).
 4. **Mines** (`games/mines/`): three levels, boards checked by the CCN Cloud to need no guessing and kept for offline play (`puzzles`), rounds.
 5. **Sudoku** and **Nonograms** (`games/sudoku/`, `games/nonograms/`): puzzles made only by the CCN Cloud, solvable by reasoning alone, kept for offline play; the device never holds a solution.
-6. **The ranking page** and **the organisers' and judges' page** (`ranking.html`, `admin/`).
-7. **The kernel** `kernel/ff_gameskernel.nb` (cell `2d4649c9-5dce-4111-986a-f96fd288a5b1`), and its tests.
+6. **Doubles** (CCN's sliding-number game) and **Snake** (`games/doubles/`, `games/snake/`): played on the device; Snake in ticks, every turn recorded with its tick; both replayed by the CCN Cloud.
+7. **The ranking page** and **the organisers' and judges' page** (`ranking.html`, `admin/`).
+8. **The kernel** `kernel/ff_gameskernel.nb` (cell `2d4649c9-5dce-4111-986a-f96fd288a5b1`), and its tests.
 
 ## 2. State
 
@@ -29,6 +30,8 @@
 | `34d8a46` | the Game of Life and Mines; the kernel's `lifeRun` and `puzzles`; "the CCN Cloud" in the pages' own words |
 
 | `da87e43` | Sudoku and Nonograms; the kernel's puzzles for them; the shared page parts |
+
+| (this commit) | Doubles and Snake |
 
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0

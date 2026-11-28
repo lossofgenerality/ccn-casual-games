@@ -2,7 +2,7 @@
 // The CCN Cloud is never cached: its calls always go to the network.
 // The cache's name carries the build, so a new build replaces the old pages (tools/stamp_build.py stamps it).
 // © Computational Classnotes · CC BY-NC-SA 4.0
-const BUILD = '2026.11.28-2002';
+const BUILD = '2026.11.28-2036';
 const CACHE = 'ccng-' + BUILD;
 const SHELL = [
   './', 'index.html', 'ranking.html', 'manifest.webmanifest',
@@ -13,6 +13,8 @@ const SHELL = [
   'games/mines/', 'games/mines/index.html', 'games/mines/mines.css', 'games/mines/mines.js', 'games/mines/mines-rules.js',
   'games/sudoku/', 'games/sudoku/index.html', 'games/sudoku/sudoku.css', 'games/sudoku/sudoku.js', 'games/sudoku/sudoku-rules.js',
   'games/nonograms/', 'games/nonograms/index.html', 'games/nonograms/nonograms.css', 'games/nonograms/nonograms.js', 'games/nonograms/nonogram-rules.js',
+  'games/doubles/', 'games/doubles/index.html', 'games/doubles/doubles.css', 'games/doubles/doubles.js', 'games/doubles/doubles-rules.js',
+  'games/snake/', 'games/snake/index.html', 'games/snake/snake.css', 'games/snake/snake.js', 'games/snake/snake-rules.js',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

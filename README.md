@@ -1,15 +1,15 @@
 # CCN Casual Games
 
-*Updated 28 November 2026, 20:02 (Europe/Dublin).*
+*Updated 28 November 2026, 20:36 (Europe/Dublin).*
 
 CCN's own versions of well-known mobile and browser games, 2D and 3D, played in the browser and installable on phones as a web app, with every internal operation in the CCN Cloud. For games from other studios, only how a game plays is followed; the art, names and characters are CCN's own. Traditional games free of anyone's rights are made in full.
 
 ## State
 
 1. **Release:** CCNG 1.0a1, built and tested; the kernel awaits the account `ccn` (30 November or 1 December 2026).
-2. **Games:** the Tower of Hanoi, the Game of Life, Mines, Sudoku and Nonograms, in the browser and installable on phones and computers, playable offline.
+2. **Games:** the Tower of Hanoi, the Game of Life, Mines, Sudoku, Nonograms, Doubles and Snake, in the browser and installable on phones and computers, playable offline.
 3. **Documents** (each also as `.pdf`):
-   3.1. [`docs/user-guide-hanoi.md`](docs/user-guide-hanoi.md), [`docs/user-guide-life.md`](docs/user-guide-life.md), [`docs/user-guide-mines.md`](docs/user-guide-mines.md), [`docs/user-guide-sudoku.md`](docs/user-guide-sudoku.md), [`docs/user-guide-nonograms.md`](docs/user-guide-nonograms.md): for players;\
+   3.1. [`docs/user-guide-hanoi.md`](docs/user-guide-hanoi.md), [`docs/user-guide-life.md`](docs/user-guide-life.md), [`docs/user-guide-mines.md`](docs/user-guide-mines.md), [`docs/user-guide-sudoku.md`](docs/user-guide-sudoku.md), [`docs/user-guide-nonograms.md`](docs/user-guide-nonograms.md), [`docs/user-guide-doubles.md`](docs/user-guide-doubles.md), [`docs/user-guide-snake.md`](docs/user-guide-snake.md): for players;\
    3.2. [`docs/organisers-guide.md`](docs/organisers-guide.md): for the owner and the finalist judges;\
    3.3. [`docs/api.md`](docs/api.md): every call of the kernel and of the pages;\
    3.4. [`docs/competitions.md`](docs/competitions.md): the approved design of rankings and competitions;\
@@ -21,10 +21,10 @@ CCN's own versions of well-known mobile and browser games, 2D and 3D, played in 
 
 1. `index.html`, `ranking.html`, `manifest.webmanifest`, `sw.js`, `icons/`: the site and the installable app.
 2. `kit/`: the shared code; the kernel's address is the one line in `kit/config.js`.
-3. `games/hanoi/`, `games/life/`, `games/mines/`, `games/sudoku/`, `games/nonograms/`: the games; each one's rules in its `*-rules.js`, the same as the kernel's.
+3. `games/hanoi/`, `games/life/`, `games/mines/`, `games/sudoku/`, `games/nonograms/`, `games/doubles/`, `games/snake/`: the games; each one's rules in its `*-rules.js`, the same as the kernel's.
 4. `admin/`: the organisers' and judges' page.
 5. `kernel/ff_gameskernel.nb`: GamesKernel, for the CCN Cloud; `tests/`: the tests of both halves.
-6. `tools/`: `stamp_build.py` (the build stamp), `make_hanoi_records.mjs`, `make_life_mines_records.mjs` and `make_sudoku_nonogram_records.mjs` (the recorded games).
+6. `tools/`: `stamp_build.py` (the build stamp), `make_hanoi_records.mjs`, `make_life_mines_records.mjs` , `make_sudoku_nonogram_records.mjs` and `make_doubles_snake_records.mjs` (the recorded games).
 
 ## Publishing
 
