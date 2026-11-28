@@ -19,7 +19,7 @@
 | Commit | What |
 |---|---|
 | `9d5e3c5` | the competition design, for approval |
-| (this commit) | the kit, the Tower of Hanoi, the kernel and its tests, the organisers' page, documentation and screenshots |
+| `3df0c07` | the kit, the Tower of Hanoi, the kernel and its tests, the organisers' page, documentation and screenshots |
 
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0
