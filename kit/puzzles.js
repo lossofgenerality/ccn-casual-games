@@ -1,4 +1,5 @@
-// CCN Casual Games Kit · packs of puzzles checked in advance by the CCN Cloud, kept on this device for offline play
+// CCN Casual Games Kit · packs of puzzles made or checked in advance by the CCN Cloud, kept on this device for offline play
+// An entry is a seed (Mines) or an object holding the seed and what the device needs to play (Sudoku: givens; Nonograms: clues).
 // © Computational Classnotes · CC BY-NC-SA 4.0
 import { callKernel } from './kernel.js';
 
@@ -17,11 +18,16 @@ export async function refill(game, params, want = 5, ask = 5) {
   const have = read(game, params);
   if (have.length >= want) return have.length;
   const r = await callKernel('puzzles', { game, params, count: ask });
-  if (r.ok && Array.isArray(r.seeds)) { const all = [...new Set(have.concat(r.seeds))]; write(game, params, all); return all.length; }
+  const got = r.ok ? (r.seeds || r.puzzles) : null;
+  if (Array.isArray(got)) {
+    const seen = new Set(have.map((e) => (typeof e === 'object' ? e.seed : e)));
+    const all = have.concat(got.filter((e) => !seen.has(typeof e === 'object' ? e.seed : e)));
+    write(game, params, all); return all.length;
+  }
   return have.length;
 }
 
-/** Takes one checked puzzle's seed from the pack, or null when the pack is empty. */
+/** Takes one puzzle from the pack (a seed, or an object with its seed), or null when the pack is empty. */
 export function take(game, params) {
   const have = read(game, params);
   const s = have.shift();

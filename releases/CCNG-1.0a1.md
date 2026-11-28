@@ -1,6 +1,6 @@
 # CCNG 1.0a1
 
-*The first alpha of CCN Casual Games. Internal: the commits behind this version. Updated 28 November 2026, 19:13 (Europe/Dublin).*
+*The first alpha of CCN Casual Games. Internal: the commits behind this version. Updated 28 November 2026, 20:02 (Europe/Dublin).*
 
 ## 1. What it holds
 
@@ -8,8 +8,9 @@
 2. **The Tower of Hanoi** (`games/hanoi/`): free play, rounds, hints from the CCN Cloud.
 3. **The Game of Life** (`games/life/`): the board, patterns, and runs far ahead in the CCN Cloud (`lifeRun`).
 4. **Mines** (`games/mines/`): three levels, boards checked by the CCN Cloud to need no guessing and kept for offline play (`puzzles`), rounds.
-5. **The ranking page** and **the organisers' and judges' page** (`ranking.html`, `admin/`).
-6. **The kernel** `kernel/ff_gameskernel.nb` (cell `2d4649c9-5dce-4111-986a-f96fd288a5b1`), and its tests.
+5. **Sudoku** and **Nonograms** (`games/sudoku/`, `games/nonograms/`): puzzles made only by the CCN Cloud, solvable by reasoning alone, kept for offline play; the device never holds a solution.
+6. **The ranking page** and **the organisers' and judges' page** (`ranking.html`, `admin/`).
+7. **The kernel** `kernel/ff_gameskernel.nb` (cell `2d4649c9-5dce-4111-986a-f96fd288a5b1`), and its tests.
 
 ## 2. State
 
@@ -26,6 +27,8 @@
 | `cb0d87c` | the commit behind the release, in this file |
 | `a03b43f` | "the CCN Cloud" throughout |
 | `34d8a46` | the Game of Life and Mines; the kernel's `lifeRun` and `puzzles`; "the CCN Cloud" in the pages' own words |
+
+| (this commit) | Sudoku and Nonograms; the kernel's puzzles for them; the shared page parts |
 
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0
