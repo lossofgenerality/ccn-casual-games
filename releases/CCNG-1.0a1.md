@@ -40,5 +40,7 @@
 
 | `7db666e` | Ring Tower and the 3D kit |
 
+| `3bf93c0` | Sky Stack |
+
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0
