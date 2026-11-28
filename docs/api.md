@@ -1,10 +1,10 @@
 # CCN Casual Games: reference of every call
 
-*CCNG 1.0a1 · updated 28 November 2026, 15:00 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
+*CCNG 1.0a1 · updated 28 November 2026, 19:00 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
 
 ## 1. How to read this
 
-1. **Two halves.** Section 2 is the kernel in the Wolfram Cloud, `GamesKernel` (from `kernel/ff_gameskernel.nb`); sections 3 to 9 are the JavaScript modules of the pages.
+1. **Two halves.** Section 2 is the kernel in the CCN Cloud, `GamesKernel` (from `kernel/ff_gameskernel.nb`); sections 3 to 9 are the JavaScript modules of the pages.
 2. **Every call to the kernel** is an HTTP `POST` to its address with three form fields:
    2.1. `mode`: the name of the call, as in section 2;\
    2.2. `data`: the call's request, as JSON text (`{}` when it takes none);\
@@ -28,7 +28,7 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 2. **Reply:** `kernel`, `release`, `build`, `passKeyFound` (whether `Games/passkey` holds a key of at least 20 characters; true or false only), `judgesFound` (whether `Games/judges` exists), `time` (ISO, UTC).
 
 ```json
-{"ok":true,"kernel":"GamesKernel","release":"CCNG 1.0a1","build":"2026.11.28-1450","passKeyFound":true,"judgesFound":true,"time":"2026-12-02T12:00:00Z"}
+{"ok":true,"kernel":"GamesKernel","release":"CCNG 1.0a1","build":"2026.11.28-1858","passKeyFound":true,"judgesFound":true,"time":"2026-12-02T12:00:00Z"}
 ```
 
 ### 2.2. `register`: a player joins, or changes nickname
@@ -157,7 +157,7 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 ## 10. Tests
 
 1. **`node tests/hanoi-rules.test.mjs`:** the JavaScript rules against search, and the 43 recorded games.
-2. **`tests/GamesKernelTests.nb`:** run in a separate `wolframscript` with every cloud function blocked (section 2 of `kernel/README.md`): the Wolfram rules on the same 43 games and the generator, and 34 tests of the calls against a store held in memory. Last run 28 November 2026, 15:00: all true.
+2. **`tests/GamesKernelTests.nb`:** run in a separate `wolframscript` with every cloud function blocked (section 2 of `kernel/README.md`): the Wolfram rules on the same 43 games and the generator, and 34 tests of the calls against a store held in memory. Last run 28 November 2026, 19:00: all true.
 
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0

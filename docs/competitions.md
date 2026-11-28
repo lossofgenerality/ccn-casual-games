@@ -1,6 +1,6 @@
 # CCN Casual Games: competitions and rankings
 
-*Design approved by the owner on 28 November 2026, 14:20; the answers of 14:21 added at 14:50 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory. For CCNG 1.0a1; built as described in `docs/api.md`.*
+*Design approved by the owner on 28 November 2026, 14:20; the answers of 14:21 added at 14:50; "the CCN Cloud" used throughout from 19:00 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory. For CCNG 1.0a1; built as described in `docs/api.md`.*
 
 > By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)
 > AI System Programming Laboratory
@@ -12,7 +12,7 @@
 3. **No multiplayer:** each player plays alone; **the highest score wins.**
 4. **A tie goes to the earlier submission** (proposed 14:16, accepted 14:14 "All yes").
 5. **Finalist judges; players 18 and over only; no limit on attempts** (owner, 14:21).
-6. **All internal operations go through the Wolfram Cloud,** in the public account `ccn`, available from Monday 30 November or Tuesday 1 December 2026.
+6. **All internal operations go through the CCN Cloud,** in the public account `ccn`, available from Monday 30 November or Tuesday 1 December 2026.
 
 ## 2. The difficulty, and the principle that answers it
 
@@ -124,7 +124,7 @@
 2. **Terms and conditions** for each round: who may enter, how scores are decided (section 7), how ties are broken, the prize, how winners are told and must claim, and that play assisted by other people or programs is not allowed.
 3. **Personal data:** nicknames and player identifiers are pseudonymous personal data under the GDPR; winners' contact details are personal data; a privacy notice, a lawful basis, how long each is kept, and who sees it.
 4. **Adults only, at this time** (owner, 14:21): players confirm they are 18 or over when they register, and the kernel refuses a registration without it. Whether a confirmation is enough, or an age check is needed, is for the solicitor; the young-people section of `common/rules-and-laws.md` still applies to free play, which needs no registration.
-5. **The Wolfram Cloud as processor** of these records, held in the USA.
+5. **The CCN Cloud as processor** of these records: where it is hosted, and on what terms.
 
 ## 11. The order of work
 

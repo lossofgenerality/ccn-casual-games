@@ -1,8 +1,8 @@
 # CCN Casual Games
 
-*Updated 28 November 2026, 15:00 (Europe/Dublin).*
+*Updated 28 November 2026, 19:00 (Europe/Dublin).*
 
-CCN's own versions of well-known mobile and browser games, 2D and 3D, played in the browser and installable on phones as a web app, with every internal operation in the Wolfram Cloud. For games from other studios, only how a game plays is followed; the art, names and characters are CCN's own. Traditional games free of anyone's rights are made in full.
+CCN's own versions of well-known mobile and browser games, 2D and 3D, played in the browser and installable on phones as a web app, with every internal operation in the CCN Cloud. For games from other studios, only how a game plays is followed; the art, names and characters are CCN's own. Traditional games free of anyone's rights are made in full.
 
 ## State
 
@@ -23,7 +23,7 @@ CCN's own versions of well-known mobile and browser games, 2D and 3D, played in 
 2. `kit/`: the shared code; the kernel's address is the one line in `kit/config.js`.
 3. `games/hanoi/`: the Tower of Hanoi; its rules in `hanoi-rules.js`, the same as the kernel's.
 4. `admin/`: the organisers' and judges' page.
-5. `kernel/ff_gameskernel.nb`: GamesKernel, for the Wolfram Cloud; `tests/`: the tests of both halves.
+5. `kernel/ff_gameskernel.nb`: GamesKernel, for the CCN Cloud; `tests/`: the tests of both halves.
 6. `tools/`: `stamp_build.py` (the build stamp) and `make_hanoi_records.mjs` (the recorded games).
 
 ## Publishing

@@ -1,6 +1,6 @@
 # GamesKernel: releasing and testing
 
-*CCNG 1.0a1 · updated 28 November 2026, 15:00 (Europe/Dublin)*
+*CCNG 1.0a1 · updated 28 November 2026, 19:00 (Europe/Dublin)*
 
 ## 1. Releasing (the owner)
 
@@ -14,7 +14,7 @@
 1. **`tests/GamesKernelTests.nb`** reads the release cell from `ff_gameskernel.nb` and `hanoi-records.json` from the same folder, removes the release call, and evaluates the rest with every cloud and deleting function blocked; the store is held in memory.
 2. **Run it in a separate `wolframscript`,** never in a shared kernel. On the owner's Mac, from the folder holding the three files:
    `RunProcess[{"wolframscript", "-code", "$testsDir = \"<that folder>\"; …"}]`, as in `noor/ccn-casual-games/work/run-tests.txt`.
-3. **It prints only** an association of True or False, and two counts. Last run 28 November 2026, 15:00: all true.
+3. **It prints only** an association of True or False, and two counts. Last run 28 November 2026, 19:00: all true.
 
 ## 3. A caution learnt on 28 November 2026
 

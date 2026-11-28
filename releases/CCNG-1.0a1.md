@@ -1,6 +1,6 @@
 # CCNG 1.0a1
 
-*The first alpha of CCN Casual Games. Internal: the commits behind this version. Updated 28 November 2026, 15:00 (Europe/Dublin).*
+*The first alpha of CCN Casual Games. Internal: the commits behind this version. Updated 28 November 2026, 19:00 (Europe/Dublin).*
 
 ## 1. What it holds
 

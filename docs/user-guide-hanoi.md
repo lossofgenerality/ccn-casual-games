@@ -1,6 +1,6 @@
 # Tower of Hanoi: user guide
 
-*CCN Casual Games · CCNG 1.0a1 · updated 28 November 2026, 15:00 (Europe/Dublin)*
+*CCN Casual Games · CCNG 1.0a1 · updated 28 November 2026, 19:00 (Europe/Dublin)*
 
 > By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)
 > AI System Programming Laboratory
@@ -36,7 +36,7 @@
 
 ## 4. My games, and the Cloud's score
 
-1. **Every finished game is kept** on the device and sent to the Wolfram Cloud, which **replays it move by move** under the same rules and gives the score that counts.
+1. **Every finished game is kept** on the device and sent to the CCN Cloud, which **replays it move by move** under the same rules and gives the score that counts.
 2. **The table *My games*** shows, for each game, the score on the device and the Cloud's: *waiting to be sent*, the Cloud's score (in green), or the reason it was refused (in red).
 3. **When the Cloud cannot be reached,** the chip at the top says so, and the games wait on the device.
 

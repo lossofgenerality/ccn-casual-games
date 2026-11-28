@@ -1,6 +1,6 @@
 # Organisers and judges: guide
 
-*CCN Casual Games · CCNG 1.0a1 · updated 28 November 2026, 15:00 (Europe/Dublin)*
+*CCN Casual Games · CCNG 1.0a1 · updated 28 November 2026, 19:00 (Europe/Dublin)*
 
 > By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)
 > AI System Programming Laboratory

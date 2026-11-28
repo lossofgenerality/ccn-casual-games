@@ -1,4 +1,4 @@
-// CCN Casual Games Kit · the client of GamesKernel (ccn/GamesKernel in the Wolfram Cloud)
+// CCN Casual Games Kit · the client of GamesKernel (ccn/GamesKernel in the CCN Cloud)
 // Every call is a POST of three form fields, mode, data (JSON text) and key, so that no preflight is needed.
 // Every mode is documented in docs/api.md.
 // © Computational Classnotes · CC BY-NC-SA 4.0

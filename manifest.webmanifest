@@ -1,7 +1,7 @@
 {
   "name": "CCN Casual Games",
   "short_name": "CCN Games",
-  "description": "Games by Computational Classnotes, judged in the Wolfram Cloud. Playable offline.",
+  "description": "Games by Computational Classnotes, judged in the CCN Cloud. Playable offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
