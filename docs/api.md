@@ -1,6 +1,6 @@
 # CCN Casual Games: reference of every call
 
-*CCNG 1.0a1 · updated 28 November 2026, 20:36 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
+*CCNG 1.0a1 · updated 28 November 2026, 20:51 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
 
 ## 1. How to read this
 
@@ -46,7 +46,7 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 ### 2.4. `round`: one open round, with its seed
 
 1. **Request:** `id`.
-2. **Reply:** `round`: as in 2.3, with `seed`; for Sudoku and Nonograms also `puzzle` (the givens, or the clues), never the solution.
+2. **Reply:** `round`: as in 2.3, with `seed`; for Sudoku, Nonograms and Tangram also `puzzle` (the givens, the clues, or the outline), never the solution.
 3. **Errors:** no such round; the round has not opened yet (the seed stays secret until then).
 
 ### 2.5. `submit`: a finished game, to be replayed and judged
@@ -84,20 +84,21 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 
 ### 2.7b. `puzzles`: puzzles made or checked in advance, for offline play
 
-1. **Request:** `game` (`mines`, `sudoku` or `nonogram`), `params` (Mines: `rows`, `cols`, `mines`; Sudoku: `level`, `easy`, `medium` or `hard`; Nonograms: `size`, 5, 10 or 15), `count` (1 to 10; 5 if not given).
+1. **Request:** `game` (`mines`, `sudoku`, `nonogram` or `tangram`), `params` (Mines: `rows`, `cols`, `mines`; Sudoku: `level`, `easy`, `medium` or `hard`; Nonograms: `size`, 5, 10 or 15; Tangram: `kind`, `shape`), `count` (1 to 10; 5 if not given).
 2. **What the kernel does,** for at most 15 seconds:
    2.1. **Mines:** draws seeds and keeps those whose boards can be solved without guessing (`minesSolvableQ`: from the start, each number alone, then each pair of numbers whose unknown squares nest, must uncover every safe square; and at least one click must be needed);\
    2.2. **Sudoku:** makes a puzzle from each seed (`sudokuPuzzle`): the solution from a fixed valid pattern with its bands, rows, stacks, columns and digits shuffled from the seed; then squares emptied in an order drawn from the seed, each kept empty only if reasoning alone (single candidates and single places) still solves the grid, down to 40, 32 or 24 givens;\
-   2.3. **Nonograms:** draws a picture from each seed (each square filled with chance 58 in 100) and keeps it only if solving line by line alone recovers it (`nonoSolve`).
-3. **Reply:** `game`, `params`, and `seeds` (Mines) or `puzzles` (Sudoku: each `seed` and `givens`, 81 digits, 0 for empty; Nonograms: each `seed`, `rows` and `cols`, the clues). **No solution is ever sent.**
-4. **Measured on 28 November 2026:** three Easy or Medium Mines boards in under a second, three Hard in 3.5 to 15 seconds; a Sudoku in 0.1 to 0.8 seconds; a 15 × 15 Nonogram in under a tenth of a second.
+   2.3. **Nonograms:** draws a picture from each seed (each square filled with chance 58 in 100) and keeps it only if solving line by line alone recovers it (`nonoSolve`);\
+   2.4. **Tangram:** builds a silhouette from each seed (`tgGenerate`): the pieces in an order drawn from the seed, each joined corner to corner to those placed, sharing as long an edge as it can, the choice among equals drawn from the seed; kept only if its outline (`tgOutline`) is a single loop.
+3. **Reply:** `game`, `params`, and `seeds` (Mines) or `puzzles` (Sudoku: each `seed` and `givens`, 81 digits, 0 for empty; Nonograms: each `seed`, `rows` and `cols`, the clues; Tangram: each `seed` and `outline`, a loop of lattice points). **No solution is ever sent.**
+4. **Measured on 28 November 2026:** three Easy or Medium Mines boards in under a second, three Hard in 3.5 to 15 seconds; a Sudoku in 0.1 to 0.8 seconds; a 15 × 15 Nonogram in under a tenth of a second; a Tangram silhouette in about 0.65 seconds.
 
 ### 2.8. The organisers' calls
 
 *Each needs `key`: the owner's pass key (`Games/passkey`), or a judge's key (`Games/judges`, an association of judge's name → key, kept by the owner). Spaces and surrounding quotes in keys are ignored, as everywhere in CCN.*
 
 1. **`whoami`:** replies `role` (`owner` or `judge`) and `name`.
-2. **`createRound`** (the owner only): request `game`, `params` (for the Tower of Hanoi, `discs` 3 to 8 and `start` `classic` or `scrambled`; for Mines, `rows` and `cols` 5 to 30 and `mines` 1 to rows × cols − 9; for Sudoku, `level`; for Nonograms and Snake, `size`; for Doubles, none, `{}`), `opens` and `closes` (ISO times, closes after opens), `description`, `prize` (in words), `finalists` (1 to 100; 10 if not given). The CCN Cloud chooses the seed; for Mines, one whose board can be solved without guessing (if none is found within 15 seconds, the reply says so, and the call can simply be made again). Replies `round`, with its `id` (`<year>-<month>-<game>-<nn>`, by the month of opening) and `seed`. Kept at `Games/rounds/<id>` and listed in `Games/rounds/index`.
+2. **`createRound`** (the owner only): request `game`, `params` (for the Tower of Hanoi, `discs` 3 to 8 and `start` `classic` or `scrambled`; for Mines, `rows` and `cols` 5 to 30 and `mines` 1 to rows × cols − 9; for Sudoku, `level`; for Nonograms and Snake, `size`; for Doubles, none, `{}`; for Tangram, `kind`, `square` or `shape`), `opens` and `closes` (ISO times, closes after opens), `description`, `prize` (in words), `finalists` (1 to 100; 10 if not given). The CCN Cloud chooses the seed; for Mines, one whose board can be solved without guessing (if none is found within 15 seconds, the reply says so, and the call can simply be made again). Replies `round`, with its `id` (`<year>-<month>-<game>-<nn>`, by the month of opening) and `seed`. Kept at `Games/rounds/<id>` and listed in `Games/rounds/index`.
 3. **`listRounds`:** every round, closed ones included, with `seed` and `players` (the number of players with a score).
 4. **`finalists`:** request `id`; replies the best `finalists` players with, for each, the `player` identifier, the whole `record` (for the replay), and the latest verdict with who gave it and why.
 5. **`verdict`:** request `round`, `player`, `verdict` (`confirmed` or `disqualified`) and `reason` (needed for a disqualification). Each verdict is kept as its own object (`Games/verdicts/<round>/<player>-<uuid>`); the latest is the one in force. A disqualified player leaves the ranking; nothing is deleted.
@@ -128,6 +129,11 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 | `nonoSolvableQ`, `nonoFreshSeed`, `nonoReplay[record]` | the check, a seed that passes it, the judgement of a record |
 | `doublesSlide`, `doublesSpawn`, `doublesStart`, `doublesOverQ`, `doublesReplay[record]` | Doubles: a slide, a new tile, the start, the end, the judgement |
 | `snakeStart`, `snakePlaceFood`, `snakeTurnQ`, `snakeStep`, `snakeReplay[record]` | Snake: the start, the food, a turn, a tick, the judgement |
+| `tgTurn`, `tgPlace`, `tgVal`, `tgNum`, `tgExact` | Tangram: a corner turned, a placed piece, coordinates exact and numeric |
+| `tgOverlapQ`, `tgSharedLength` | numeric: overlap (separating axes), shared edge |
+| `tgClip[a, b]` | exact: the area of two convex polygons' intersection, with √2 kept exact |
+| `tgFillsQ[placed, solution]` | exact: no overlap, and each piece wholly in the silhouette |
+| `tgOutline`, `tgGenerate`, `tangramPuzzle`, `tangramFreshSeed`, `tangramReplay[record]` | the outline, a silhouette from a seed, the puzzle, a seed, the judgement |
 | `gamesGet`, `gamesPut` | the only functions that touch the CCN Cloud (read, and write privately) |
 | `gamesKernelDeploy[]` | deploys the API at `GamesKernel`, public for execution |
 | `ffGamesKernelSave[]` | the release: saves the functions to `AI/freeform/ff/gameskernel/` and deploys |
@@ -211,6 +217,14 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 1. **Doubles:** `slide(board, dir)` (`{board, gained, moved}`), `spawn(board, rng)`, `start(seed)`, `isOver(board)`, and `replay(record)`: moves are 0 up, 1 right, 2 down, 3 left; a move that changes nothing is refused; the result also gives `best`, the largest tile; `solved` means no move is left.
 2. **Snake:** `start(params, seed)`, `placeFood`, `isTurn(state, dir)`, `step(state, turn)`, and `replay(record)`: moves are `[tick, direction]`, ticks rising; `record.ticks` is how many ticks were played (at most 20 000); a tick after the game ended is refused.
 
+## 9d3. `games/tangram/tangram-rules.js`
+
+1. **Units and coordinates:** the small triangle's legs are √2; every coordinate is c + d·√2⁄2, kept as `[c, d]`; a point is `[[c, d], [c, d]]`.
+2. **`CANONICAL`**, **`turn(corner, k, flip)`**, **`place(move)`**: a move is `[piece, k, flip, c1, d1, c2, d2]`, pieces 0 and 1 large triangles, 2 the middle triangle, 3 the square, 4 and 5 small triangles, 6 the parallelogram; `k` eighths of a full turn; `flip` for the parallelogram only.
+3. **`snapPoints(polygons)`:** the corners and the lattice points along the edges, to snap to.
+4. **`fills(placements, outline)`:** the approximate check, to notice the end; **`replay(record, outline)`:** the last placement of each piece counts; score 7000 ÷ placements when filled.
+5. **The exact check is the CCN Cloud's alone** (`tgFillsQ`).
+
 ## 9e. `kit/play-common.js`: parts of the game pages
 
 1. **`showRounds(game, box, describe, onPlay, name)`**, **`playRound(id, box, onPlay)`**, **`askToRegister()`**, **`showMine(game, box, describe)`**.
@@ -221,7 +235,8 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 2. **`node tests/life-mines-rules.test.mjs`:** Life's known behaviour and 13 recorded cases; 12 Mines boards and 76 recorded games.
 3. **`node tests/sudoku-nonogram-rules.test.mjs`:** 42 Sudoku and 36 Nonogram games on puzzles made by the kernel (`tests/sn-puzzles.json`).
 4. **`node tests/doubles-snake-rules.test.mjs`:** a known slide and tick, 20 Doubles and 35 Snake games.
-5. **`tests/GamesKernelTests.nb`:** run in a separate `wolframscript` with every cloud function blocked (section 2 of `kernel/README.md`): the kernel's rules on every recorded game and case above and on the generator, the no-guess check, that Sudoku puzzles are solvable by reasoning alone, a Mines round from creation to ranking, a Sudoku round giving its puzzle but never its solution, a Snake round, and the tests of every call against a store held in memory: 55 results. Last run 28 November 2026, 20:27: all true.
+5. **`node tests/tangram-rules.test.mjs`:** 64 placements and 44 Tangram games, on silhouettes made by the kernel (`tests/tg-puzzles.json`).
+6. **`tests/GamesKernelTests.nb`:** run in a separate `wolframscript` with every cloud function blocked (section 2 of `kernel/README.md`): the kernel's rules on every recorded game and case above and on the generator, the no-guess check, that Sudoku puzzles are solvable by reasoning alone, a Mines round from creation to ranking, a Sudoku round giving its puzzle but never its solution, a Snake round, the same Tangram corners for every piece, turn and flip and the same judgement of every recorded Tangram game (now exact), a Tangram round giving its outline but never its solution, and the tests of every call against a store held in memory: 59 results. Last run 28 November 2026, 20:48: all true.
 
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0

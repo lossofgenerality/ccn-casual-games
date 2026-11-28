@@ -1,0 +1,8 @@
+/* CCN Casual Games · Tangram · © Computational Classnotes · CC BY-NC-SA 4.0 */
+#board { width: 100%; max-width: 640px; height: auto; display: block; margin: 8px 0; background: #fff; border: 1px solid var(--line); border-radius: 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
+#board .silhouette { fill: #2b3440; }
+#board .tray { fill: #f6efe6; }
+#board .piece { stroke: #17202b; stroke-width: 0.05; stroke-linejoin: round; cursor: grab; }
+#board .piece.sel { stroke: #fa8f2b; stroke-width: 0.12; }
+#board .won .piece { stroke-width: 0.02; }
+.hud { gap: 8px; } .hud h2 { margin-right: auto; } .score { font: 700 2rem var(--head); }
