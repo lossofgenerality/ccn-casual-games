@@ -1,6 +1,6 @@
 # CCN Casual Games: reference of every call
 
-*CCNG 1.0a1 · updated 28 November 2026, 21:19 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
+*CCNG 1.0a1 · updated 28 November 2026, 21:35 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
 
 ## 1. How to read this
 
@@ -98,7 +98,7 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 *Each needs `key`: the owner's pass key (`Games/passkey`), or a judge's key (`Games/judges`, an association of judge's name → key, kept by the owner). Spaces and surrounding quotes in keys are ignored, as everywhere in CCN.*
 
 1. **`whoami`:** replies `role` (`owner` or `judge`) and `name`.
-2. **`createRound`** (the owner only): request `game`, `params` (for the Tower of Hanoi, `discs` 3 to 8 and `start` `classic` or `scrambled`; for Mines, `rows` and `cols` 5 to 30 and `mines` 1 to rows × cols − 9; for Sudoku, `level`; for Nonograms and Snake, `size`; for Doubles, none, `{}`; for Tangram, `kind`, `square` or `shape`; for Ring Tower, `level`, 1 to 20), `opens` and `closes` (ISO times, closes after opens), `description`, `prize` (in words), `finalists` (1 to 100; 10 if not given). The CCN Cloud chooses the seed; for Mines, one whose board can be solved without guessing (if none is found within 15 seconds, the reply says so, and the call can simply be made again). Replies `round`, with its `id` (`<year>-<month>-<game>-<nn>`, by the month of opening) and `seed`. Kept at `Games/rounds/<id>` and listed in `Games/rounds/index`.
+2. **`createRound`** (the owner only): request `game`, `params` (for the Tower of Hanoi, `discs` 3 to 8 and `start` `classic` or `scrambled`; for Mines, `rows` and `cols` 5 to 30 and `mines` 1 to rows × cols − 9; for Sudoku, `level`; for Nonograms and Snake, `size`; for Doubles, none, `{}`; for Tangram, `kind`, `square` or `shape`; for Ring Tower, `level`, 1 to 20; for Sky Stack, none, `{}`), `opens` and `closes` (ISO times, closes after opens), `description`, `prize` (in words), `finalists` (1 to 100; 10 if not given). The CCN Cloud chooses the seed; for Mines, one whose board can be solved without guessing (if none is found within 15 seconds, the reply says so, and the call can simply be made again). Replies `round`, with its `id` (`<year>-<month>-<game>-<nn>`, by the month of opening) and `seed`. Kept at `Games/rounds/<id>` and listed in `Games/rounds/index`.
 3. **`listRounds`:** every round, closed ones included, with `seed` and `players` (the number of players with a score).
 4. **`finalists`:** request `id`; replies the best `finalists` players with, for each, the `player` identifier, the whole `record` (for the replay), and the latest verdict with who gave it and why.
 5. **`verdict`:** request `round`, `player`, `verdict` (`confirmed` or `disqualified`) and `reason` (needed for a disqualification). Each verdict is kept as its own object (`Games/verdicts/<round>/<player>-<uuid>`); the latest is the one in force. A disqualified player leaves the ranking; nothing is deleted.
@@ -136,6 +136,8 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 | `tgOutline`, `tgGenerate`, `tangramPuzzle`, `tangramFreshSeed`, `tangramReplay[record]` | the outline, a silhouette from a seed, the puzzle, a seed, the judgement |
 | `ringParamsQ`, `ringBelow`, `ringStart[params, seed]` | Ring Tower: the level, a draw from the seed, the tower and guard at tick 0 |
 | `ringCoversQ`, `ringStep[state, fire]`, `ringScore`, `ringReplay[record]` | Ring Tower: the guard on the line, a tick, the score, the judgement |
+| `skyParamsQ`, `skyNext`, `skyStart[params, seed]` | Sky Stack: no choices, the next slab, the start |
+| `skyStep[state, drop]`, `skyScore`, `skyReplay[record]` | Sky Stack: a tick, the score, the judgement |
 | `gamesGet`, `gamesPut` | the only functions that touch the CCN Cloud (read, and write privately) |
 | `gamesKernelDeploy[]` | deploys the API at `GamesKernel`, public for execution |
 | `ffGamesKernelSave[]` | the release: saves the functions to `AI/freeform/ff/gameskernel/` and deploys |
@@ -236,6 +238,15 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 5. **`score(state)`:** 10 for each ring that fell; clearing the tower adds 1000, and 1000 less a third of the ticks taken (never below 0).
 6. **`replay(record)`:** moves are the ticks at which shots were fired, rising, at least 4 apart; `record.ticks` is how many ticks were played (at most 30 000). The reasons: `cleared`, `hit the guard`, `stopped`, or why the record was refused (`bad parameters`, `no moves`, `tick t after the game ended`, `illegal move at i`). `optimal` is the hits the tower needs. The kernel's `ringReplay` is the same, statement for statement.
 
+## 9d4b. `games/skystack/skystack-rules.js`: the rules of Sky Stack
+
+1. **Units:** 30 ticks a second; the first slab is 1000 by 1000 units; a sliding slab goes up to 1500 units either side of the top slab and turns back there (`REACH`). The top slab is `[x0, x1, z0, z1]`; `axis` 0 slides along x, 1 along z; `pos` is the sliding slab's offset from the top slab.
+2. **`start(params, seed)`:** params is `{}`; draws the colour the stack begins with, then the first slab.
+3. **The next slab** (after each kept drop): the other axis; a side drawn from the seed; speed 40 units a tick, 2 more for every 4 slabs up to 40 more, and 0 to 9 more drawn from the seed.
+4. **`step(state, drop)`:** one tick: the slab slides (and turns back at the ends); then, if dropped, it lands: within 15 units of exact counts as exact (a perfect drop) and nothing is cut; otherwise the overhang is cut (`cut`: `from`, `to`), or, with no overlap, the game ends.
+5. **`score(state)`:** 10 for each slab kept, 5 more for each perfect drop.
+6. **`replay(record)`:** moves are the ticks of the drops, strictly rising; `record.ticks` at most 30 000; the result also gives `height` and `perfects`; the reasons: `missed`, `stopped`, or why the record was refused. `solved` is never true: a stack has no end. The kernel's `skyReplay` is the same, statement for statement.
+
 ## 9d5. `kit/k3d.js`: the shared 3D parts
 
 1. **`THREE`:** three.js r186, vendored in `kit/three/` (its README names the release and the licence).
@@ -257,7 +268,8 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 4. **`node tests/doubles-snake-rules.test.mjs`:** a known slide and tick, 20 Doubles and 35 Snake games.
 5. **`node tests/tangram-rules.test.mjs`:** 64 placements and 44 Tangram games, on silhouettes made by the kernel (`tests/tg-puzzles.json`).
 6. **`node tests/ringtower-rules.test.mjs`:** the guard's edges, and 39 Ring Tower games on every level, by a careful, a patient and a careless test player (`tools/make_ringtower_records.mjs`).
-7. **`tests/GamesKernelTests.nb`:** run in a separate `wolframscript` with every cloud function blocked (section 2 of `kernel/README.md`): the kernel's rules on every recorded game and case above and on the generator, the no-guess check, that Sudoku puzzles are solvable by reasoning alone, a Mines round from creation to ranking, a Sudoku round giving its puzzle but never its solution, a Snake round, the same Tangram corners for every piece, turn and flip and the same judgement of every recorded Tangram game (now exact), a Tangram round giving its outline but never its solution, the same judgement of every recorded Ring Tower game, and the tests of every call against a store held in memory: 60 results. Last run 28 November 2026, 21:13: all true.
+7. **`node tests/skystack-rules.test.mjs`:** a cut, a perfect drop, a miss and the turn at the end by hand, and 35 Sky Stack games by a careful, a shaky and a careless test player (`tools/make_skystack_records.mjs`).
+8. **`tests/GamesKernelTests.nb`:** run in a separate `wolframscript` with every cloud function blocked (section 2 of `kernel/README.md`): the kernel's rules on every recorded game and case above and on the generator, the no-guess check, that Sudoku puzzles are solvable by reasoning alone, a Mines round from creation to ranking, a Sudoku round giving its puzzle but never its solution, a Snake round, the same Tangram corners for every piece, turn and flip and the same judgement of every recorded Tangram game (now exact), a Tangram round giving its outline but never its solution, the same judgement of every recorded Ring Tower and Sky Stack game, and the tests of every call against a store held in memory: 61 results. Last run 28 November 2026, 21:29: all true.
 
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0
