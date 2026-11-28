@@ -34,7 +34,7 @@
 
 | `4b8ee23` | Doubles and Snake |
 
-| (this commit) | Tangram |
+| `6a3d054` | Tangram |
 
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0
