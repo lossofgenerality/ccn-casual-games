@@ -193,23 +193,37 @@ function buildLive(p) {
 }
 
 // ---------- the humanoid clown: the X Bot, dressed by a shader and by things fixed to its bones ----------
-const C = { blue: 0x0b3dff, red: 0xff0a2a, yellow: 0xffe600, white: 0xffffff, face: 0xfffaf2, shoe: 0xe0001b, green: 0x00c853, wig: 0xff3d00 };
+const C = { blue: 0x0b3dff, red: 0xff0a2a, yellow: 0xffe600, white: 0xffffff, face: 0xfffaf2, shoe: 0xe0001b, green: 0x00c853, wig: 0xff8a00 };
 /** The costume, painted from where each point of the skin is in the model's rest pose (metres, a T-pose): a white face, white gloves
  *  and cuffs, a harlequin suit (blue with yellow dots on his right, red with white dots on his left), white ruffles at the ankles, red shoes. */
 function costume() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0 });
   m.onBeforeCompile = (sh) => {
-    for (const [k, v] of Object.entries({ cBlue: C.blue, cRed: C.red, cYellow: C.yellow, cWhite: C.white, cFace: C.face, cShoe: C.shoe })) sh.uniforms[k] = { value: new THREE.Color(v) };
+    for (const [k, v] of Object.entries({ cBlue: C.blue, cRed: C.red, cYellow: C.yellow, cWhite: C.white, cFace: C.face, cShoe: C.shoe, cSkin: 0xf2c2a0, cPink: 0xff6f9c })) sh.uniforms[k] = { value: new THREE.Color(v) };
     sh.vertexShader = 'varying vec3 vRest;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRest = position;');
-    sh.fragmentShader = 'varying vec3 vRest;\nuniform vec3 cBlue, cRed, cYellow, cWhite, cFace, cShoe;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      vec3 q = vRest; float ax = abs(q.x); vec3 col;
-      if (q.y > 1.465) col = cFace;
+    sh.fragmentShader = 'varying vec3 vRest;\nuniform vec3 cBlue, cRed, cYellow, cWhite, cFace, cShoe, cSkin, cPink;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 q = vRest; float ax = abs(q.x); vec3 col; float paintGlow = 0.0;
+      if (q.y > 1.465) {
+        // the head: white greasepaint over the face, the bald crown and the back in skin
+        float paint = smoothstep(-0.035, -0.005, q.z) * (1.0 - smoothstep(1.76, 1.785, q.y)); col = mix(cSkin, cFace, paint); paintGlow = 0.18 * paint;
+        if (q.z > 0.04) {
+          // the painted smile: a wide red U across the cheeks, thickest in the middle, with a black line for the mouth
+          float ys = 1.622 + 3.2 * q.x * q.x, th = 0.004 + 0.011 * max(0.0, 1.0 - pow(q.x / 0.062, 2.0));
+          if (ax < 0.066 && abs(q.y - ys) < th) { col = cRed; paintGlow = 0.05; }
+          if (ax < 0.05 && abs(q.y - ys) < 0.0018) { col = vec3(0.01); paintGlow = 0.0; }
+          // arched blue brows high above the eyes
+          float ex = ax - 0.036;
+          if (abs(ex) < 0.022 && abs(q.y - (1.733 - 9.0 * ex * ex)) < 0.0032) { col = cBlue; paintGlow = 0.0; }
+          // round pink cheeks
+          if (length(vec2(ax - 0.06, q.y - 1.645)) < 0.016) { col = cPink; paintGlow = 0.05; }
+        }
+      }
       else if (ax > 0.655) col = cWhite;
       else if (ax > 0.6 && q.y > 1.3) col = cWhite;
       else if (q.y < 0.105) col = cShoe;
       else if (q.y < 0.15) col = cWhite;
       else { bool left = q.x > 0.0; vec3 f = fract(q * 13.0) - 0.5; col = length(f) < 0.27 ? (left ? cWhite : cYellow) : (left ? cRed : cBlue); }
-      diffuseColor.rgb = col;`);
+      diffuseColor.rgb = col;`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * paintGlow;');
   };
   return m;
 }
@@ -230,17 +244,15 @@ function loadHumanClown() {
     // the face: a red bulb nose, eyes, blue arched brows and diamonds, pink cheeks, a wide red painted smile
     fix(S(0.032, 24, 18), C.red, 'Head', 0, 1.655, 0.142, { rough: 0.2 });
     for (const sx of [-1, 1]) {
-      fix(S(0.017), C.white, 'Head', 0.036 * sx, 1.697, 0.112, { scale: [1, 1.15, 0.6] });
-      fix(S(0.0085), 0x111111, 'Head', 0.036 * sx, 1.697, 0.122);
-      fix(new THREE.TorusGeometry(0.022 * k, 0.004 * k, 6, 16, Math.PI), C.blue, 'Head', 0.036 * sx, 1.722, 0.112, { rot: [-0.35, 0, 0] });
-      fix(new THREE.OctahedronGeometry(0.011 * k), C.blue, 'Head', 0.036 * sx, 1.676, 0.118, { scale: [0.5, 1.4, 0.3] });
-      fix(S(0.02), 0xff5c8a, 'Head', 0.062 * sx, 1.635, 0.098, { scale: [1, 0.8, 0.35], rot: [0, 0.6 * sx, 0] });
+      fix(S(0.023, 20, 16), C.white, 'Head', 0.036 * sx, 1.697, 0.109, { scale: [1, 1.25, 0.7], rough: 0.25 });
+      fix(S(0.012, 14, 12), 0x111111, 'Head', 0.036 * sx, 1.694, 0.124, { rough: 0.15 });
+      fix(S(0.004, 8, 6), C.white, 'Head', 0.032 * sx, 1.699, 0.134);
     }
-    fix(new THREE.TorusGeometry(0.045 * k, 0.012 * k, 10, 28, Math.PI), C.red, 'Head', 0, 1.615, 0.112, { rot: [0.55, 0, Math.PI], scale: [1, 1, 0.5] });
-    fix(new THREE.TorusGeometry(0.045 * k, 0.003 * k, 6, 24, Math.PI * 0.9), 0x111111, 'Head', 0, 1.613, 0.121, { rot: [0.55, 0, Math.PI] });
     // the wig: bright orange curls over the ears and round the back, the crown bald; a little black hat with a red band and a daisy
+    // the curls as first made (26, of 0.030 and 0.038 m, from round the back to over the ears), stopping short of the eyes, so that
+    // they frame the face and do not cover it
     for (let i = 0; i < 26; i++) {
-      const a = Math.PI * (0.18 + 0.64 * (i % 13) / 12) * (i < 13 ? 1 : -1), r = 0.1 + 0.012 * (i % 3);
+      const a = Math.PI * (0.18 + 0.46 * (i % 13) / 12) * (i < 13 ? 1 : -1), r = 0.1 + 0.012 * (i % 3);
       fix(S(0.03 + 0.008 * (i % 2), 12, 10), C.wig, 'Head', Math.sin(a) * r, 1.665 + 0.035 * ((i * 7) % 3) / 2, -Math.cos(a) * r * 0.95 + 0.02, { rough: 0.85 });
     }
     const hatMat = mat(0x111111, { roughness: 0.5 });
