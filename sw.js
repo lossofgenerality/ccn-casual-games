@@ -1,8 +1,9 @@
 // CCN Casual Games · the service worker: keeps every page and script on the device, so that the games play offline.
+// Online it fetches fresh copies first (revalidated with the server), so a new build shows at once.
 // The CCN Cloud is never cached: its calls always go to the network.
 // The cache's name carries the build, so a new build replaces the old pages (tools/stamp_build.py stamps it).
 // © Computational Classnotes · CC BY-NC-SA 4.0
-const BUILD = '2026.11.29-0412';
+const BUILD = '2026.11.29-0415';
 const CACHE = 'ccng-' + BUILD;
 const SHELL = [
   './', 'index.html', 'ranking.html', 'manifest.webmanifest',
@@ -34,8 +35,16 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;   // the CCN Cloud: always the network
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).then((res) => {
-    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
-    return res;
-  })));
+  // Online, the network first (a new build shows at once, with no second reload); offline, or after 4 seconds without an answer, the copy kept.
+  const kept = () => caches.match(e.request, { ignoreSearch: true });
+  e.respondWith(new Promise((resolve) => {
+    let done = false;
+    const fallback = () => kept().then((hit) => { if (!done && hit) { done = true; resolve(hit); } });
+    const timer = setTimeout(fallback, 4000);
+    fetch(e.request, { cache: 'no-cache' }).then((res) => {
+      clearTimeout(timer);
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
+      if (!done) { done = true; resolve(res); }
+    }).catch(() => { clearTimeout(timer); kept().then((hit) => { if (!done) { done = true; resolve(hit || Response.error()); } }); });
+  }));
 });
