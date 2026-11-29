@@ -488,6 +488,7 @@ function collide(s, awake) {
   const W = s.W, dt = s.dt;
   for (const car of awake) for (let i = car.base; i < car.end; i++) {
     const r = W.r[i];
+    if (!W.hub[i]) W.touch[i] = 0;                         // a frame node's touch is this step's only (a hub's is read and cleared by the tyres)
     if (s.track) trackContact(s, W, i, r);
     else if (W.y[i] < r) {                                 // the road
       const d = r - W.y[i]; W.y[i] = r; W.touch[i] = 1;

@@ -14,7 +14,7 @@ import { enqueue, flush, newRecordId } from '../../kit/queue.js';
 import { timeLeft } from '../../kit/rounds.js';
 import { showRounds, showMine } from '../../kit/play-common.js';
 import { el, footer, cloudStatus, offlineReady } from '../../kit/ui.js';
-import { play, loop, soundSwitch } from '../../kit/sound.js';
+import { play, loop, engineSound, soundSwitch } from '../../kit/sound.js';
 import { monsterModel, MONSTER_LIVERIES } from './monster.js';
 import { sunsetCircuit, monsterBowl } from './tracks.js';
 
@@ -425,7 +425,7 @@ if (st.ok) {
 // ---------- a game ----------
 const clock = new TickClock(R.TICKS_PER_SECOND, tick, draw);
 let drawings = [], prev = null, buildId = 0;
-const engine = loop('roll'), scrape = loop('wind');
+const engine = engineSound(), scrape = loop('wind');   // an engine tone (owner, 22:38: the hiss in the background was no good)
 
 async function newGame({ round = null, seed = null, params = null, replay = null } = {}) {
   clock.stop();
@@ -514,10 +514,11 @@ function reactTo(s) {
   // metal scraping the road: sparks where a frame node drags along it fast
   let scraping = 0;
   for (const c of s.cars) if (!c.asleep) for (let i = c.base; i < c.base + R.NX * R.NY * R.NZ; i++) {
-    if (W.touch[i] && !W.hub[i]) { const v = Math.hypot(W.vx[i], W.vz[i]); if (v > 4) { scraping = Math.max(scraping, v); if (Math.random() < 0.3) fx.sparks(W.x[i], W.y[i] - W.r[i] + 0.05, W.z[i], 3, 4); } }
+    if (W.touch[i] && !W.hub[i] && !c.dead) { const v = Math.hypot(W.vx[i], W.vz[i]); if (v > 5) { scraping = Math.max(scraping, v); if (Math.random() < 0.3) fx.sparks(W.x[i], W.y[i] - W.r[i] + 0.05, W.z[i], 3, 4); } }
   }
   scrape.set(Math.min(1, scraping / 25));
-  const fr = R.carFrame(s, s.cars[0]); engine.set(Math.min(1, 0.15 + Math.abs(fr.speed) / 45) * (s.cars[0].hubs.some((h) => !h.off) ? 1 : 0));
+  const fr = R.carFrame(s, s.cars[0]), me = s.cars[0], vm = me.spec.vmax || 40;
+  if (me.dead || !me.hubs.some((h) => !h.off)) engine.stop(); else engine.set(Math.min(1, Math.abs(fr.speed) / vm), g.replay ? 0.5 : Math.max(0, g.input[0]));
   if (s.train && Math.abs(s.train.x) < 160 && s.tick % 30 === 0 && s.train.x < 10) play('fall');
   const energy = R.damage(s).kJ; if (energy - g.lastEnergy > 40 && Math.random() < 0.5) fx.smoke(fr.cx, fr.cy + 0.5, fr.cz); g.lastEnergy = energy;
 }
@@ -537,7 +538,14 @@ function draw(alpha) {
   fx.update(dt); st.resize(); st.render();
 }
 
-/** The camera: behind the player's car, or alongside, or above (C to change); it shakes with a heavy blow. */
+/**
+ * The camera: behind the player's car, or alongside, or above (C to change); it shakes with a heavy blow. And it is free: drag on
+ * the picture to swing it round the car and up or down, the wheel or a pinch to come closer or go further (owner, 29 November
+ * 2026, 22:38: "the camera needs to be a free camera to look around"). The swing is kept relative to the car, so it still
+ * follows the car through the bends; a double-click (double-tap) or C puts it back.
+ */
+const look = { yaw: 0, pitch: 0, zoom: 1 };
+const lookReset = () => { look.yaw = 0; look.pitch = 0; look.zoom = 1; };
 const CAMS = ['chase', 'side', 'above'];
 function camera(dt, a) {
   const s = g.s, fr = R.carFrame(s, s.cars[0]), W = s.W, n = s.cars[0].node(3, 1, 1);
@@ -553,9 +561,14 @@ function camera(dt, a) {
   else if (mode === 'side') want = new THREE.Vector3(cx + fz0 * 11 * big, base + 2.2 * big, cz - fx0 * 11 * big + fz0 * 2);
   else want = new THREE.Vector3(cx - fx0 * 3, base + 24, cz - fz0 * 3);
   g.cam.pos.lerp(want, g.cam.fresh ? 1 : Math.min(1, dt * 4)); g.cam.fresh = false;
-  st.camera.position.copy(g.cam.pos);
+  // the free look: the camera's offset from the car, swung round (yaw), up or down (pitch), and nearer or further (zoom)
+  const C = new THREE.Vector3(cx, cy + 0.6 * big, cz), o = g.cam.pos.clone().sub(C);
+  let r = o.length() || 1, th = Math.atan2(o.x, o.z), ph = Math.asin(Math.max(-1, Math.min(1, o.y / r)));
+  th += look.yaw; ph = Math.max(0.06, Math.min(1.5, ph + look.pitch)); r = Math.max(3.5 * big, Math.min(80, r * look.zoom));
+  st.camera.position.set(C.x + r * Math.cos(ph) * Math.sin(th), Math.max(base + 1.2, C.y + r * Math.sin(ph)), C.z + r * Math.cos(ph) * Math.cos(th));
   if (g.shake > 0.01) { st.camera.position.x += (Math.random() - 0.5) * g.shake; st.camera.position.y += (Math.random() - 0.5) * g.shake; g.shake *= Math.pow(0.02, dt); }
-  st.camera.lookAt(cx + fx0 * 4, cy + 0.3, cz + fz0 * 4);
+  const w = Math.min(1, (Math.abs(look.yaw) + Math.abs(look.pitch)) * 2);   // swung round: look at the car itself, not the road ahead
+  st.camera.lookAt(cx + fx0 * 4 * (1 - w), cy + 0.3 + 0.3 * w, cz + fz0 * 4 * (1 - w));
   // the sun's shadows: their box follows the player's car
   const sd = worldLook ? worldLook.sunDir : [-0.5, 0.45, -0.4]; sun.target.position.set(cx, cy, cz); sun.position.set(cx + sd[0] * 160, cy + Math.max(0.25, sd[1]) * 160, cz + sd[2] * 160);
 }
@@ -634,11 +647,33 @@ addEventListener('keydown', (e) => {
   if (e.target.closest && e.target.closest('input, select, dialog, button, a')) return;
   if (e.key in KEYS) { input.keys[KEYS[e.key]] = 1; begin(); e.preventDefault(); }
   else if (e.key === ' ') { clock.running ? pause() : run(); e.preventDefault(); }
-  else if (e.key === 'c' || e.key === 'C') { g.camMode = ((g.camMode || 0) + 1) % CAMS.length; draw(0); }
+  else if (e.key === 'c' || e.key === 'C') { if (look.yaw || look.pitch || look.zoom !== 1) lookReset(); else g.camMode = ((g.camMode || 0) + 1) % CAMS.length; draw(0); }
 });
 addEventListener('keyup', (e) => { if (e.key in KEYS) input.keys[KEYS[e.key]] = 0; });
 addEventListener('blur', () => { for (const k in input.keys) input.keys[k] = 0; for (const k in input.btn) input.btn[k] = 0; });
-$('cam').addEventListener('click', () => { g.camMode = ((g.camMode || 0) + 1) % CAMS.length; draw(0); });
+$('cam').addEventListener('click', () => { lookReset(); g.camMode = ((g.camMode || 0) + 1) % CAMS.length; draw(0); });
+// the free camera: one finger or the mouse swings it, two fingers pinch, the wheel zooms, a double-click or double-tap resets
+if (st.ok) {
+  const cv = st.renderer.domElement, pts = new Map(); let pinch = 0, lastTap = 0;
+  cv.style.touchAction = 'none'; cv.style.cursor = 'grab';
+  cv.addEventListener('pointerdown', (e) => {
+    pts.set(e.pointerId, [e.clientX, e.clientY]); try { cv.setPointerCapture(e.pointerId); } catch {} cv.style.cursor = 'grabbing';
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); }
+    if (e.pointerType !== 'mouse') { const t = performance.now(); if (t - lastTap < 300) { lookReset(); draw(0); } lastTap = t; }
+    e.preventDefault();
+  });
+  cv.addEventListener('pointermove', (e) => {
+    const p = pts.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY;
+    if (pts.size === 1) { look.yaw -= dx * 0.008; look.pitch += dy * 0.006; look.pitch = Math.max(-1.6, Math.min(1.6, look.pitch)); }
+    else if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch > 0) look.zoom = Math.max(0.3, Math.min(4, look.zoom * pinch / d)); pinch = d; }
+    if (!clock.running) draw(0);
+  });
+  const lift = (e) => { pts.delete(e.pointerId); pinch = 0; if (!pts.size) cv.style.cursor = 'grab'; };
+  cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
+  cv.addEventListener('wheel', (e) => { look.zoom = Math.max(0.3, Math.min(4, look.zoom * Math.exp(e.deltaY * 0.0012))); if (!clock.running) draw(0); e.preventDefault(); }, { passive: false });
+  cv.addEventListener('dblclick', () => { lookReset(); draw(0); });
+}
 R.SCENES.forEach((sc) => $('scenePick').append(el('option', { value: sc.id }, sc.name)));
 R.CAR_KEYS.forEach((k) => $('carPick').append(el('option', { value: k }, R.CARS[k].name)));
 $('scenePick').addEventListener('change', () => newGame());

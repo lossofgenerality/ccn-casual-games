@@ -98,6 +98,30 @@ export function loop(kind = 'roll') {
   };
 }
 
+/**
+ * An engine: a tone, not a hiss. Two detuned sawtooth voices an octave apart through a soft low-pass, their pitch following the
+ * revs. set(revs, load): revs 0 (idle) to 1 (the top of the gear), load 0 (coasting) to 1 (full throttle), which opens the filter
+ * and adds a little volume. Quiet by design; stop() fades it out.
+ */
+export function engineSound() {
+  let a = null, b = null, fl = null, g = null;
+  return {
+    set(revs, load = 0.5) {
+      if (!on || !audio() || ctx.state !== 'running') { if (g) g.gain.setTargetAtTime(0, ctx.currentTime, 0.05); return; }
+      if (!a) {
+        a = ctx.createOscillator(); b = ctx.createOscillator(); fl = ctx.createBiquadFilter(); g = ctx.createGain();
+        a.type = 'sawtooth'; b.type = 'sawtooth'; b.detune.value = 7; fl.type = 'lowpass'; fl.Q.value = 0.7; g.gain.value = 0;
+        a.connect(fl); b.connect(fl); fl.connect(g).connect(master); a.start(); b.start();
+      }
+      const r = Math.max(0, Math.min(1, revs)), l = Math.max(0, Math.min(1, load)), t = ctx.currentTime, f = 38 + 120 * r;
+      a.frequency.setTargetAtTime(f, t, 0.08); b.frequency.setTargetAtTime(f * 0.5, t, 0.08);
+      fl.frequency.setTargetAtTime(220 + 900 * r * (0.5 + 0.5 * l), t, 0.1);
+      g.gain.setTargetAtTime(0.035 + 0.05 * l + 0.03 * r, t, 0.12);
+    },
+    stop() { if (g) g.gain.setTargetAtTime(0, ctx.currentTime, 0.06); },
+  };
+}
+
 export const soundOn = () => on;
 
 /** Puts the "♪ Sound" switch into the page: into the game's score row if there is one, else after the title. */

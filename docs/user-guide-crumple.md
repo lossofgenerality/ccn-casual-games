@@ -1,6 +1,6 @@
 # Crumple Crossing: user guide
 
-*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 22:15 (Europe/Dublin)*
+*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 22:45 (Europe/Dublin)*
 
 > By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)
 > AI System Programming Laboratory
@@ -22,7 +22,7 @@
 
 1. **Drive:** ▲ or the up arrow (or W) accelerates; ▼ or the down arrow (or S) brakes, and reverses once stopped; ◀ ▶ or the left and right arrows (or A and D) steer. The steering turns gradually and less at speed.
 2. **Start** begins (so does the first press); **Pause**, the Space key, or leaving the page, pauses. **End run** stops and keeps the run as it stands.
-3. **🎥 Camera,** or the C key: behind the car, alongside it, or from above.
+3. **🎥 Camera,** or the C key: behind the car, alongside it, or from above. **The camera is free:** drag on the picture (mouse or one finger) to swing it round the car and up or down, and the mouse wheel or a two-finger pinch to come closer or go further. It keeps that view as the car goes round the bends. A double-click or double-tap, or C, puts it back behind the car.
 4. **Watch again, slowly:** after a run, the same run is replayed at a quarter of the speed, from the side.
 5. **3D** needs WebGL; on a device without it the page says so. On a phone held upright the view is taller.
 

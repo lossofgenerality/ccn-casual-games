@@ -1,8 +1,8 @@
 // CCN Casual Games · Crumple Crossing · the race worlds, drawn (nothing here decides anything: the road's height, its walls and its
 // ramps are the rules' own, crumple-rules.js, track()). Two worlds:
-//   1. The Sunset Circuit: a long sweeping road over rolling hills at golden hour; kerbs, walls, a start gantry and a grandstand;
+//   1. The Sunset Circuit: a long sweeping road over rolling hills at golden hour; kerbs, walls, a start gantry and a grey stand;
 //      woods, a lake, far mountains, the sun low and warm.
-//   2. The Monster Bowl: a dirt course in a stadium at dusk; earth ramps, berms, tiered stands full of people, floodlights.
+//   2. The Monster Bowl: a dirt course in a stadium at dusk; earth ramps, berms, sloped grey stands, floodlights.
 // © Computational Classnotes · CC BY-NC-SA 4.0
 import * as R from './crumple-rules.js';
 import { THREE } from '../../kit/k3d.js';
@@ -142,17 +142,15 @@ function wallGeometry(T, w, height) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
-/** A grandstand: tiers of seats with a crowd in warm colours, and a roof. */
+/** A grandstand: a plain grey slope under an orange roof (no crowd: owner, 29 November 2026, 22:38). */
 function grandstand(x, y, z, rot, length, tiers) {
-  const g = new THREE.Group(), concrete = new THREE.MeshStandardMaterial({ color: 0xd8cfc2, roughness: 0.9 });
-  for (let t = 0; t < tiers; t++) { const b = new THREE.Mesh(new THREE.BoxGeometry(length, 0.6, 1.2), concrete); b.position.set(0, 0.6 + t * 0.75, t * 1.2); b.receiveShadow = true; g.add(b); }
-  const crowd = new THREE.InstancedMesh(new THREE.BoxGeometry(0.45, 0.8, 0.35), new THREE.MeshStandardMaterial({ roughness: 0.8 }), length * tiers * 2);
-  const cols = [0xfa8f2b, 0xff2e7a, 0xffc400, 0x1f6bff, 0xf2ede4, 0x00b8a3, 0xd62a1f, 0x7a2cff], m4 = new THREE.Matrix4(); let c = 0;
-  for (let t = 0; t < tiers; t++) for (let p = 0; p < length * 2; p++) { if (rnd() < 0.18) continue; m4.makeTranslation(-length / 2 + p * 0.5 + rnd() * 0.1, 1.3 + t * 0.75, t * 1.2 + 0.1); crowd.setMatrixAt(c, m4); crowd.setColorAt(c, new THREE.Color(cols[(rnd() * cols.length) | 0])); c++; }
-  crowd.count = c; g.add(crowd);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(length + 2, 0.3, tiers * 1.2 + 2), new THREE.MeshStandardMaterial({ color: 0xfa8f2b, metalness: 0.4, roughness: 0.4 }));
-  roof.position.set(0, tiers * 0.75 + 4, tiers * 0.6); roof.castShadow = true; g.add(roof);
-  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.4, tiers * 0.75 + 4, 0.4), concrete); p.position.set(s * length / 2, (tiers * 0.75 + 4) / 2, tiers * 1.2 + 0.5); g.add(p); }
+  const g = new THREE.Group(), grey = new THREE.MeshStandardMaterial({ color: 0x8f9196, roughness: 0.92 }), depth = tiers * 1.2, height = tiers * 0.75;
+  const shape = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(depth, 0), new THREE.Vector2(depth, height + 0.6), new THREE.Vector2(0, 0.6)]);
+  const slope = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: length, bevelEnabled: false }), grey);
+  slope.rotation.y = -Math.PI / 2; slope.position.set(length / 2, 0, 0); slope.castShadow = true; slope.receiveShadow = true; g.add(slope);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(length + 2, 0.3, depth + 2), new THREE.MeshStandardMaterial({ color: 0xfa8f2b, metalness: 0.4, roughness: 0.4 }));
+  roof.position.set(0, height + 4, depth / 2); roof.castShadow = true; g.add(roof);
+  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.4, height + 4, 0.4), grey); p.position.set(s * length / 2, (height + 4) / 2, depth + 0.5); g.add(p); }
   g.position.set(x, y, z); g.rotation.y = rot; return g;
 }
 
@@ -172,26 +170,22 @@ export function monsterBowl(scene) {
     group.add(berm);
     const side2 = new THREE.Mesh(wallGeometry(T, side * T.halfW, 1.6), new THREE.MeshStandardMaterial({ map: dirt, roughness: 1, side: THREE.DoubleSide })); group.add(side2);
   }
-  // tyre stacks marking the ramps, and the stadium: tiered stands round the floor, a crowd, a roof ring, floodlight towers
+  // tyre stacks marking the ramps, and the stadium: sloped grey stands round the floor, a roof ring, floodlight towers
   const tyre = new THREE.InstancedMesh(new THREE.TorusGeometry(0.45, 0.2, 8, 16), new THREE.MeshStandardMaterial({ color: 0x171717, roughness: 0.9 }), 400), m4 = new THREE.Matrix4(); let nt = 0;
   for (const [s0, up, top] of T.ramps) for (const side of [-1, 1]) {
     let k = 0; while (T.s[k] < s0 + up + top / 2 && k < T.n - 1) k++;
     for (let h = 0; h < 4; h++) { m4.makeRotationX(Math.PI / 2).setPosition(T.x[k] + T.tz[k] * side * (T.halfW + 1.2), roadY(T, k) + 0.25 + h * 0.42, T.z[k] - T.tx[k] * side * (T.halfW + 1.2)); tyre.setMatrixAt(nt++, m4); }
   }
   tyre.count = nt; group.add(tyre);
-  const stands = new THREE.Group(), concrete = new THREE.MeshStandardMaterial({ color: 0x5a5560, roughness: 0.9 });
-  const crowd = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.85, 0.4), new THREE.MeshStandardMaterial({ roughness: 0.8 }), 26000);
-  const cols = [0xfa8f2b, 0xff2e7a, 0xffc400, 0x1f6bff, 0xf2ede4, 0x00b8a3, 0xd62a1f, 0x7a2cff, 0x3a3a3a]; let nc = 0;
-  const seats = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.7, 1.7), concrete, 16 * 220), dummy = new THREE.Object3D(); let ns = 0;
-  for (let t = 0; t < 16; t++) {
-    const ax = 175 + t * 1.6, az = 112 + t * 1.6, y = 1 + t * 1.1;
-    for (let k = 0; k < 220; k++) {
-      const a = (k / 220) * Math.PI * 2, x = Math.cos(a) * ax, z = Math.sin(a) * az;
-      dummy.position.set(x, y, z); dummy.lookAt(0, y, 0); dummy.scale.set(1, 1, (2 * Math.PI * Math.max(ax, az)) / 220 + 0.3); dummy.rotateY(Math.PI / 2); dummy.updateMatrix(); seats.setMatrixAt(ns++, dummy.matrix);
-      for (let p = 0; p < 7; p++) { if (rnd() < 0.15) continue; const b = a + (p / 7 - 0.5) * (2 * Math.PI / 220); m4.makeTranslation(Math.cos(b) * ax, y + 0.75, Math.sin(b) * az); crowd.setMatrixAt(nc, m4); crowd.setColorAt(nc, new THREE.Color(cols[(rnd() * cols.length) | 0])); nc++; }
-    }
+  // the stands: a plain grey slope all round the floor, rising outward (no crowd: owner, 29 November 2026, 22:38)
+  const ring = [], idx = [], K = 160;
+  for (let k = 0; k <= K; k++) {
+    const a = (k / K) * Math.PI * 2, c = Math.cos(a), s2 = Math.sin(a);
+    ring.push(c * 172, 0.2, s2 * 109, c * 200, 22, s2 * 137, c * 202, 22, s2 * 139, c * 202, 0, s2 * 139);
   }
-  crowd.count = nc; seats.count = ns; stands.add(seats, crowd); group.add(stands);
+  for (let k = 0; k < K; k++) for (let r = 0; r < 3; r++) { const p = k * 4 + r, q = (k + 1) * 4 + r; idx.push(p, q, p + 1, p + 1, q, q + 1); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(ring, 3)); sg.setIndex(idx); sg.computeVertexNormals();
+  const stands = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0x7d7f85, roughness: 0.93, side: THREE.DoubleSide })); stands.receiveShadow = true; group.add(stands);
   const roof = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 6, 120), new THREE.MeshStandardMaterial({ color: 0x2a2a33, metalness: 0.7, roughness: 0.4 }));
   roof.scale.set(205, 132, 30); roof.rotation.x = Math.PI / 2; roof.position.y = 30; group.add(roof);
   const lamps = [];
