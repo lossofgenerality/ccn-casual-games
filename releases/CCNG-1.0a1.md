@@ -1,6 +1,6 @@
 # CCNG 1.0a1
 
-*The first alpha of CCN Casual Games. Internal: the commits behind this version. Updated 29 November 2026, 00:51 (Europe/Dublin).*
+*The first alpha of CCN Casual Games. Internal: the commits behind this version. Updated 29 November 2026, 01:02 (Europe/Dublin).*
 
 ## 1. What it holds
 
@@ -15,8 +15,9 @@
 9. **Sky Stack** (`games/skystack/`), the stacking tower: each slab dropped on the last, the overhang cut away; every drop recorded by its tick and replayed by the CCN Cloud.
 10. **Spiral Drop** (`games/spiraldrop/`), the helix drop: 20 levels of platforms drawn from the seed; every turn of the tower recorded with its tick and replayed by the CCN Cloud.
 11. **Neon Slope** (`games/neonslope/`): an endless glowing track; rows drawn from the seed, each with a safe window within reach of the last; every change of steering recorded with its tick and replayed by the CCN Cloud.
-12. **The ranking page** and **the organisers' and judges' page** (`ranking.html`, `admin/`).
-13. **The kernel** `kernel/ff_gameskernel.nb` (cell `2d4649c9-5dce-4111-986a-f96fd288a5b1`), and its tests.
+12. **Tilt Maze** (`games/tiltmaze/`): a wooden maze drawn from the seed, holes off the one way through; the marble's footprint never crosses a wall; every change of tilt recorded with its tick and replayed by the CCN Cloud.
+13. **The ranking page** and **the organisers' and judges' page** (`ranking.html`, `admin/`).
+14. **The kernel** `kernel/ff_gameskernel.nb` (cell `2d4649c9-5dce-4111-986a-f96fd288a5b1`), and its tests.
 
 ## 2. State
 
