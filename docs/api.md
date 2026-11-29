@@ -1,6 +1,6 @@
 # CCN Casual Games: reference of every call
 
-*CCNG 1.0a1 · updated 29 November 2026, 00:12 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
+*CCNG 1.0a1 · updated 29 November 2026, 00:51 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
 
 ## 1. How to read this
 
@@ -98,7 +98,7 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 *Each needs `key`: the owner's pass key (`Games/passkey`), or a judge's key (`Games/judges`, an association of judge's name → key, kept by the owner). Spaces and surrounding quotes in keys are ignored, as everywhere in CCN.*
 
 1. **`whoami`:** replies `role` (`owner` or `judge`) and `name`.
-2. **`createRound`** (the owner only): request `game`, `params` (for the Tower of Hanoi, `discs` 3 to 8 and `start` `classic` or `scrambled`; for Mines, `rows` and `cols` 5 to 30 and `mines` 1 to rows × cols − 9; for Sudoku, `level`; for Nonograms and Snake, `size`; for Doubles, none, `{}`; for Tangram, `kind`, `square` or `shape`; for Ring Tower, `level`, 1 to 20; for Sky Stack, none, `{}`; for Spiral Drop, `level`, 1 to 20), `opens` and `closes` (ISO times, closes after opens), `description`, `prize` (in words), `finalists` (1 to 100; 10 if not given). The CCN Cloud chooses the seed; for Mines, one whose board can be solved without guessing (if none is found within 15 seconds, the reply says so, and the call can simply be made again). Replies `round`, with its `id` (`<year>-<month>-<game>-<nn>`, by the month of opening) and `seed`. Kept at `Games/rounds/<id>` and listed in `Games/rounds/index`.
+2. **`createRound`** (the owner only): request `game`, `params` (for the Tower of Hanoi, `discs` 3 to 8 and `start` `classic` or `scrambled`; for Mines, `rows` and `cols` 5 to 30 and `mines` 1 to rows × cols − 9; for Sudoku, `level`; for Nonograms and Snake, `size`; for Doubles, none, `{}`; for Tangram, `kind`, `square` or `shape`; for Ring Tower, `level`, 1 to 20; for Sky Stack, none, `{}`; for Spiral Drop, `level`, 1 to 20; for Neon Slope, none, `{}`), `opens` and `closes` (ISO times, closes after opens), `description`, `prize` (in words), `finalists` (1 to 100; 10 if not given). The CCN Cloud chooses the seed; for Mines, one whose board can be solved without guessing (if none is found within 15 seconds, the reply says so, and the call can simply be made again). Replies `round`, with its `id` (`<year>-<month>-<game>-<nn>`, by the month of opening) and `seed`. Kept at `Games/rounds/<id>` and listed in `Games/rounds/index`.
 3. **`listRounds`:** every round, closed ones included, with `seed` and `players` (the number of players with a score).
 4. **`finalists`:** request `id`; replies the best `finalists` players with, for each, the `player` identifier, the whole `record` (for the replay), and the latest verdict with who gave it and why.
 5. **`verdict`:** request `round`, `player`, `verdict` (`confirmed` or `disqualified`) and `reason` (needed for a disqualification). Each verdict is kept as its own object (`Games/verdicts/<round>/<player>-<uuid>`); the latest is the one in force. A disqualified player leaves the ranking; nothing is deleted.
@@ -141,6 +141,8 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 | `spiralParamsQ`, `spiralStart[params, seed]`, `spiralPartUnder`, `spiralTurnQ` | Spiral Drop: the level, the start, the part under the ball, a turn allowed |
 | `spiralStep[state, turn]`, `spiralScore`, `spiralReplay[record]` | Spiral Drop: a tick, the score, the judgement |
 | `gamesGet`, `gamesPut` | the only functions that touch the CCN Cloud (read, and write privately) |
+| `neonSpeedAt`, `neonSideAt`, `neonMakeRow`, `neonRow`, `neonStart` | Neon Slope: the speeds, a row and its safe window, the rows in order, the start |
+| `neonStep[state, steer]`, `neonReplay[record]` | Neon Slope: a tick, the judgement |
 | `gamesAccountQ`, `gamesAccountOf`, `gamesWrongAccount` | the account guard: true only for `https://www.wolframcloud.com/obj/ccn/`; where a name resolves now; the refusal |
 | `gamesKernelDeploy[]` | deploys the API at `GamesKernel`, public for execution; refuses unless signed in to `ccn` |
 | `ffGamesKernelSave[]` | the release: saves the functions to `AI/freeform/ff/gameskernel/` and deploys; refuses unless signed in to `ccn` |
@@ -259,6 +261,15 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 5. **`score(state)`:** the points, and for clearing, max(0, 500 − ⌊ticks ÷ 6⌋) more.
 6. **`replay(record)`:** moves are `[tick, turn]`, ticks strictly rising; `record.ticks` at most 30 000; reasons `cleared`, `landed on red`, `stopped`, or why the record was refused; `optimal` is the number of platforms. The kernel's `spiralReplay` is the same, statement for statement.
 
+## 9d4d. `games/neonslope/neonslope-rules.js`: the rules of Neon Slope
+
+1. **Units:** 30 ticks a second; the track from −1000 to 1000 across (`HALF`); rows 4000 apart along it (`ROW`); the ball's radius 120.
+2. **`speedAt(tick)`:** 200 units a tick, 2 more each second, at most 600; **`sideAt(v)`:** the sideways speed while steering, 15 % of the forward speed (30 to 90).
+3. **Rows, drawn from the seed in order, one by one as the ball nears them (`row(state, i)`):** the first 4 are empty. Each later row keeps a safe window free, centred at c, half-width max(260, 460 − 20 × level) where level is ⌊i ÷ 8⌋ up to 10; c moves by a draw of −500 to 500 from the last row's (kept on the track). Then a kind, 0 to 9: 0 a rest; from 7 − ⌊level ÷ 3⌋ up, a wall with only the window open; 4 and up to that, a block on each side; below 4, one block, on a side drawn next. A block is 200 plus up to 300 + 40 × level units wide (as much as fits), at a drawn place on its side. `centres` keeps each row's window centre.
+4. **Reach:** between two rows the ball can steer more than 500 units even at its fastest, so every window can be reached from the last.
+5. **`step(state, steer)`:** a new steer (−1, 0 or 1) takes effect; the ball moves sideways (held on the track) then forward; crossing a row, it is out if it overlaps a block (`x + RADIUS > a` and `x − RADIUS < b`).
+6. **`score(state)`:** ⌊z ÷ 100⌋. **`replay(record)`:** moves are `[tick, steer]`, ticks strictly rising; `record.ticks` at most 30 000; reasons `hit a block`, `stopped`, or why the record was refused; the result also gives `rows`. The kernel's `neonReplay` is the same, statement for statement.
+
 ## 9d5. `kit/k3d.js`: the shared 3D parts
 
 1. **`THREE`:** three.js r186, vendored in `kit/three/` (its README names the release and the licence).
@@ -282,7 +293,8 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 6. **`node tests/ringtower-rules.test.mjs`:** the guard's edges, and 39 Ring Tower games on every level, by a careful, a patient and a careless test player (`tools/make_ringtower_records.mjs`).
 7. **`node tests/skystack-rules.test.mjs`:** a cut, a perfect drop, a miss and the turn at the end by hand, and 35 Sky Stack games by a careful, a shaky and a careless test player (`tools/make_skystack_records.mjs`).
 8. **`node tests/spiraldrop-rules.test.mjs`:** the part under the ball at its edges, a fall through, a bounce, a red landing, a run and its smash, the base, the turns allowed by hand; and 40 Spiral Drop games on every level by a careful, a slow and a careless test player (`tools/make_spiraldrop_records.mjs`).
-9. **`tests/GamesKernelTests.nb`:** run in a separate `wolframscript` with every cloud function blocked (section 2 of `kernel/README.md`): the kernel's rules on every recorded game and case above and on the generator, the no-guess check, that Sudoku puzzles are solvable by reasoning alone, a Mines round from creation to ranking, a Sudoku round giving its puzzle but never its solution, a Snake round, the same Tangram corners for every piece, turn and flip and the same judgement of every recorded Tangram game (now exact), a Tangram round giving its outline but never its solution, the same judgement of every recorded Ring Tower, Sky Stack and Spiral Drop game, the account guard's refusals, that the block held, and the tests of every call against a store held in memory: 64 results. Last run 29 November 2026, 00:09: all true.
+9. **`node tests/neonslope-rules.test.mjs`:** every row of 300 seeds × 400 rows keeps its window free and within 500 of the last; the reach; three crossings by hand; 28 runs by a careful, a late and a careless test player (`tools/make_neonslope_records.mjs`).
+10. **`tests/GamesKernelTests.nb`:** run in a separate `wolframscript` with every cloud function blocked (section 2 of `kernel/README.md`): the kernel's rules on every recorded game and case above and on the generator, the no-guess check, that Sudoku puzzles are solvable by reasoning alone, a Mines round from creation to ranking, a Sudoku round giving its puzzle but never its solution, a Snake round, the same Tangram corners for every piece, turn and flip and the same judgement of every recorded Tangram game (now exact), a Tangram round giving its outline but never its solution, the same judgement of every recorded Ring Tower, Sky Stack and Spiral Drop game, the account guard's refusals, the same judgement of every recorded Twist Cube game and Neon Slope run, the cube's laws, that the block held, and the tests of every call against a store held in memory: 67 results. Last run 29 November 2026, 00:52: all true.
 
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0

@@ -1,15 +1,15 @@
 # CCN Casual Games
 
-*Updated 28 November 2026, 22:00 (Europe/Dublin).*
+*Updated 29 November 2026, 00:51 (Europe/Dublin).*
 
 CCN's own versions of well-known mobile and browser games, 2D and 3D, played in the browser and installable on phones as a web app, with every internal operation in the CCN Cloud. For games from other studios, only how a game plays is followed; the art, names and characters are CCN's own. Traditional games free of anyone's rights are made in full.
 
 ## State
 
 1. **Release:** CCNG 1.0a1, built and tested; the kernel awaits the account `ccn` (30 November or 1 December 2026).
-2. **Games:** the Tower of Hanoi, the Game of Life, Mines, Sudoku, Nonograms, Doubles, Snake, Tangram, and the 3D games Ring Tower, Sky Stack and Spiral Drop, in the browser and installable on phones and computers, playable offline.
+2. **Games:** the Tower of Hanoi, the Game of Life, Mines, Sudoku, Nonograms, Doubles, Snake, Tangram, and the 3D games Ring Tower, Sky Stack, Spiral Drop and Neon Slope, in the browser and installable on phones and computers, playable offline.
 3. **Documents** (each also as `.pdf`):
-   3.1. [`docs/user-guide-hanoi.md`](docs/user-guide-hanoi.md), [`docs/user-guide-life.md`](docs/user-guide-life.md), [`docs/user-guide-mines.md`](docs/user-guide-mines.md), [`docs/user-guide-sudoku.md`](docs/user-guide-sudoku.md), [`docs/user-guide-nonograms.md`](docs/user-guide-nonograms.md), [`docs/user-guide-doubles.md`](docs/user-guide-doubles.md), [`docs/user-guide-snake.md`](docs/user-guide-snake.md), [`docs/user-guide-tangram.md`](docs/user-guide-tangram.md), [`docs/user-guide-ringtower.md`](docs/user-guide-ringtower.md), [`docs/user-guide-skystack.md`](docs/user-guide-skystack.md), [`docs/user-guide-spiraldrop.md`](docs/user-guide-spiraldrop.md): for players;\
+   3.1. [`docs/user-guide-hanoi.md`](docs/user-guide-hanoi.md), [`docs/user-guide-life.md`](docs/user-guide-life.md), [`docs/user-guide-mines.md`](docs/user-guide-mines.md), [`docs/user-guide-sudoku.md`](docs/user-guide-sudoku.md), [`docs/user-guide-nonograms.md`](docs/user-guide-nonograms.md), [`docs/user-guide-doubles.md`](docs/user-guide-doubles.md), [`docs/user-guide-snake.md`](docs/user-guide-snake.md), [`docs/user-guide-tangram.md`](docs/user-guide-tangram.md), [`docs/user-guide-ringtower.md`](docs/user-guide-ringtower.md), [`docs/user-guide-skystack.md`](docs/user-guide-skystack.md), [`docs/user-guide-spiraldrop.md`](docs/user-guide-spiraldrop.md), [`docs/user-guide-neonslope.md`](docs/user-guide-neonslope.md): for players;\
    3.2. [`docs/organisers-guide.md`](docs/organisers-guide.md): for the owner and the finalist judges;\
    3.3. [`docs/api.md`](docs/api.md): every call of the kernel and of the pages;\
    3.4. [`docs/competitions.md`](docs/competitions.md): the approved design of rankings and competitions;\
@@ -21,10 +21,10 @@ CCN's own versions of well-known mobile and browser games, 2D and 3D, played in 
 
 1. `index.html`, `ranking.html`, `manifest.webmanifest`, `sw.js`, `icons/`: the site and the installable app.
 2. `kit/`: the shared code; the kernel's address is the one line in `kit/config.js`. The 3D games share `kit/k3d.js` and three.js r186, kept in `kit/three/` so that nothing loads from other sites.
-3. `games/hanoi/`, `games/life/`, `games/mines/`, `games/sudoku/`, `games/nonograms/`, `games/doubles/`, `games/snake/`, `games/tangram/`, `games/ringtower/`, `games/skystack/`, `games/spiraldrop/`: the games; each one's rules in its `*-rules.js`, the same as the kernel's.
+3. `games/hanoi/`, `games/life/`, `games/mines/`, `games/sudoku/`, `games/nonograms/`, `games/doubles/`, `games/snake/`, `games/tangram/`, `games/ringtower/`, `games/skystack/`, `games/spiraldrop/`, `games/neonslope/`: the games; each one's rules in its `*-rules.js`, the same as the kernel's.
 4. `admin/`: the organisers' and judges' page.
 5. `kernel/ff_gameskernel.nb`: GamesKernel, for the CCN Cloud; `tests/`: the tests of both halves.
-6. `tools/`: `stamp_build.py` (the build stamp), `make_hanoi_records.mjs`, `make_life_mines_records.mjs` , `make_sudoku_nonogram_records.mjs` , `make_doubles_snake_records.mjs`, `make_tangram_records.mjs` `make_ringtower_records.mjs`, `make_skystack_records.mjs` and `make_spiraldrop_records.mjs` (the recorded games).
+6. `tools/`: `stamp_build.py` (the build stamp), `make_hanoi_records.mjs`, `make_life_mines_records.mjs` , `make_sudoku_nonogram_records.mjs` , `make_doubles_snake_records.mjs`, `make_tangram_records.mjs` `make_ringtower_records.mjs`, `make_skystack_records.mjs`, `make_spiraldrop_records.mjs` and `make_neonslope_records.mjs` (the recorded games).
 
 ## Publishing
 
