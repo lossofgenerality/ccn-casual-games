@@ -42,11 +42,18 @@ export const versionLine = (release = RELEASE, build = APP_BUILD) => `${release}
 const versionLines = (release = RELEASE, build = APP_BUILD) => `${release} · build ${build}\n${buildDate(build)}`;
 
 let sayEl = null, button = null;
-/** The status line: a small notice under the header, for a few seconds. */
-function say(text, keep = false, ms = 5000) {
-  if (!sayEl) { sayEl = document.createElement('p'); sayEl.className = 'ccng-update-say'; sayEl.setAttribute('role', 'status'); sayEl.setAttribute('aria-live', 'polite'); document.body.append(sayEl); }
-  sayEl.textContent = text; sayEl.hidden = false;
-  clearTimeout(say.t); if (!keep) say.t = setTimeout(() => { sayEl.hidden = true; }, ms);
+/** The status line: a small notice under the header, for 3.5 seconds (the owner's wish, 29 November 2026, 23:01: it had stayed on
+ *  until the page was reloaded). A tap takes it away at once; even "Updating…", which waits for the reload, goes after 15 seconds.
+ *  It is hidden both ways (the hidden attribute and display: none), so no page's styles can keep it showing. */
+const SAY_MS = 3500, SAY_KEEP_MS = 15000;
+function hideSay() { if (sayEl) { sayEl.hidden = true; sayEl.style.display = 'none'; } }
+function say(text, keep = false, ms = SAY_MS) {
+  if (!sayEl) {
+    sayEl = document.createElement('p'); sayEl.className = 'ccng-update-say'; sayEl.setAttribute('role', 'status'); sayEl.setAttribute('aria-live', 'polite');
+    sayEl.title = 'Tap to close'; sayEl.addEventListener('click', () => { clearTimeout(say.t); hideSay(); }); document.body.append(sayEl);
+  }
+  sayEl.textContent = text; sayEl.hidden = false; sayEl.style.display = '';
+  clearTimeout(say.t); say.t = setTimeout(hideSay, keep ? SAY_KEEP_MS : ms);
 }
 
 /** Reinstalls the app inside itself (2 to 4 above). */
@@ -82,7 +89,7 @@ export async function checkForUpdate() {
       button.textContent = newer ? 'Update now' : 'Update'; button.classList.toggle('ccng-update-new', newer);
       button.title = newer ? `A new release is ready: ${line}. Running now: ${versionLine()}. Click to install it.` : `Running ${versionLine()}. Click to fetch the newest release.`;
     }
-    if (newer && told !== build && !justUpdated) { told = build; say(`A new release is ready\n${versionLines(release || RELEASE, build)}\nTap Update now to install it.`, false, 9000); }
+    if (newer && told !== build && !justUpdated) { told = build; say(`A new release is ready\n${versionLines(release || RELEASE, build)}\nTap Update now to install it.`); }
     try { (await navigator.serviceWorker?.getRegistration?.(SITE))?.update().catch(() => {}); } catch { /* none */ }
     return newer;
   } catch { return false; }
@@ -98,7 +105,7 @@ export function installUpdate() {
   if (head) head.append(button); else { button.classList.add('ccng-update-float'); document.body.append(button); }
   if (justUpdated) {
     const was = justUpdated.build, same = !was || was === APP_BUILD;
-    say(`Updated\n${versionLines()}\n${same ? 'Already the newest' : `Was ${justUpdated.release || RELEASE} · build ${was}`}`, false, 10000);
+    say(`Updated\n${versionLines()}\n${same ? 'Already the newest' : `Was ${justUpdated.release || RELEASE} · build ${was}`}`);
   }
   checkForUpdate();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); });

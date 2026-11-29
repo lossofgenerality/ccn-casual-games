@@ -90,3 +90,4 @@ html.ccng-play .ccng-play-exit { display: block; position: fixed; top: max(6px, 
 .ccng-report-table th, .ccng-report-table td { border: 1px solid rgba(23, 32, 43, 0.15); padding: 3px 6px; text-align: left; vertical-align: top; }
 .ccng-report-table th { background: rgba(23, 32, 43, 0.06); }
 html.ccng-play .ccng-report { display: none; }
+.ccng-update-say { cursor: pointer; }

@@ -36,6 +36,8 @@
 | [B21](B21-humanoid-throbbing-head.md) | 29 November 2026, 16:46 | Humanoid Laboratory: the throbbing head | fixed | `749708f` |
 | [B22](B22-shells-before-release.md) | 29 November 2026, 22:15 | Humanoid Laboratory, the shells: six faults caught before the push | fixed, before release | the shells' commit |
 | [B23](B23-crumple-wasd-dead.md) | 29 November 2026, 22:53 | Crumple Crossing: WASD not working | fixed | `f8cfb50` |
+| [B24](B24-shells-drawn-white.md) | 29 November 2026, 23:01 | Humanoid Laboratory: the shells drawn white | fixed | this fix's commit |
+| [B25](B25-update-notice-stays.md) | 29 November 2026, 23:01 | The update notice stayed on the screen | fixed | this fix's commit |
 
 ---
 By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)
