@@ -1,6 +1,6 @@
 # Fluid Maze: user guide
 
-*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 04:40 (Europe/Dublin)*
+*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 04:50 (Europe/Dublin)*
 
 > By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)
 > AI System Programming Laboratory
@@ -10,11 +10,12 @@
 1. **A box holds a maze,** and a pool of water lies in a room in its top-left corner. Tilt the box to pour the water along the corridors into the drain (the dark grate with the orange rim) in the far corner.
 2. **The water behaves like water:** it runs downhill, its drops roll over one another, it pools against walls and lies still once level, and it splits where the corridor splits. Water that runs into a dead end stays there until you tilt it back out.
 3. **A gentle tilt pours slowly, a steep one fast.** A very slight tilt does nothing; a level box holds the water still.
-4. **Twenty levels:** the maze grows from 5 × 5 cells at level 1 to 9 × 9 from level 13, the pool grows from about 300 drops to about 570, and the time allowed shrinks from 98 seconds to 60.
+4. **The water is sticky:** under a gentle tilt its drops cling together and move as a blob; tilt steeply and drops break off and run on their own. Gentle tilts keep the water together, steep ones scatter it into corners.
+5. **Twenty levels:** the maze grows from 5 × 5 cells at level 1 to 9 × 9 from level 13, the pool grows from about 300 drops to about 570, and the time allowed shrinks from 98 seconds to 60.
 
 ## 2. Playing
 
-1. **Tilting:** drag on the box; the further you drag from where you touched, the steeper the tilt, in that direction. Let go to level the box. On a computer, the arrow keys (or W, A, S, D) tilt it fully while held; two keys together tilt it corner-wise.
+1. **Tilting:** drag on the box; the further you drag from where you touched, the steeper the tilt, in that direction. Let go to level the box. On a computer, the arrow keys (or W, A, S, D) tilt it gently while held, so the water sticks together; hold Shift as well for a steep tilt that breaks drops off. Two keys together tilt it corner-wise.
 2. **Start** begins (so does the first touch); **Pause**, the Space key, or leaving the page, pauses. **Finish** stops and keeps the game as it stands. The game also ends when all the water is drained, or when the time runs out.
 3. **Drained** shows how much has gone down the drain; it turns green at nine tenths.
 4. **Sound:** none for now; it is being reworked.

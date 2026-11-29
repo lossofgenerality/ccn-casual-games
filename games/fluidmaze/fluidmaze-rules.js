@@ -16,6 +16,7 @@ export const DRAIN_AT = 4, DRAIN_SIZE = 7;   // the drain: 7 × 7 squares, from 
 export const LIMIT_MAX = 100 * 30;    // the longest game: 98 seconds at level 1, down to 60 at level 20
 export const LEAN = 25;               // a tilt of at least 25 (of 100) on an axis makes the water run that way
 export const STEEP = 70;              // a tilt of 70 or more makes it run two squares a tick
+export const BREAK = 70;              // below this tilt the drops stick together; at it or above, they break off
 export const WALL = -1, DRAIN = -2, EMPTY = 0;
 export const MAX_TICKS = LIMIT_MAX;
 
@@ -79,8 +80,12 @@ export const pull = (t) => (t >= LEAN ? 1 : t <= -LEAN ? -1 : 0);
  * A slantwise move needs neither of the two squares beside it to be a wall (water cannot squeeze through a corner). A drop that
  * moves onto the drain is drained. A sideways move is made only onto a square the drop can fall on from (the next square along the
  * pull is empty or the drain): so a level pool lies still, and a drop on a heap tumbles down over the others to the side.
+ * A drop on the surface also slides sideways toward a lower place along the surface within REACH (see lower): so the surface levels
+ * out instead of standing as a heap.
+ * The drops stick together while the tilt is below BREAK: one with another beside it does not step aside (slantwise or sideways)
+ * onto a square with none beside it. Straight along the pull, and onto the drain, it always may; at BREAK or steeper, drops break off.
  */
-function pass(s, gx, gy) {
+function pass(s, gx, gy, sticky) {
   const G = s.G, grid = s.grid, i = DIRS.findIndex(([a, b]) => a === gx && b === gy);
   const drops = [];
   for (let p = 0; p < G * G; p++) if (grid[p] > 0) drops.push(p);
@@ -93,7 +98,13 @@ function pass(s, gx, gy) {
       const [dx, dy] = DIRS[(i + o + 8) % 8], q = p + dy * G + dx, v = grid[q];
       if (v === WALL || v > 0) continue;
       if (dx !== 0 && dy !== 0 && (grid[p + dx] === WALL || grid[p + dy * G] === WALL)) continue;
-      if ((o === 2 || o === -2) && v === EMPTY) { const u = grid[q + gy * G + gx]; if (u !== EMPTY && u !== DRAIN) continue; }
+      if ((o === 2 || o === -2) && v === EMPTY) {
+        const u = grid[q + gy * G + gx], g1 = gy * G + gx;
+        const falls = u === EMPTY || u === DRAIN;
+        const levels = !(grid[p - g1] > 0) && lower(grid, q, dy * G + dx, g1);
+        if (!falls && !levels) continue;
+      }
+      if (sticky && o !== 0 && v === EMPTY && lonely(grid, G, p, q)) continue;
       if (v === DRAIN) { grid[p] = EMPTY; s.drained++; s.left--; } else { grid[q] = grid[p]; grid[p] = EMPTY; }
       s.moved++;
       break;
@@ -101,14 +112,70 @@ function pass(s, gx, gy) {
   }
 }
 
+export const REACH = 12;              // how far a drop on the surface looks along it for a lower place
+/**
+ * Levelling: from square a, walking sideways (step side) along the water's surface, over empty squares each with a drop under it
+ * (the next square along the pull, g1), is there, within REACH squares, a place with nothing under it (empty, or the drain), where
+ * a drop would sink lower? Then the drop beside a slides that way. On a level surface there is none, and the water lies still.
+ */
+function lower(grid, a, side, g1) {
+  for (let k = 0; k < REACH; k++) {
+    const w = a + k * side, v = grid[w];
+    if (v === DRAIN) return true;
+    if (v !== EMPTY) return false;
+    const u = grid[w + g1];
+    if (u === EMPTY || u === DRAIN) return true;
+    if (!(u > 0)) return false;
+  }
+  return false;
+}
+
+/**
+ * Spreading, on a level box, every other tick: the drops, in the order of their squares, each step at most one square (right,
+ * down, left, up, starting from a turn set by the tick and the square) onto an empty square or the drain, where at least 2 other
+ * drops are round it (it stays stuck to the water) but fewer than are round it now (a drop with fewer than 3 round it stays): so a
+ * heap slumps, holes working into it, and widens into a looser puddle. Every move lowers the count of touching pairs, so it comes to
+ * rest.
+ */
+function spread(s) {
+  const G = s.G, grid = s.grid, ways = [1, G, -1, -G];
+  const drops = [];
+  for (let p = 0; p < G * G; p++) if (grid[p] > 0) drops.push(p);   // listed first: each drop moves at most once a tick
+  for (const p of drops) {
+    const id = grid[p], here = around(grid, G, p, -1);
+    if (here < 3) continue;
+    const t = ((s.tick >> 1) + (p % G) + Math.floor(p / G)) % 4;
+    for (let k = 0; k < 4; k++) {
+      const q = p + ways[(t + k) % 4], v = grid[q];
+      if (v !== EMPTY && v !== DRAIN) continue;
+      const there = around(grid, G, q, p);
+      if (there < 2 || there >= here) continue;
+      grid[p] = EMPTY; if (v === DRAIN) { s.drained++; s.left--; } else grid[q] = id;
+      s.moved++;
+      break;
+    }
+  }
+}
+/** The drops round square a (its eight neighbours), not counting square skip. */
+function around(grid, G, a, skip) { let c = 0; for (const d of AROUND(G)) if (a + d !== skip && grid[a + d] > 0) c++; return c; }
+
+const AROUND = (G) => [1, -1, G, -G, G + 1, G - 1, -G + 1, -G - 1];
+/** Sticking: a drop with another beside it does not step aside (slantwise or sideways) to a square where none would be beside it. */
+function lonely(grid, G, p, q) {
+  let now = 0, then = 0;
+  for (const d of AROUND(G)) { if (grid[p + d] > 0) now++; if (q + d !== p && grid[q + d] > 0) then++; }
+  return now > 0 && then === 0;
+}
+
 /** One tick: a new tilt takes effect; the water runs one pass for a tilt of LEAN or more, two for STEEP or more. */
 export function step(s, tilt = null) {
   if (s.over) return;
   s.tick++; s.event = null; s.moved = 0;
   if (tilt) { s.tx = tilt[0]; s.ty = tilt[1]; }
-  const gx = pull(s.tx), gy = pull(s.ty), passes = Math.max(Math.abs(s.tx), Math.abs(s.ty)) >= STEEP ? 2 : 1;
+  const m = Math.max(Math.abs(s.tx), Math.abs(s.ty)), gx = pull(s.tx), gy = pull(s.ty), passes = m >= STEEP ? 2 : 1, sticky = m < BREAK;
   const before = s.drained;
-  if (gx !== 0 || gy !== 0) for (let k = 0; k < passes; k++) pass(s, gx, gy);
+  if (gx !== 0 || gy !== 0) for (let k = 0; k < passes; k++) pass(s, gx, gy, sticky);
+  else if (s.tick % 2 === 0) spread(s);
   if (s.drained > before) s.event = 'drain';
   if (s.left === 0) { s.over = true; s.event = 'empty'; }
   else if (s.tick >= s.limit) s.over = true;

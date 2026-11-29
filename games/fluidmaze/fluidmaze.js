@@ -16,7 +16,7 @@ import { el, footer, cloudStatus, offlineReady } from '../../kit/ui.js';
 const $ = (id) => document.getElementById(id);
 const describe = (p) => `level ${p.level}`;
 const st = stage($('scene'), { aspect: 1, fov: 40, background: 0xe6eef3 });
-const show = { x: null, y: null, z: null, crowd: null };   // where each bead is drawn, eased toward its square; crowd: drops round it
+const show = { x: null, y: null, z: null, crowd: null, ox: null, oz: null };   // ox, oz: toward the neighbours (sticking)   // where each bead is drawn, eased toward its square; crowd: drops round it
 const g = { round: null, seed: 0, params: null, s: null, moves: [], done: false, started: false, tilt: [0, 0], shown: [0, 0], prev: [], cur: [], enough: false };
 const U = 1 / P.SPAN;                     // one square of the grid, in scene units (a maze cell is 1)
 
@@ -53,7 +53,7 @@ function build() {
   for (let k = 0; k < 4; k++) { const bar = new THREE.Mesh(new THREE.BoxGeometry(6.2 * U, 0.015, 0.3 * U), new THREE.MeshStandardMaterial({ color: 0x8fa3b0, metalness: 0.8, roughness: 0.25 })); bar.rotation.y = (k * Math.PI) / 4; swirl.add(bar); }
   const ring = new THREE.Mesh(new THREE.TorusGeometry(3.5 * U, 0.25 * U, 8, 48), new THREE.MeshStandardMaterial({ color: PALETTE.orange, emissive: PALETTE.orange, emissiveIntensity: 0.6 }));
   ring.rotation.x = -Math.PI / 2; ring.position.set(dx, 0.03, dz); board.add(ring); board.add(swirl);
-  beads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.95 * U, 12, 9), waterMat, s.water + 1);
+  beads = new THREE.InstancedMesh(new THREE.SphereGeometry(1.05 * U, 12, 9), waterMat, s.water + 1);
   beads.instanceMatrix.setUsage(THREE.DynamicDrawUsage); board.add(beads);
   const n = s.n; st.camera.position.set(0, n * 1.7, n * 0.8); st.camera.lookAt(0, 0, 0.06 * n);
 }
@@ -63,11 +63,13 @@ function locate(into) {
   into.fill(-1); const G = g.s.grid, W = g.s.G;
   G.forEach((v, p) => { if (v > 0) into[v] = p; });
   if (show.crowd) for (let id = 1; id < into.length; id++) { const p = into[id]; if (p < 0) continue; let c = 0;
-    for (const d of [1, -1, W, -W, W + 1, W - 1, -W + 1, -W - 1]) if (G[p + d] > 0) c++; show.crowd[id] = c; }
+    let sx = 0, sz = 0;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) if (G[p + dz * W + dx] > 0) { c++; sx += dx; sz += dz; }
+    show.crowd[id] = c; show.ox[id] = c ? sx / c : 0; show.oz[id] = c ? sz / c : 0; }
 }
 /** Puts every bead straight onto its square (a new game). */
 function placeAll() {
-  const n = g.s.water + 1; show.x = new Float32Array(n); show.y = new Float32Array(n); show.z = new Float32Array(n); show.crowd = new Uint8Array(n);
+  const n = g.s.water + 1; show.x = new Float32Array(n); show.y = new Float32Array(n); show.z = new Float32Array(n); show.crowd = new Uint8Array(n); show.ox = new Float32Array(n); show.oz = new Float32Array(n);
   locate(g.cur); for (let id = 1; id < n; id++) { const p = g.cur[id]; if (p < 0) continue; const [x, z] = sq(p, g.s.G); show.x[id] = x; show.z[id] = z; show.y[id] = beadY(show.crowd[id], p, g.s.G); }
 }
 /** A bead's height: on the floor, or, in a crowd (5 or more round it), every other bead (by its square) up on the layer above,
@@ -79,7 +81,7 @@ const lean = [0, 0];      // the way the water was last pulled, for where the la
 
 // ---------- a game ----------
 const clock = new TickClock(P.TICKS_PER_SECOND, tick, draw);
-const input = { drag: null, keys: { up: 0, down: 0, left: 0, right: 0 } };
+const input = { drag: null, keys: { up: 0, down: 0, left: 0, right: 0, shift: 0 } };
 
 function newGame({ round = null, seed = null, params = null } = {}) {
   clock.stop();
@@ -99,7 +101,8 @@ function note(text) { const n = $('note'); n.textContent = text; n.classList.add
 function wanted() {
   const q = (v) => Math.max(-100, Math.min(100, Math.round(v / 10) * 10));
   if (input.drag) return [q(input.drag.dx * 100 / 90), q(input.drag.dy * 100 / 90)];
-  const k = input.keys; return [100 * (k.right - k.left), 100 * (k.down - k.up)];
+  const k = input.keys, f = k.shift ? 100 : 50;   // the keys tilt gently (the water sticks); with Shift, steeply (drops break off)
+  return [f * (k.right - k.left), f * (k.down - k.up)];
 }
 
 function tick() {
@@ -128,11 +131,17 @@ function draw(alpha) {
     if (p1 < 0) { beads.setMatrixAt(id, hidden); continue; }
     const [x1, z1] = sq(p1, G), [x0, z0] = p0 < 0 ? [x1, z1] : sq(p0, G);
     const up = upper(show.crowd[id], p1, G), off = up ? 0.45 * U : 0;
-    const tx = x0 + (x1 - x0) * (0.5 + 0.5 * a) + lean[0] * off, tz = z0 + (z1 - z0) * (0.5 + 0.5 * a) + lean[1] * off;
+    const stick = 0.32 * U;   // drawn pulled toward its neighbours, so beads cling together
+    const tx = x0 + (x1 - x0) * (0.5 + 0.5 * a) + lean[0] * off + show.ox[id] * stick, tz = z0 + (z1 - z0) * (0.5 + 0.5 * a) + lean[1] * off + show.oz[id] * stick;
     show.x[id] += (tx - show.x[id]) * kx; show.z[id] += (tz - show.z[id]) * kx; show.y[id] += ((up ? HIGH : LOW) - show.y[id]) * ky;
     // a bead moving past others rolls over them: a gentle rise across the step, only in a crowd
     const roll = p0 >= 0 && p0 !== p1 && show.crowd[id] >= 3 && clock.running ? 0.6 * U * Math.sin(Math.PI * a) : 0;
-    m4.makeTranslation(show.x[id], show.y[id] + roll, show.z[id]);
+    // Brownian shimmer: every bead drifts a little round its place along its own slow path, so still water still moves
+    const ph = id * 2.399, t = now / 1000;
+    const bx = U * 0.16 * (Math.sin(t * 1.7 + ph) + 0.6 * Math.sin(t * 3.1 + ph * 1.9));
+    const bz = U * 0.16 * (Math.sin(t * 1.9 + ph * 1.3) + 0.6 * Math.sin(t * 2.7 + ph * 0.7));
+    const by = U * 0.07 * Math.sin(t * 2.3 + ph * 2.1);
+    m4.makeTranslation(show.x[id] + bx, show.y[id] + roll + by, show.z[id] + bz);
     beads.setMatrixAt(id, m4);
   }
   beads.setMatrixAt(0, hidden); beads.instanceMatrix.needsUpdate = true;
@@ -178,9 +187,10 @@ cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', 
 const KEYS = { ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right' };
 addEventListener('keydown', (e) => {
   if (e.target.closest && e.target.closest('input, select, dialog, button, a')) return;
-  if (e.key in KEYS) { input.keys[KEYS[e.key]] = 1; begin(); e.preventDefault(); } else if (e.key === ' ') { clock.running ? pause() : run(); e.preventDefault(); }
+  input.keys.shift = e.shiftKey ? 1 : 0;
+  if (e.key in KEYS || e.key.toLowerCase() in KEYS) { input.keys[KEYS[e.key] || KEYS[e.key.toLowerCase()]] = 1; begin(); e.preventDefault(); } else if (e.key === ' ') { clock.running ? pause() : run(); e.preventDefault(); }
 });
-addEventListener('keyup', (e) => { if (e.key in KEYS) input.keys[KEYS[e.key]] = 0; });
+addEventListener('keyup', (e) => { input.keys.shift = e.shiftKey ? 1 : 0; const k = KEYS[e.key] || KEYS[e.key.toLowerCase()]; if (k) input.keys[k] = 0; });
 addEventListener('blur', () => { input.drag = null; for (const k in input.keys) input.keys[k] = 0; });
 for (let l = 1; l <= 20; l++) $('level').append(el('option', { value: l }, `Level ${l} · ${P.sizeOf(l)} × ${P.sizeOf(l)} · ${100 - 2 * l} s`));
 $('level').addEventListener('change', () => newGame());

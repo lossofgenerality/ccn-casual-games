@@ -24,7 +24,7 @@ const total = (s, dist) => { let t = 0; for (let p = 0; p < s.grid.length; p++) 
 /** A test player that looks ahead: tries each of the eight full tilts (and level) for `ahead` ticks, and takes the one that leaves the water nearest the drain. */
 export function planner(s, dist, ahead = 15) {
   let best = [0, 0], bv = Infinity;
-  for (const t of [[100, 0], [100, 100], [0, 100], [-100, 100], [-100, 0], [-100, -100], [0, -100], [100, -100]]) {
+  for (const t of [[100, 0], [100, 100], [0, 100], [-100, 100], [-100, 0], [-100, -100], [0, -100], [100, -100], [50, 0], [50, 50], [0, 50], [-50, 50], [-50, 0], [-50, -50], [0, -50], [50, -50]]) {
     const c = copy(s); P.step(c, t); for (let k = 1; k < ahead && !c.over; k++) P.step(c, null);
     const v = total(c, dist) - 1000 * c.drained;
     if (v < bv) { bv = v; best = t; }
