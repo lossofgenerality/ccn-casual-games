@@ -3,12 +3,12 @@
 // The CCN Cloud is never cached: its calls always go to the network.
 // The cache's name carries the build, so a new build replaces the old pages (tools/stamp_build.py stamps it).
 // © Computational Classnotes · CC BY-NC-SA 4.0
-const BUILD = '2026.11.29-0705';
+const BUILD = '2026.11.29-0712';
 const CACHE = 'ccng-' + BUILD;
 const SHELL = [
   './', 'index.html', 'ranking.html', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/icon-180.png',
-  'kit/ccng.css', 'kit/config.js', 'kit/version.js', 'kit/rng.js', 'kit/kernel.js', 'kit/player.js', 'kit/queue.js', 'kit/rounds.js', 'kit/ui.js', 'kit/home.js', 'kit/ranking.js', 'kit/puzzles.js', 'kit/starter.js', 'kit/play-common.js', 'kit/k3d.js', 'kit/sound.js', 'kit/three/three.module.min.js',
+  'kit/ccng.css', 'kit/config.js', 'kit/version.js', 'kit/rng.js', 'kit/kernel.js', 'kit/player.js', 'kit/queue.js', 'kit/rounds.js', 'kit/ui.js', 'kit/home.js', 'kit/ranking.js', 'kit/puzzles.js', 'kit/starter.js', 'kit/play-common.js', 'kit/k3d.js', 'kit/sound.js', 'kit/three/three.module.min.js', 'kit/three/GLTFLoader.min.js',
   'games/hanoi/', 'games/hanoi/index.html', 'games/hanoi/hanoi.css', 'games/hanoi/hanoi.js', 'games/hanoi/hanoi-rules.js',
   'games/life/', 'games/life/index.html', 'games/life/life.css', 'games/life/life.js', 'games/life/life-rules.js',
   'games/mines/', 'games/mines/index.html', 'games/mines/mines.css', 'games/mines/mines.js', 'games/mines/mines-rules.js',
@@ -24,6 +24,8 @@ const SHELL = [
   'games/kirakirahop/', 'games/kirakirahop/index.html', 'games/kirakirahop/kirakirahop.css', 'games/kirakirahop/kirakirahop.js', 'games/kirakirahop/kirakirahop-rules.js', 'games/kirakirahop/creatures3d.js',
   'games/fluidmaze/', 'games/fluidmaze/index.html', 'games/fluidmaze/fluidmaze.css', 'games/fluidmaze/fluidmaze.js', 'games/fluidmaze/fluidmaze-rules.js',
   'games/tiltmaze/', 'games/tiltmaze/index.html', 'games/tiltmaze/tiltmaze.css', 'games/tiltmaze/tiltmaze.js', 'games/tiltmaze/tiltmaze-rules.js',
+  'games/crumple/', 'games/crumple/index.html', 'games/crumple/crumple.css', 'games/crumple/crumple.js', 'games/crumple/crumple-rules.js',
+  'games/crumple/models/sports-car.glb', 'games/crumple/models/suv.glb', 'games/crumple/models/fire-truck.glb', 'games/crumple/models/bus.glb',
   'games/skyflyer/', 'games/skyflyer/index.html', 'games/skyflyer/skyflyer.css', 'games/skyflyer/skyflyer.js', 'games/skyflyer/skyflyer-rules.js',
   'games/blockbreaker/', 'games/blockbreaker/index.html', 'games/blockbreaker/blockbreaker.css', 'games/blockbreaker/blockbreaker.js', 'games/blockbreaker/blockbreaker-rules.js',
   'games/clownrun/', 'games/clownrun/index.html', 'games/clownrun/clownrun.css', 'games/clownrun/clownrun.js', 'games/clownrun/clownrun-rules.js',
