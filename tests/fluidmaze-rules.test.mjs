@@ -34,7 +34,7 @@ for (let seed = 1; seed <= 40; seed++) {
 let s = P.start({ level: 1 }, 7); const g0 = s.grid.slice(); P.step(s, [10, -20]);
 if (s.grid.some((v, p) => v !== g0[p]) || s.moved !== 0) fail('a slight tilt moved the water');
 P.step(s, [100, 0]); if (s.moved === 0) fail('a full tilt did not move the water');
-s = P.start({ level: 1 }, 7); { const G = s.G, d0 = (s.n - 1) * P.SPAN + 3; s.grid = s.grid.map((v) => (v > 0 ? P.EMPTY : v)); s.grid[(d0 + 2) * G + d0 - 1] = 1; s.water = 1; s.left = 1; P.step(s, [100, 0]); if (s.drained !== 1 || !s.over || s.event !== 'empty') fail('a drop onto the drain'); }
+s = P.start({ level: 1 }, 7); { const G = s.G, d0 = (s.n - 1) * P.SPAN + P.DRAIN_AT; s.grid = s.grid.map((v) => (v > 0 ? P.EMPTY : v)); s.grid[(d0 + 3) * G + d0 - 1] = 1; s.water = 1; s.left = 1; P.step(s, [100, 0]); if (s.drained !== 1 || !s.over || s.event !== 'empty') fail('a drop onto the drain'); }
 const j = JSON.parse(fs.readFileSync(new URL('./fluidmaze-records.json', import.meta.url)));
 for (const t of j.records) { const got = P.replay(t.record); for (const k of Object.keys(t.expect)) if (got[k] !== t.expect[k]) fail(`${t.name}: ${k}`); }
 console.log(failures === 0 ? `True (${j.records.length} games; 40 mazes tilted at random)` : `False (${failures})`);

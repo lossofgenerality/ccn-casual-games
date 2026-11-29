@@ -48,11 +48,11 @@ function build() {
     list.forEach((p, i) => { const [x, z] = sq(p, G); m.makeTranslation(x, H / 2, z); im.setMatrixAt(i, m); });
     board.add(im);
   }
-  const d0 = (s.n - 1) * P.SPAN + 3, [dx, dz] = sq((d0 + 2) * G + d0 + 2, G);
-  const hole = new THREE.Mesh(new THREE.CylinderGeometry(2.5 * U, 2.2 * U, 0.05, 32), drainMat); hole.position.set(dx, 0.01, dz); board.add(hole);
+  const d0 = (s.n - 1) * P.SPAN + P.DRAIN_AT, h = (P.DRAIN_SIZE - 1) / 2, [dx, dz] = sq((d0 + h) * G + d0 + h, G);
+  const hole = new THREE.Mesh(new THREE.CylinderGeometry(3.5 * U, 3.1 * U, 0.05, 32), drainMat); hole.position.set(dx, 0.01, dz); board.add(hole);
   swirl = new THREE.Group(); swirl.position.set(dx, 0.04, dz);
-  for (let k = 0; k < 4; k++) { const bar = new THREE.Mesh(new THREE.BoxGeometry(4.4 * U, 0.015, 0.25 * U), new THREE.MeshStandardMaterial({ color: 0x8fa3b0, metalness: 0.8, roughness: 0.25 })); bar.rotation.y = (k * Math.PI) / 4; swirl.add(bar); }
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.5 * U, 0.2 * U, 8, 40), new THREE.MeshStandardMaterial({ color: PALETTE.orange, emissive: PALETTE.orange, emissiveIntensity: 0.6 }));
+  for (let k = 0; k < 4; k++) { const bar = new THREE.Mesh(new THREE.BoxGeometry(6.2 * U, 0.015, 0.3 * U), new THREE.MeshStandardMaterial({ color: 0x8fa3b0, metalness: 0.8, roughness: 0.25 })); bar.rotation.y = (k * Math.PI) / 4; swirl.add(bar); }
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(3.5 * U, 0.25 * U, 8, 48), new THREE.MeshStandardMaterial({ color: PALETTE.orange, emissive: PALETTE.orange, emissiveIntensity: 0.6 }));
   ring.rotation.x = -Math.PI / 2; ring.position.set(dx, 0.03, dz); board.add(ring); board.add(swirl);
   beads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.95 * U, 12, 9), waterMat, s.water + 1);
   beads.instanceMatrix.setUsage(THREE.DynamicDrawUsage); board.add(beads);
@@ -69,10 +69,14 @@ function locate(into) {
 /** Puts every bead straight onto its square (a new game). */
 function placeAll() {
   const n = g.s.water + 1; show.x = new Float32Array(n); show.y = new Float32Array(n); show.z = new Float32Array(n); show.crowd = new Uint8Array(n);
-  locate(g.cur); for (let id = 1; id < n; id++) { const p = g.cur[id]; if (p < 0) continue; const [x, z] = sq(p, g.s.G); show.x[id] = x; show.z[id] = z; show.y[id] = beadY(show.crowd[id]); }
+  locate(g.cur); for (let id = 1; id < n; id++) { const p = g.cur[id]; if (p < 0) continue; const [x, z] = sq(p, g.s.G); show.x[id] = x; show.z[id] = z; show.y[id] = beadY(show.crowd[id], p, g.s.G); }
 }
-/** A bead's height: on the floor when alone, higher in a crowd, so beads that run past others ride up and over them. */
-const beadY = (crowd) => U * (0.8 + 0.85 * (crowd / 8));
+/** A bead's height: on the floor, or, in a crowd (5 or more round it), every other bead (by its square) up on the layer above,
+ *  in the dip between the beads below. A bead that moves changes square and so rolls up onto, or down off, its neighbours. */
+const LOW = 0.8 * U, HIGH = 1.85 * U;
+const upper = (crowd, p, G) => crowd >= 5 && ((p % G) + Math.floor(p / G)) % 2 === 1;
+const beadY = (crowd, p = 0, G = 1) => (upper(crowd, p, G) ? HIGH : LOW);
+const lean = [0, 0];      // the way the water was last pulled, for where the layer above settles
 
 // ---------- a game ----------
 const clock = new TickClock(P.TICKS_PER_SECOND, tick, draw);
@@ -124,14 +128,18 @@ function draw(alpha) {
   const s = g.s, G = s.G, now = performance.now(), dt = Math.min(0.05, (now - lastFrame) / 1000); lastFrame = now;
   // each bead eases toward where the rules put it (half way between its last two squares, so a drop stepping to and fro barely
   // stirs), and its height eases toward its crowd's: smooth, rolling, without bounce
-  const a = clock.running && !s.over ? alpha : 1, kx = 1 - Math.exp(-dt * 16), ky = 1 - Math.exp(-dt * 9);
+  const a = clock.running && !s.over ? alpha : 1, kx = 1 - Math.exp(-dt * 16), ky = 1 - Math.exp(-dt * 12);
+  const px = P.pull(s.tx), pz = P.pull(s.ty); if (px || pz) { lean[0] = px; lean[1] = pz; }
   for (let id = 1; id <= s.water; id++) {
     const p1 = g.cur[id], p0 = g.prev[id];
     if (p1 < 0) { beads.setMatrixAt(id, hidden); continue; }
     const [x1, z1] = sq(p1, G), [x0, z0] = p0 < 0 ? [x1, z1] : sq(p0, G);
-    const tx = x0 + (x1 - x0) * (0.5 + 0.5 * a), tz = z0 + (z1 - z0) * (0.5 + 0.5 * a);
-    show.x[id] += (tx - show.x[id]) * kx; show.z[id] += (tz - show.z[id]) * kx; show.y[id] += (beadY(show.crowd[id]) - show.y[id]) * ky;
-    m4.makeTranslation(show.x[id], show.y[id], show.z[id]);
+    const up = upper(show.crowd[id], p1, G), off = up ? 0.45 * U : 0;
+    const tx = x0 + (x1 - x0) * (0.5 + 0.5 * a) + lean[0] * off, tz = z0 + (z1 - z0) * (0.5 + 0.5 * a) + lean[1] * off;
+    show.x[id] += (tx - show.x[id]) * kx; show.z[id] += (tz - show.z[id]) * kx; show.y[id] += ((up ? HIGH : LOW) - show.y[id]) * ky;
+    // a bead moving past others rolls over them: a gentle rise across the step, only in a crowd
+    const roll = p0 >= 0 && p0 !== p1 && show.crowd[id] >= 3 && clock.running ? 0.6 * U * Math.sin(Math.PI * a) : 0;
+    m4.makeTranslation(show.x[id], show.y[id] + roll, show.z[id]);
     beads.setMatrixAt(id, m4);
   }
   beads.setMatrixAt(0, hidden); beads.instanceMatrix.needsUpdate = true;

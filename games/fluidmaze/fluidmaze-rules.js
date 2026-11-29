@@ -11,7 +11,8 @@ import { Rng } from '../../kit/rng.js';
 
 export const GAME = 'fluidmaze';
 export const TICKS_PER_SECOND = 30;
-export const SPAN = 10;               // a maze cell is 10 squares: 9 open, then a wall line
+export const SPAN = 14;               // a maze cell is 14 squares: 13 open, then a wall line
+export const DRAIN_AT = 4, DRAIN_SIZE = 7;   // the drain: 7 × 7 squares, from the 4th square of the far cell
 export const LIMIT_MAX = 100 * 30;    // the longest game: 98 seconds at level 1, down to 60 at level 20
 export const LEAN = 25;               // a tilt of at least 25 (of 100) on an axis makes the water run that way
 export const STEEP = 70;              // a tilt of 70 or more makes it run two squares a tick
@@ -23,13 +24,13 @@ export const DIRS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1]
 
 export function levelOk(p) { return !!p && Number.isInteger(p.level) && p.level >= 1 && p.level <= 20; }
 export const sizeOf = (level) => Math.min(9, 4 + Math.ceil(level / 3));     // 5 × 5 cells at level 1, 9 × 9 from level 13
-export const poolOf = (level) => 8 + Math.floor(level / 3);                 // the pool's depth in squares: 8 at level 1, 14 at level 20
+export const poolOf = (level) => 11 + Math.floor(level / 2);                // the pool's depth in squares: 11 at level 1, 21 at level 20
 export const limitOf = (level) => TICKS_PER_SECOND * (100 - 2 * level);     // the time allowed, in ticks
 
 /**
  * The maze from the seed: a depth-first walk from cell (0, 0), the next neighbour drawn from those not yet visited (as Tilt Maze).
  * Then the room: the four cells in the corner (0, 0) to (1, 1) are opened into one, the post at their middle too.
- * The grid has side n·SPAN + 1; WALL on walls and posts, DRAIN on the 5 × 5 squares at the centre of the far cell, EMPTY elsewhere.
+ * The grid has side n·SPAN + 1; WALL on walls and posts, DRAIN on the 7 × 7 squares at the centre of the far cell, EMPTY elsewhere.
  */
 export function makeGrid(level, seed) {
   const n = sizeOf(level), rng = new Rng(seed), S = SPAN, G = n * S + 1;
@@ -55,8 +56,8 @@ export function makeGrid(level, seed) {
     else if (onY) w = south[y / S - 1][Math.floor(x / S)];
     if (w) grid[y * G + x] = WALL;
   }
-  const d0 = (n - 1) * S + 3;
-  for (let y = d0; y < d0 + 5; y++) for (let x = d0; x < d0 + 5; x++) grid[y * G + x] = DRAIN;
+  const d0 = (n - 1) * S + DRAIN_AT;
+  for (let y = d0; y < d0 + DRAIN_SIZE; y++) for (let x = d0; x < d0 + DRAIN_SIZE; x++) grid[y * G + x] = DRAIN;
   return { n, G, grid, east, south };
 }
 
