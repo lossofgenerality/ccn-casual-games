@@ -3,12 +3,12 @@
 // The CCN Cloud is never cached: its calls always go to the network.
 // The cache's name carries the build, so a new build replaces the old pages (tools/stamp_build.py stamps it).
 // © Computational Classnotes · CC BY-NC-SA 4.0
-const BUILD = '2026.11.29-2126';
+const BUILD = '2026.11.29-2135';
 const CACHE = 'ccng-' + BUILD;
 const SHELL = [
   './', 'index.html', 'ranking.html', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/icon-180.png',
-  'kit/ccng.css', 'kit/config.js', 'kit/version.js', 'kit/rng.js', 'kit/kernel.js', 'kit/player.js', 'kit/queue.js', 'kit/rounds.js', 'kit/ui.js', 'kit/home.js', 'kit/ranking.js', 'kit/puzzles.js', 'kit/starter.js', 'kit/play-common.js', 'kit/k3d.js', 'kit/update.js', 'kit/playmode.js', 'kit/controls.js', 'kit/ragdoll.js', 'kit/sound.js', 'kit/three/three.module.min.js', 'kit/three/GLTFLoader.min.js',
+  'kit/ccng.css', 'kit/config.js', 'kit/version.js', 'kit/rng.js', 'kit/kernel.js', 'kit/player.js', 'kit/queue.js', 'kit/rounds.js', 'kit/ui.js', 'kit/home.js', 'kit/ranking.js', 'kit/puzzles.js', 'kit/starter.js', 'kit/play-common.js', 'kit/k3d.js', 'kit/update.js', 'kit/playmode.js', 'kit/controls.js', 'kit/ragdoll.js', 'games/clownrun/cover-clown.png', 'kit/sound.js', 'kit/three/three.module.min.js', 'kit/three/GLTFLoader.min.js',
   'games/hanoi/', 'games/hanoi/index.html', 'games/hanoi/hanoi.css', 'games/hanoi/hanoi.js', 'games/hanoi/hanoi-rules.js',
   'games/life/', 'games/life/index.html', 'games/life/life.css', 'games/life/life.js', 'games/life/life-rules.js',
   'games/mines/', 'games/mines/index.html', 'games/mines/mines.css', 'games/mines/mines.js', 'games/mines/mines-rules.js',
