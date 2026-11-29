@@ -20,9 +20,10 @@
 14. **Block Breaker 3D** (`games/blockbreaker/`): a symmetric wall drawn from the seed, a paddle of eight parts to aim with, three balls; every change of the paddle's way recorded with its tick and replayed by the CCN Cloud. Its name to be checked by the solicitor with the others.
 15. **Fluid Maze** (`games/fluidmaze/`): a maze box with a pool of water in one corner; the water is a grid of drops that pours, pools and levels; tilt it into the drain. Every change of tilt recorded with its tick; the CCN Cloud's replay (`fluidReplay`) still to be added to the kernel.
 16. **Kirakira Hop** (`games/kirakirahop/`): Mochi and Onigiri, the kawaii cats of CCN Voices, in 3D, bouncing across the Kirakira Isles to Hidamari Meadow, past the Yamikaze and ahead of the Gloom; low-poly Puffcap trees, Spiral ferns and Shizuku crystal flowers; the creatures' own voices. Every input recorded with its tick; the CCN Cloud's replay (`hopReplay`) still to be added to the kernel. Its name to be checked by the solicitor with the others.
-17. **Sound** (`kit/sound.js`): every sound made in code with Web Audio, with a switch on each game.
-18. **The ranking page** and **the organisers' and judges' page** (`ranking.html`, `admin/`).
-19. **The kernel** `kernel/ff_gameskernel.nb` (cell `2d4649c9-5dce-4111-986a-f96fd288a5b1`), and its tests.
+17. **Clown Run** (`games/clownrun/`): a classic circus clown runs round the glazed top of a great donut, away from living sprinkles that wake from the seed, crawl or leap after him, stick and explode; two that collide both pop. Three lives, a round of three minutes. Every change of direction recorded with its tick; the CCN Cloud's replay (`clownReplay`, `kernel/clownrun.wl`) agrees with the page's on recorded games and is still to be placed in the kernel's cell. Its name to be checked by the solicitor with the others.
+18. **Sound** (`kit/sound.js`): every sound made in code with Web Audio, with a switch on each game.
+19. **The ranking page** and **the organisers' and judges' page** (`ranking.html`, `admin/`).
+20. **The kernel** `kernel/ff_gameskernel.nb` (cell `2d4649c9-5dce-4111-986a-f96fd288a5b1`), and its tests.
 
 ## 2. State
 

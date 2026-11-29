@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://www.wolframcloud.com; manifest-src 'self'; worker-src 'self'">
+<title>Clown Run · CCN Casual Games</title>
+<meta name="theme-color" content="#17202b">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<link rel="stylesheet" href="../../kit/ccng.css">
+<link rel="stylesheet" href="clownrun.css">
+</head>
+<body>
+<header class="ccng-top">
+  <a class="tile" href="../../" aria-label="CCN Casual Games, home">CCN</a>
+  <div class="title">Clown Run<small>CCN Casual Games</small></div>
+</header>
+<main>
+  <p class="row"><span class="chip" id="cloud">Checking the CCN Cloud…</span></p>
+  <section class="card" id="play">
+    <div class="row hud"><h2 id="play-h">Free play</h2><span class="chip" id="score">Score: 0</span><span class="chip" id="lives">Lives: 3</span><span class="chip" id="time">3:00</span></div>
+    <p class="muted small">On the glazed top of a great donut, some of the sprinkles are alive. They wake, wriggle, and come for the clown: the crawlers creep after him, the hoppers rest and then leap at where he stood. One that touches him sticks, and explodes when its fuse burns down. Two that run into each other both pop, so lead them together. Survive the three minutes. Drag on the donut to run that way (let go to stand), or hold the arrow keys.</p>
+    <div id="stage-wrap"><canvas id="scene" aria-label="The donut, its glaze and sprinkles, and the clown" tabindex="0"></canvas><div id="stick" hidden></div><p id="no3d" class="refused" hidden>This device cannot draw 3D (WebGL), so Clown Run cannot be played here.</p><p id="note" aria-live="polite"></p></div>
+    <div class="row"><div><label for="level">Level</label><select id="level"></select></div><div><label>&nbsp;</label><button id="go">▶ Start</button></div><div><label>&nbsp;</label><button id="end" class="quiet">End run</button></div></div>
+    <div id="result" aria-live="polite"></div>
+  </section>
+  <section class="card"><h2>Competition rounds</h2><div id="rounds"><p class="muted">Looking for rounds…</p></div></section>
+  <section class="card"><h2>My games</h2><p class="muted small">Finished games are kept on this device and sent to the CCN Cloud, which replays each one, tick by tick and step by step, and gives its score. Only the CCN Cloud's score counts.</p><div id="mine"></div></section>
+  <dialog id="register">
+    <form method="dialog" id="register-form">
+      <h2>Play in the competition</h2>
+      <p>Rounds are for players of 18 and over. Choose a nickname; no name or email is needed.</p>
+      <label for="nick">Nickname</label><input id="nick" maxlength="20" required autocomplete="nickname">
+      <label class="row"><input type="checkbox" id="adult"> I am 18 or over</label>
+      <p class="refused small" id="register-error" aria-live="polite"></p>
+      <div class="row"><button value="go">Register</button><button class="quiet" value="cancel" formnovalidate>Not now</button></div>
+    </form>
+  </dialog>
+</main>
+<script type="module" src="clownrun.js"></script>
+</body>
+</html>

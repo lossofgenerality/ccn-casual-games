@@ -1,0 +1,45 @@
+# Clown Run: user guide
+
+*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 07:30 (Europe/Dublin)*
+
+> By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)
+> AI System Programming Laboratory
+
+## 1. The game
+
+1. **A clown runs on the glazed top of a great donut,** strawberry-pink and strewn with hundreds of sprinkles. He is a circus clown of the old school: white greasepaint, a red bulb nose, a painted smile, red curls under a little hat, a pleated ruff, a baggy polka-dot suit and long red shoes.
+2. **Some of the sprinkles are alive.** Each wakes somewhere round the ring ahead of the clown or behind him, wriggles up out of the glaze for a moment (harmless while it does), and then comes for him:
+   2.1. **crawlers**, in many colours, creep steadily after him, faster as the round goes on;\
+   2.2. **hoppers**, yellow and sprung, rest, quiver, and then leap at the spot where he stood when they jumped.
+3. **A sprinkle that touches the clown sticks to him,** and its fuse burns for a second and a third; then it explodes. The clown loses one of his **three lives**, and the blast pops every sprinkle round him. For two and a half seconds afterwards he is dizzy, and nothing can stick to him.
+4. **Two live sprinkles that run into each other both pop.** Leading them together is the clown's one weapon.
+5. **The round lasts three minutes.** Survive it for the bonus; lose all three lives and the run ends.
+6. **Twenty levels:** more sprinkles awake at once, waking sooner, crawling faster, more of them hoppers, and hoppers resting less between leaps.
+
+## 2. Playing
+
+1. **Running:** drag on the donut in the way to run (a ring shows where the drag began); the clown runs in one of eight directions and stands when you let go. On a computer, hold the arrow keys (or W, A, S, D), two at once for the diagonals.
+2. **The view** follows the clown from behind and above; "up" is always ahead round the ring.
+3. **Start** begins (so does the first touch); **Pause**, the Space key, or leaving the page, pauses. **End run** stops and keeps the run as it stands.
+4. **3D** needs WebGL; on a device without it the page says so.
+
+![Clown Run on an iPhone](screenshots/iphone-clownrun-play.png){width=45%} ![The run over](screenshots/iphone-clownrun-over.png){width=45%}
+
+## 3. The score
+
+1. **1 point for every tenth of a second survived** (every third tick): 1800 for the whole round.
+2. **100 points** for each pair of sprinkles that crash into each other; **25** for each sprinkle popped by a blast.
+3. **Surviving the round:** 500, and 250 for each life left.
+4. **The run is recorded step by step:** each change of direction with the tick (a thirtieth of a second) it was made at, and the number of ticks played. The sprinkles come from the run's seed, so the CCN Cloud replays every tick and gives the score that counts. The donut's drips, the still sprinkles, the clown's running and the hoppers' arcs are only the view.
+5. **Offline:** the game plays fully offline; finished runs wait on the device until the CCN Cloud can be reached.
+
+## 4. Competitions
+
+As for every CCN game (the Tower of Hanoi guide, section 5). In a round, everyone plays the same level from the same seed: the same sprinkles wake in the same order, though where they wake depends on where the clown is. With equal scores, the earlier run sent ranks first.
+
+## 5. On a computer
+
+![Clown Run on a computer](screenshots/desktop-clownrun-play.png){width=90%}
+
+---
+© Computational Classnotes · CC BY-NC-SA 4.0

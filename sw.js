@@ -3,7 +3,7 @@
 // The CCN Cloud is never cached: its calls always go to the network.
 // The cache's name carries the build, so a new build replaces the old pages (tools/stamp_build.py stamps it).
 // © Computational Classnotes · CC BY-NC-SA 4.0
-const BUILD = '2026.11.29-0633';
+const BUILD = '2026.11.29-0705';
 const CACHE = 'ccng-' + BUILD;
 const SHELL = [
   './', 'index.html', 'ranking.html', 'manifest.webmanifest',
@@ -26,6 +26,7 @@ const SHELL = [
   'games/tiltmaze/', 'games/tiltmaze/index.html', 'games/tiltmaze/tiltmaze.css', 'games/tiltmaze/tiltmaze.js', 'games/tiltmaze/tiltmaze-rules.js',
   'games/skyflyer/', 'games/skyflyer/index.html', 'games/skyflyer/skyflyer.css', 'games/skyflyer/skyflyer.js', 'games/skyflyer/skyflyer-rules.js',
   'games/blockbreaker/', 'games/blockbreaker/index.html', 'games/blockbreaker/blockbreaker.css', 'games/blockbreaker/blockbreaker.js', 'games/blockbreaker/blockbreaker-rules.js',
+  'games/clownrun/', 'games/clownrun/index.html', 'games/clownrun/clownrun.css', 'games/clownrun/clownrun.js', 'games/clownrun/clownrun-rules.js',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

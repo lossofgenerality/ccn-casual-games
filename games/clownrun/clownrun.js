@@ -1,0 +1,347 @@
+// CCN Casual Games · Clown Run · the page. The rules (clownrun-rules.js) run in ticks, 30 a second, on the kit's fixed clock, on the
+// glaze laid out flat; the drawing bends that onto the donut (the dough, the drips, the still sprinkles, the clown's running and the
+// hoppers' arcs are drawing only). Each change of way is recorded with its tick; the finished game is kept as a record and sent to the
+// CCN Cloud, which replays it tick by tick.
+// © Computational Classnotes · CC BY-NC-SA 4.0
+import * as F from './clownrun-rules.js';
+import { THREE, PALETTE, stage, TickClock, bursts } from '../../kit/k3d.js';
+import { Rng, freshSeed } from '../../kit/rng.js';
+import { RELEASE } from '../../kit/version.js';
+import { getPlayer } from '../../kit/player.js';
+import { enqueue, flush, newRecordId } from '../../kit/queue.js';
+import { timeLeft } from '../../kit/rounds.js';
+import { showRounds, showMine } from '../../kit/play-common.js';
+import { el, footer, cloudStatus, offlineReady } from '../../kit/ui.js';
+import { play, soundSwitch } from '../../kit/sound.js';
+
+const $ = (id) => document.getElementById(id);
+const describe = (p) => `level ${p.level}`;
+const st = stage($('scene'), { aspect: 3 / 4, fov: 58, background: 0xffe3c4 });
+const g = { round: null, seed: 0, params: null, s: null, moves: [], done: false, started: false, prev: null, dir: 0, flash: 0 };
+
+// ---------- the donut: x round the ring, y across the glaze, bent onto a torus ----------
+const FX = 0.28, RR = 3.0, rr = 1.25, VMAX = (80 / 180) * Math.PI, LIFT = 0.012;
+const v3 = () => new THREE.Vector3();
+/** The point of the glaze at (x, y) in rule units, `h` above it, with its normal, the way ahead (x falling) and the way right (y rising). */
+function frame(x, y, h = 0, out = { p: v3(), n: v3(), ahead: v3(), right: v3() }) {
+  const u = (2 * Math.PI * x) / F.W, v = (y / F.Y) * VMAX, cu = Math.cos(u), su = Math.sin(u), cv = Math.cos(v), sv = Math.sin(v);
+  const rad = RR + (rr + h) * sv;
+  out.p.set(rad * cu, (rr + h) * cv, rad * su);
+  out.n.set(sv * cu, cv, sv * su);
+  out.ahead.set(su, 0, -cu);
+  out.right.set(cv * cu, -sv, cv * su);
+  return out;
+}
+const F0 = frame(0, 0), F1 = frame(0, 0), F2 = frame(0, 0);
+const basis = new THREE.Matrix4();
+/** Sets an object on the glaze at (x, y), standing on the normal, facing along the heading (hx ahead, hy right). */
+function place(obj, x, y, h, hx = 1, hy = 0) {
+  const f = frame(x, y, h, F0), fwd = f.ahead.clone().multiplyScalar(hx).addScaledVector(f.right, hy);
+  if (fwd.lengthSq() < 1e-9) fwd.copy(f.ahead);
+  fwd.normalize(); const side = v3().crossVectors(f.n, fwd).normalize();
+  basis.makeBasis(side, f.n, fwd); obj.quaternion.setFromRotationMatrix(basis); obj.position.copy(f.p);
+}
+
+let clown = null, fx = null; const live = new Map(), world = new THREE.Group(), decor = new THREE.Group(), stars = new THREE.Group();
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, ...o });
+const SPRINKLE_COLOURS = [0xff4f8b, 0x3b82f6, 0xfacc15, 0x22c55e, 0xffffff, 0xa855f7, 0xfa8f2b, 0x06b6d4];
+
+function buildDonut() {
+  const dough = new THREE.Mesh(new THREE.TorusGeometry(RR, rr, 64, 220), mat(0xd9985a, { roughness: 0.85 }));
+  dough.rotation.x = -Math.PI / 2; world.add(dough);
+  // the glaze: a skin a little above the dough over the top, its edge dripping in waves (drawing only)
+  const NU = 360, NT = 40, pos = [], idx = [];
+  for (let i = 0; i <= NU; i++) {
+    const u = (i / NU) * 2 * Math.PI, edge = VMAX + 0.2 + 0.11 * Math.sin(7 * u) + 0.07 * Math.sin(17 * u + 1) + 0.05 * Math.sin(31 * u + 2);
+    for (let j = 0; j <= NT; j++) {
+      const t = j / NT * 2 - 1, inner = t < 0, e = inner ? edge * 0.92 : edge, v = t * e, cu = Math.cos(u), su = Math.sin(u), rad = RR + (rr + 0.022) * Math.sin(v);
+      pos.push(rad * cu, (rr + 0.022) * Math.cos(v), rad * su);
+    }
+  }
+  for (let i = 0; i < NU; i++) for (let j = 0; j < NT; j++) { const a = i * (NT + 1) + j, b = a + NT + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gg.setIndex(idx); gg.computeVertexNormals();
+  const glaze = new THREE.Mesh(gg, new THREE.MeshPhysicalMaterial({ color: 0xff8cc6, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.15, side: THREE.DoubleSide }));
+  world.add(glaze);
+  // the plate
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(RR + rr + 1.4, RR + rr + 0.9, 0.18, 96), mat(0xf7f4ef, { roughness: 0.35 }));
+  plate.position.y = -rr - 0.1; world.add(plate);
+  const table = new THREE.Mesh(new THREE.CircleGeometry(40, 64), mat(0xc9a27a, { roughness: 0.9 }));
+  table.rotation.x = -Math.PI / 2; table.position.y = -rr - 0.2; world.add(table);
+}
+
+/** The still sprinkles: hundreds of them, lying on the glaze; the same for every game (drawing only). */
+function buildDecor() {
+  const geo = new THREE.CapsuleGeometry(0.03, 0.14, 3, 8); geo.rotateZ(Math.PI / 2);
+  const rng = new Rng(0x5eed5), N = 1100, m = new THREE.InstancedMesh(geo, mat(0xffffff, { roughness: 0.4 }), N), o = new THREE.Object3D(), c = new THREE.Color();
+  for (let i = 0; i < N; i++) {
+    const x = rng.below(F.W), y = rng.below(2 * F.Y + 2400) - F.Y - 1200, a = rng.below(628) / 100;
+    place(o, x, y, 0.05, Math.cos(a), Math.sin(a)); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
+    m.setColorAt(i, c.setHex(SPRINKLE_COLOURS[rng.below(SPRINKLE_COLOURS.length)]));
+  }
+  decor.add(m);
+}
+
+/** The clown: CCN's own, a classic circus clown of the twentieth century: white greasepaint, a red bulb nose and painted smile,
+ *  arched brows, red curls either side of a bald crown under a little hat, a pleated ruff, a baggy polka-dot suit with pompom buttons,
+ *  white gloves and long red shoes. Built from simple shapes; faces +z, stands on y = 0, about 0.42 tall. */
+function buildClown() {
+  const c = new THREE.Group(), dots = document.createElement('canvas'); dots.width = dots.height = 256;
+  const d = dots.getContext('2d'); d.fillStyle = '#f4f1ea'; d.fillRect(0, 0, 256, 256);
+  const DOT = ['#e11d2a', '#2f6fe4', '#16a34a', '#f59e0b'];
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { d.fillStyle = DOT[(x + 2 * y) % 4]; d.beginPath(); d.arc(x * 32 + (y % 2) * 16 + 8, y * 32 + 16, 7, 0, 7); d.fill(); }
+  const tex = new THREE.CanvasTexture(dots); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 2); tex.colorSpace = THREE.SRGBColorSpace;
+  const suit = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75 }), white = mat(0xffffff, { roughness: 0.45 }), paint = mat(0xfbf8f3, { roughness: 0.35 });
+  const red = mat(0xd61f2c, { roughness: 0.3 }), shoe = mat(0xc81e28, { roughness: 0.25, metalness: 0.05 }), black = mat(0x14161a, { roughness: 0.3 }), blue = mat(0x2a4fd6, { roughness: 0.4 });
+  const curl = mat(0xe8471e, { roughness: 0.8 }), hatMat = mat(0x1f2937, { roughness: 0.6 });
+  const part = (geo, m, x, y, z, parent = c) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); parent.add(o); return o; };
+  const legs = [], arms = [];
+  for (const side of [-1, 1]) {
+    // a baggy trouser leg, wider at the cuff, and a long shoe turned up a little at the toe
+    const hip = new THREE.Group(); hip.position.set(0.042 * side, 0.15, 0); c.add(hip);
+    part(new THREE.CylinderGeometry(0.036, 0.05, 0.12, 14), suit, 0, -0.065, 0, hip);
+    part(new THREE.CylinderGeometry(0.052, 0.052, 0.012, 14), white, 0, -0.125, 0, hip);
+    const s1 = part(new THREE.SphereGeometry(0.04, 18, 12), shoe, 0, -0.14, 0.04, hip); s1.scale.set(0.95, 0.55, 2.0);
+    const s2 = part(new THREE.SphereGeometry(0.03, 14, 10), shoe, 0, -0.13, 0.105, hip); s2.scale.set(1.1, 0.8, 0.9);
+    legs.push(hip);
+    // a puffed sleeve, a white glove of four fat fingers and a cuff
+    const sh = new THREE.Group(); sh.position.set(0.085 * side, 0.265, 0); c.add(sh);
+    const sleeve = part(new THREE.CylinderGeometry(0.026, 0.034, 0.1, 12), suit, 0.012 * side, -0.05, 0, sh); sleeve.rotation.z = 0.22 * side;
+    part(new THREE.TorusGeometry(0.03, 0.009, 8, 16), white, 0.022 * side, -0.1, 0, sh).rotation.x = Math.PI / 2;
+    const hand = part(new THREE.SphereGeometry(0.028, 14, 10), white, 0.024 * side, -0.125, 0.004, sh); hand.scale.set(1, 1.05, 0.85);
+    part(new THREE.SphereGeometry(0.011, 8, 6), white, 0.024 * side + 0.02 * side, -0.115, 0.012, sh);
+    arms.push(sh);
+  }
+  // the baggy suit, gathered at the waist, with three pompom buttons and a flower
+  const body = part(new THREE.SphereGeometry(0.09, 26, 20), suit, 0, 0.215, 0); body.scale.set(1, 1.08, 0.88);
+  [0xe11d2a, 0x2f6fe4, 0x16a34a].forEach((col, i) => part(new THREE.SphereGeometry(0.014, 10, 8), mat(col, { roughness: 0.9 }), 0, 0.265 - i * 0.045, 0.078 - i * 0.004));
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; part(new THREE.SphereGeometry(0.008, 8, 6), mat(0xffd23f), -0.045 + Math.cos(a) * 0.011, 0.275 + Math.sin(a) * 0.011, 0.07); }
+  part(new THREE.SphereGeometry(0.007, 8, 6), mat(0xe11d2a), -0.045, 0.275, 0.074);
+  // the pleated ruff: a ring of puffs, white and red by turns, two rows
+  for (let row = 0; row < 2; row++) for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2 + row * 0.17, r = 0.07 - row * 0.012;
+    const p = part(new THREE.SphereGeometry(0.024 - row * 0.004, 10, 8), (i + row) % 2 ? white : red, Math.cos(a) * r, 0.318 + row * 0.012, Math.sin(a) * r * 0.95);
+    p.scale.set(1, 0.5, 1); p.lookAt(0, 0.318, 0);
+  }
+  // the head: white greasepaint, the bald crown in skin, red curls either side
+  const head = new THREE.Group(); head.position.set(0, 0.385, 0); c.add(head);
+  const skull = part(new THREE.SphereGeometry(0.068, 28, 22), paint, 0, 0, 0, head); skull.scale.set(1, 1.04, 0.98);
+  const crown = part(new THREE.SphereGeometry(0.0685, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.32), mat(0xf2c7a5, { roughness: 0.5 }), 0, 0.004, -0.006, head); crown.rotation.x = -0.35;
+  for (const side of [-1, 1]) for (let i = 0; i < 7; i++) {
+    const a = -0.9 + i * 0.32;
+    part(new THREE.SphereGeometry(0.022 + (i % 2) * 0.006, 10, 8), curl, side * (0.062 + 0.012 * Math.cos(a * 2)), 0.01 + Math.sin(a) * 0.04, -0.012 + Math.cos(a) * 0.028 - 0.02, head);
+  }
+  // the face: the bulb nose, the painted smile (a wide red crescent with a white mouth line), eyes and blue arched brows
+  part(new THREE.SphereGeometry(0.022, 20, 16), red, 0, -0.006, 0.07, head);
+  const smile = part(new THREE.TorusGeometry(0.034, 0.011, 10, 28, Math.PI * 0.95), red, 0, -0.016, 0.064, head); smile.rotation.set(0.55, 0, Math.PI); smile.scale.z = 0.55;
+  const lip = part(new THREE.TorusGeometry(0.034, 0.003, 6, 24, Math.PI * 0.9), black, 0, -0.018, 0.07, head); lip.rotation.set(0.55, 0, Math.PI);
+  for (const side of [-1, 1]) {
+    const eye = part(new THREE.SphereGeometry(0.011, 12, 10), white, 0.024 * side, 0.02, 0.06, head); eye.scale.z = 0.6;
+    part(new THREE.SphereGeometry(0.006, 10, 8), black, 0.024 * side, 0.02, 0.067, head);
+    const brow = part(new THREE.TorusGeometry(0.014, 0.003, 6, 14, Math.PI), blue, 0.024 * side, 0.036, 0.058, head); brow.rotation.x = -0.4;
+    const mark = part(new THREE.OctahedronGeometry(0.008), blue, 0.024 * side, 0.005, 0.064, head); mark.scale.set(0.55, 1.5, 0.3);
+  }
+  // a little hat, cocked to one side, with a daisy in its band
+  const hat = new THREE.Group(); hat.position.set(0.015, 0.068, -0.004); hat.rotation.z = -0.32; head.add(hat);
+  part(new THREE.CylinderGeometry(0.036, 0.036, 0.006, 20), hatMat, 0, 0, 0, hat);
+  part(new THREE.CylinderGeometry(0.022, 0.025, 0.04, 20), hatMat, 0, 0.022, 0, hat);
+  part(new THREE.CylinderGeometry(0.0255, 0.0255, 0.009, 20), red, 0, 0.008, 0, hat);
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; part(new THREE.SphereGeometry(0.006, 6, 5), white, 0.021 + Math.cos(a) * 0.007, 0.012 + Math.sin(a) * 0.007, 0.012, hat); }
+  part(new THREE.SphereGeometry(0.005, 6, 5), mat(0xffd23f), 0.024, 0.012, 0.014, hat);
+  c.userData = { legs, arms, head, body };
+  return c;
+}
+
+/** A living sprinkle: a fat capsule standing up, with eyes; crawlers in many colours, hoppers yellow with a spring. */
+function buildLive(p) {
+  const o = new THREE.Group(), colour = p.kind === 'hop' ? 0xfacc15 : SPRINKLE_COLOURS[(p.id * 3) % SPRINKLE_COLOURS.length] === 0xfacc15 ? 0xff4f8b : SPRINKLE_COLOURS[(p.id * 3) % SPRINKLE_COLOURS.length];
+  const bodyMat = mat(colour, { roughness: 0.35, emissive: 0x000000 });
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.2, 4, 14), bodyMat); body.rotation.x = Math.PI / 2; body.position.y = 0.065; o.add(body);
+  const white = mat(0xffffff, { roughness: 0.3 }), black = mat(0x111111);
+  for (const side of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 10), white); eye.position.set(0.03 * side, 0.1, 0.13); o.add(eye);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 6), black); pupil.position.set(0.03 * side, 0.104, 0.152); o.add(pupil);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.009, 0.009), black); brow.position.set(0.03 * side, 0.13, 0.135); brow.rotation.z = -0.5 * side; o.add(brow);
+  }
+  if (p.kind === 'hop') { const spring = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.009, 6, 16), mat(0x9ca3af, { metalness: 0.7, roughness: 0.3 })); spring.rotation.x = Math.PI / 2; spring.position.y = 0.03; o.add(spring); }
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.085, 0.105, 28), new THREE.MeshBasicMaterial({ color: p.kind === 'hop' ? 0xff7a00 : 0xe11d2a, transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.006; o.add(ring);
+  const fuse = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffef7a })); fuse.position.set(0, 0.075, -0.17); fuse.visible = false; o.add(fuse);
+  o.userData = { body, bodyMat, fuse, ring, colour, px: p.x, py: p.y, born: performance.now(), slot: (p.id * 2.39996) % (Math.PI * 2) };
+  world.add(o); return o;
+}
+
+if (st.ok) {
+  const sky = document.createElement('canvas'); sky.width = 2; sky.height = 256;
+  const c = sky.getContext('2d'), grad = c.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, '#ffc9de'); grad.addColorStop(0.55, '#ffe3c4'); grad.addColorStop(1, '#fff6e8');
+  c.fillStyle = grad; c.fillRect(0, 0, 2, 256);
+  st.scene.background = new THREE.CanvasTexture(sky); st.scene.fog = new THREE.Fog(0xffe3c4, 6, 20);
+  st.renderer.toneMapping = THREE.ACESFilmicToneMapping; st.renderer.toneMappingExposure = 1.05;
+  st.scene.add(world, decor, stars);
+  buildDonut(); buildDecor(); clown = buildClown(); world.add(clown);
+  for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.018), new THREE.MeshBasicMaterial({ color: 0xffe14d })); stars.add(s); }
+  stars.visible = false;
+  const fxRoom = new THREE.Group(); fxRoom.scale.setScalar(FX); st.scene.add(fxRoom); fx = bursts(fxRoom);   // the kit's pieces, at the donut's scale
+} else { $('scene').hidden = true; $('no3d').hidden = false; }
+
+// ---------- a game ----------
+const clock = new TickClock(F.TICKS_PER_SECOND, tick, draw);
+const input = { drag: null, keys: { up: 0, down: 0, left: 0, right: 0 } };
+const cam = { y: 0, ready: false };
+
+function clearLive() { for (const o of live.values()) world.remove(o); live.clear(); }
+function newGame({ round = null, seed = null, params = null } = {}) {
+  clock.stop();
+  g.round = round; g.params = params || { level: Number($('level').value) }; g.seed = seed || freshSeed();
+  g.s = F.start(g.params, g.seed); g.moves = []; g.done = false; g.started = false; g.prev = { x: 0, y: 0 }; g.dir = 0; g.flash = 0; g.run = 0; g.facing = [1, 0];
+  if (params) $('level').value = String(params.level);
+  $('play-h').textContent = round ? `Round ${round.id}` : `Free play · level ${g.params.level}`;
+  $('go').textContent = '▶ Start'; $('end').disabled = true; $('result').replaceChildren();
+  if (st.ok) { clearLive(); fx.clear(); clown.rotation.set(0, 0, 0); cam.ready = false; }
+  hud(); draw(0);
+}
+function run() { if (g.done) newGame({ params: g.params }); if (clock.running) return; g.started = true; $('end').disabled = false; $('go').textContent = '⏸ Pause'; clock.start(); }
+function pause() { clock.stop(); $('go').textContent = '▶ Go on'; draw(0); }
+function note(text) { const n = $('note'); n.textContent = text; n.classList.add('show'); requestAnimationFrame(() => setTimeout(() => n.classList.remove('show'), 600)); }
+
+/** The way wanted now, 0 to 8, from the drag (by its angle, in eighths) or the keys. */
+function wanted() {
+  let ax = 0, ay = 0;                                       // ax: right on the screen, ay: up on the screen
+  if (input.drag) { const { dx, dy } = input.drag; if (Math.hypot(dx, dy) < 14) return 0; ax = dx; ay = -dy; }
+  else { const k = input.keys; ax = k.right - k.left; ay = k.up - k.down; if (!ax && !ay) return 0; }
+  const a = Math.atan2(ax, ay), k = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;   // 0 is straight up, turning to the right
+  return k + 1;
+}
+
+function tick() {
+  const s = g.s, w = wanted();
+  let dir = null;
+  if (w !== g.dir) { dir = w; g.dir = w; g.moves.push([s.tick + 1, w]); }
+  g.prev = { x: s.x, y: s.y };
+  for (const p of s.sprinkles) { const o = live.get(p.id); if (o) { o.userData.px = p.x; o.userData.py = p.y; } }
+  F.step(s, dir);
+  for (const e of s.events) {
+    if (e.type === 'wake') play('tick', 0.3);
+    else if (e.type === 'leap') play('whoosh', 0.3);
+    else if (e.type === 'crash') { play('pop', 0.8); boom(e.x, e.y, [0xff4f8b, 0x3b82f6, 0xfacc15], 6); note(s.crashes > 1 ? `Pop! ×${s.crashes}` : 'Pop!'); }
+    else if (e.type === 'stick') { play('hit', 0.7); note('Stuck! Fuse burning'); }
+    else if (e.type === 'blast') { play('crash'); boom(e.x, e.y, [0xffb020, 0xff3b1f, 0xffffff, 0x22c55e, 0xa855f7], 10, 4); g.flash = 1; note(s.lives > 0 ? `Boom! ${s.lives} ${s.lives === 1 ? 'life' : 'lives'} left` : 'Boom!'); }
+  }
+  if (s.sprinkles.some((p) => p.state === 'stuck' && p.fuse % 8 === 0)) play('tick', 0.9);
+  hud();
+  if (s.over || s.tick >= F.MAX_TICKS) finish();
+}
+function boom(x, y, colours, n, speed = 3) {
+  if (!st.ok) return; const at = frame(x, y, 0.1, F1).p.clone().divideScalar(FX);
+  for (const c of colours) fx.burst(at, c, n, speed);
+}
+
+let lastFrame = performance.now();
+function draw(alpha) {
+  if (!st.ok || !g.s) return;
+  const s = g.s, now = performance.now(), dt = Math.min(0.05, (now - lastFrame) / 1000); lastFrame = now;
+  const a = clock.running && !s.over ? alpha : 1;
+  const mx = F.wrapD(s.x - g.prev.x), my = s.y - g.prev.y;
+  const cx = g.prev.x + mx * a, cy = g.prev.y + my * a, moving = (mx !== 0 || my !== 0) && clock.running;
+  if (moving) { g.facing = [-mx, my]; g.run += dt * 11; }
+  // the clown: running legs and arms, a bob, dizzy stars, a fall at the end
+  const u = clown.userData, swing = moving ? Math.sin(g.run) : 0;
+  u.legs[0].rotation.x = swing * 0.8; u.legs[1].rotation.x = -swing * 0.8; u.arms[0].rotation.x = -swing * 0.9; u.arms[1].rotation.x = swing * 0.9;
+  place(clown, cx, cy, LIFT + (moving ? Math.abs(Math.cos(g.run)) * 0.02 : 0), g.facing[0], g.facing[1]);
+  if (s.over && !s.solved) { clown.rotateX(-Math.PI / 2 * Math.min(1, (g.fall = (g.fall || 0) + dt * 2))); clown.translateY(0.05); } else g.fall = 0;
+  if (s.over && s.solved) { u.arms[0].rotation.x = u.arms[1].rotation.x = Math.PI * 0.9; u.head.rotation.y = Math.sin(now / 200) * 0.3; } else u.head.rotation.y = 0;
+  stars.visible = s.dizzy > 0 && !s.over;
+  if (stars.visible) { const f = frame(cx, cy, 0.44, F1); stars.children.forEach((m, i) => { const t = now / 300 + (i / 5) * Math.PI * 2; m.position.copy(f.p).addScaledVector(f.ahead, Math.cos(t) * 0.09).addScaledVector(f.right, Math.sin(t) * 0.09); m.rotation.y += dt * 6; }); }
+  clown.visible = !(s.dizzy > 0 && !s.over && Math.floor(now / 90) % 2 === 0) || s.dizzy < 10;
+  // the living sprinkles
+  const seen = new Set();
+  for (const p of s.sprinkles) {
+    seen.add(p.id);
+    let o = live.get(p.id); if (!o) { o = buildLive(p); live.set(p.id, o); }
+    const d = o.userData;
+    if (p.state === 'stuck') {
+      o.scale.setScalar(0.6);
+      const f = frame(cx, cy, 0, F1), k = d.slot;
+      place(o, cx, cy, 0.12 + 0.06 * Math.sin(k * 3));
+      o.position.addScaledVector(f.ahead, Math.cos(k) * -0.075).addScaledVector(f.right, Math.sin(k) * 0.075);
+      const hot = 1 - p.fuse / F.FUSE, blink = Math.floor(now / (200 - 160 * hot)) % 2 === 0;
+      d.ring.visible = false; d.bodyMat.emissive.setHex(blink ? 0xff0000 : 0x000000); d.bodyMat.emissiveIntensity = 0.4 + hot; d.fuse.visible = true; d.fuse.scale.setScalar(1 + hot + Math.random() * 0.5);
+      continue;
+    }
+    const pa = clock.running && !s.over ? a : 1, px = d.px + F.wrapD(p.x - d.px) * pa, py = d.py + (p.y - d.py) * pa;
+    let h = LIFT, sc = 1;
+    if (p.state === 'wake') { const t = 1 - p.t / F.WAKE; h = -0.2 + 0.21 * t; sc = 0.6 + 0.4 * t; o.rotation.set(0, 0, 0); }
+    if (p.state === 'leap') h += Math.sin(Math.PI * (1 - (p.t - (1 - pa)) / F.LEAP_TICKS)) * 0.22;
+    if (p.state === 'rest') sc = 1 + 0.12 * Math.sin(now / 60) * (p.t < 12 ? 1 : 0.2);
+    place(o, px, py, h, -F.wrapD(cx - px), cy - py);
+    if (p.state === 'wake') o.rotateZ(Math.sin(now / 45 + p.id) * 0.35);
+    if (p.state === 'crawl') o.rotateZ(Math.sin(now / 90 + p.id) * 0.18);
+    o.scale.set(sc, p.state === 'rest' ? 2 - sc : sc, sc);
+    d.bodyMat.emissive.setHex(0x000000); d.fuse.visible = false; d.ring.visible = p.state !== 'wake' || p.t < F.WAKE / 2;
+  }
+  for (const [id, o] of live) if (!seen.has(id)) { world.remove(o); live.delete(id); }
+  // the camera: behind and above the clown, looking ahead along the ring; it keeps nearer the glaze's middle than he does
+  cam.y += (cy * 0.9 - cam.y) * (cam.ready ? Math.min(1, dt * 3) : 1); cam.ready = true;
+  const back = frame(cx + 11000, cam.y, 2.4, F1), look = frame(cx - 1800, cam.y * 0.6 + cy * 0.4, 0, F2);
+  st.camera.position.copy(back.p); st.camera.up.copy(back.n); st.camera.lookAt(look.p);
+  g.flash = Math.max(0, g.flash - dt * 2); st.renderer.toneMappingExposure = 1.05 + g.flash * 0.9;
+  fx.update(dt); st.resize(); st.render();
+}
+
+function hud() {
+  const s = g.s, left = Math.max(0, Math.ceil((F.ROUND - s.tick) / F.TICKS_PER_SECOND));
+  $('score').textContent = `Score: ${F.score(s)}`; $('lives').textContent = `Lives: ${'♥'.repeat(Math.max(0, s.lives))}${'♡'.repeat(F.LIVES - Math.max(0, s.lives))}`;
+  $('time').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+}
+
+async function finish() {
+  if (g.done) return;
+  clock.stop(); g.done = true; $('go').textContent = '▶ Run again'; $('end').disabled = true;
+  const s = g.s;
+  if (s.solved) play('win'); else if (s.over) play('lose');
+  const record = { format: 'ccng-record-1', game: F.GAME, rules: RELEASE, round: g.round ? g.round.id : null, seed: g.seed, params: g.params, moves: g.moves, ticks: s.tick };
+  const res = F.replay(record);
+  const p = getPlayer();
+  await enqueue({ ...record, player: p.id, nickname: p.nickname, recordId: newRecordId(), deviceScore: res.score, finishedOnDevice: new Date().toISOString() });
+  const secs = Math.floor(s.tick / F.TICKS_PER_SECOND), t = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+  const what = s.solved ? `Survived the three minutes with ${s.lives} ${s.lives === 1 ? 'life' : 'lives'} left; ${s.crashes} crashes of sprinkles, ${s.blasted} more caught in blasts.`
+    : s.over ? `Caught after ${t}; ${s.crashes} crashes of sprinkles, ${s.blasted} more caught in blasts.` : `Run ended at ${t}.`;
+  $('result').replaceChildren(el('div', { class: 'card' }, el('p', {}, what),
+    el('p', {}, 'Score on this device: ', el('span', { class: 'score' }, String(res.score))),
+    el('p', { class: 'muted small' }, g.round ? 'Sending to the CCN Cloud, which replays the run and gives the score that counts…' : 'Free play is not ranked; the CCN Cloud still checks the score when it is online.')));
+  const fade = () => { if (g.done && g.s === s && st.ok) { draw(1); if ((g.fall || 0) < 1 || s.solved) requestAnimationFrame(fade); } };
+  requestAnimationFrame(fade);
+  const r = await flush();
+  if (r.unreachable && g.round) $('result').append(el('p', { class: 'small' }, `Kept on this device until the CCN Cloud can be reached. It counts only if it arrives before the round closes (${timeLeft(g.round.closes)} left).`));
+  showMine(F.GAME, $('mine'), describe);
+}
+
+// ---------- controls: drag on the donut (let go to stand), or the arrow keys ----------
+const cv = $('scene'), stick = $('stick');
+const begin = () => { if (!g.done && !clock.running && g.s && !g.started) run(); };
+function showStick() {
+  if (!input.drag) { stick.hidden = true; return; }
+  const r = cv.getBoundingClientRect(), d = input.drag, len = Math.hypot(d.dx, d.dy), k = len > 28 ? 28 / len : 1;
+  stick.hidden = false; stick.style.left = `${d.x0 - r.left}px`; stick.style.top = `${d.y0 - r.top}px`;
+  stick.style.setProperty('--kx', `${d.dx * k}px`); stick.style.setProperty('--ky', `${d.dy * k}px`);
+}
+cv.addEventListener('pointerdown', (e) => { input.drag = { x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 }; try { cv.setPointerCapture(e.pointerId); } catch {} showStick(); begin(); e.preventDefault(); });
+cv.addEventListener('pointermove', (e) => { if (input.drag) { input.drag.dx = e.clientX - input.drag.x0; input.drag.dy = e.clientY - input.drag.y0; showStick(); } });
+const release = () => { input.drag = null; showStick(); };
+cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
+const KEYS = { ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right' };
+addEventListener('keydown', (e) => {
+  if (e.target.closest && e.target.closest('input, select, dialog, button, a')) return;
+  if (e.key in KEYS) { input.keys[KEYS[e.key]] = 1; begin(); e.preventDefault(); } else if (e.key === ' ') { clock.running ? pause() : run(); e.preventDefault(); }
+});
+addEventListener('keyup', (e) => { if (e.key in KEYS) input.keys[KEYS[e.key]] = 0; });
+addEventListener('blur', () => { release(); for (const k in input.keys) input.keys[k] = 0; });
+for (let l = 1; l <= 20; l++) $('level').append(el('option', { value: l }, `Level ${l}`));
+$('level').addEventListener('change', () => newGame());
+$('go').addEventListener('click', () => (clock.running ? pause() : run()));
+$('end').addEventListener('click', () => { if (g.started && !g.done) finish(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && clock.running) pause(); });
+addEventListener('resize', () => draw(0));
+footer(); offlineReady('../../'); soundSwitch();
+newGame(); showMine(F.GAME, $('mine'), describe);
+cloudStatus($('cloud'), () => { showRounds(F.GAME, $('rounds'), describe, (round) => { newGame({ round, seed: round.seed, params: round.params }); $('play').scrollIntoView({ behavior: 'smooth' }); }, 'Clown Run'); showMine(F.GAME, $('mine'), describe); });
