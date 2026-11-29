@@ -1,6 +1,6 @@
 # Clown Run: user guide
 
-*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 15:05 (Europe/Dublin)*
+*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 17:40 (Europe/Dublin)*
 
 > By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)
 > AI System Programming Laboratory
@@ -14,29 +14,33 @@
    A red ring on the glaze marks each live one.
 3. **A sprinkle that touches the clown sticks to him,** and its fuse burns for a second and a third; then it explodes. The clown loses one of his **three lives**, and the blast pops every sprinkle round him. For two and a half seconds afterwards he is dizzy, and nothing can stick to him.
 4. **Two live sprinkles that run into each other both pop.** Leading them together is the clown's one weapon.
+4a. **He can jump.** For about half a second he is in the air and nothing can stick to him: jump over a crawler, or out of a hopper's way. After landing he must wait a second and a half before jumping again; the Jump button fills up with orange as the wait runs out. Sprinkles that meet beneath him still pop each other.
 5. **The round lasts three minutes.** Survive it for the bonus; lose all three lives and the run ends.
 6. **Twenty levels:** more sprinkles awake at once, waking sooner, crawling faster, more of them hoppers, and hoppers resting less between leaps.
 
 ## 2. Playing
 
 1. **Running:** drag on the donut in the way to run (a ring shows where the drag began); the clown runs in one of eight directions and stands when you let go. On a computer, hold the arrow keys (or W, A, S, D), two at once for the diagonals.
+1a. **Jumping:** the round orange **Jump** button at the bottom right of the game, or Space or J. **P** pauses and goes on.
 2. **The view** follows the clown, from behind and above at first, and can be moved freely:\
    2.1. **turn and tilt:** drag with two fingers, or with the right mouse button; or the keys Q and E (turn), R and F (tilt);\
    2.2. **nearer or further:** pinch, the mouse wheel, or Z and X;\
    2.3. **Centre view** (or C) puts it back behind him.\
    Running is always relative to the view: "up" on the screen is the way the camera looks.
-3. **Start** begins (so does the first touch); **Pause**, the Space key, or leaving the page, pauses. **End run** stops and keeps the run as it stands.
+3. **Start** begins (so does the first touch); **Pause**, the P key, or leaving the page, pauses. **End run** stops and keeps the run as it stands.
 4. **Full screen:** on a phone the game fills the screen as soon as it starts; **↩ Page** (top right) brings the page back, with the game paused; **⛶ Full screen** puts it back.
 5. **3D** needs WebGL; on a device without it the page says so.
 
 ![Clown Run on an iPhone](screenshots/iphone-clownrun-play.png){width=45%} ![The run over](screenshots/iphone-clownrun-over.png){width=45%}
+
+![In the air, and the Jump button filling up again after landing](screenshots/iphone-clownrun-jump.png){width=80%}
 
 ## 3. The score
 
 1. **1 point for every tenth of a second survived** (every third tick): 1800 for the whole round.
 2. **100 points** for each pair of sprinkles that crash into each other; **25** for each sprinkle popped by a blast.
 3. **Surviving the round:** 500, and 250 for each life left.
-4. **The run is recorded step by step:** each change of direction with the tick (a thirtieth of a second) it was made at, and the number of ticks played. The sprinkles come from the run's seed, so the CCN Cloud replays every tick and gives the score that counts. The donut's drips, the still sprinkles, the clown's running and the hoppers' arcs are only the view.
+4. **The run is recorded step by step:** each change of direction, and each jump, with the tick (a thirtieth of a second) it was made at, and the number of ticks played. The sprinkles come from the run's seed, so the CCN Cloud replays every tick and gives the score that counts. The donut's drips, the still sprinkles, the clown's running and the hoppers' arcs are only the view.
 5. **Offline:** the game plays fully offline; finished runs wait on the device until the CCN Cloud can be reached.
 
 ## 4. Competitions

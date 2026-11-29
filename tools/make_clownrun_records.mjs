@@ -1,6 +1,6 @@
 // Makes tests/clownrun-records.json: games of every kind, with their results by the JavaScript rules. The kernel's clownReplay must agree.
-// The test players: careful (looks a few ticks ahead, keeps away from every live sprinkle and leads them into one another),
-// hasty (the same, deciding only every 12 ticks and sometimes wrongly), careless (runs at random), still (never moves).
+// The test players: careful (looks a few ticks ahead, keeps away from every live sprinkle and leads them into one another, and
+// jumps when one comes within reach), hasty (the same, deciding only every 12 ticks and sometimes wrongly), careless (runs at random), still (never moves).
 // node tools/make_clownrun_records.mjs [probe]   ·   © Computational Classnotes · CC BY-NC-SA 4.0
 import fs from 'node:fs';
 import * as F from '../games/clownrun/clownrun-rules.js';
@@ -31,6 +31,10 @@ function play(params, seed, style, limit) {
   const s = F.start(params, seed), moves = []; let cur = 0;
   while (!s.over && s.tick < limit) {
     let want = cur;
+    // the careful and the hasty jump when a moving sprinkle is within reach and the jump is ready
+    if ((style === 'careful' || style === 'hasty') && s.air === 0 && s.jumpWait === 0 && s.sprinkles.some((p) => p.state !== 'wake' && p.state !== 'stuck' && (F.wrapD(p.x - s.x) ** 2 + (p.y - s.y) ** 2) < (style === 'careful' ? 2300 : 1900) ** 2)) {
+      moves.push([s.tick + 1, F.JUMP]); F.step(s, F.JUMP); continue;
+    }
     if (style === 'careless') { if (pick.below(15) === 0) want = pick.below(9); }
     else if (style === 'careful') want = choose(s, 15);
     else if (style === 'hasty') { if (s.tick % 12 === 0) want = pick.below(6) === 0 ? pick.below(9) : choose(s, 8); }
@@ -49,7 +53,9 @@ for (const level of [1, 3, 6, 10, 14, 20]) {
   if (c.ticks < F.ROUND) add(`level ${level} a tick after the end`, { ...base, moves: c.moves, ticks: c.ticks + 1 });
 }
 const b = { game: 'clownrun', rules: 'CCNG 1.0a1', seed: 7, params: { level: 1 } };
-add('a way of 9', { ...b, moves: [[1, 9]], ticks: 5 });
+add('a way of 10', { ...b, moves: [[1, 10]], ticks: 5 });
+add('a jump at once', { ...b, moves: [[1, 9]], ticks: 20 });
+add('jumps too soon (ignored)', { ...b, moves: [[1, 9], [5, 9], [20, 9], [70, 9]], ticks: 120 });
 add('two ways at one tick', { ...b, moves: [[2, 1], [2, 3]], ticks: 5 });
 add('a way after the last tick', { ...b, moves: [[9, 1]], ticks: 5 });
 add('ticks past the round', { ...b, moves: [], ticks: F.ROUND + 1 });

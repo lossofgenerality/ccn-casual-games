@@ -5,6 +5,7 @@
 clownW = 180000; clownY = 16000; clownR = 900; clownS = 600; clownRun = 240; clownRunDiag = 170; clownLives = 3;
 clownWake = 36; clownFuse = 40; clownBlast = 5000; clownDizzy = 75; clownSafe = 12000; clownNear = 45000;
 clownLeap = 520; clownLeapTicks = 14; clownRound = 5400;
+clownJumpTicks = 16; clownJumpWait = 45; clownJump = 9;  (* the jump (29 November 2026): 16 ticks in the air, then 45 before the next *)
 clownDirs = {{0, 0}, {-1, 0}, {-1, 1}, {0, 1}, {1, 1}, {1, 0}, {1, -1}, {0, -1}, {-1, -1}};
 clownParamsQ[p_Association] := With[{l = Lookup[p, "level", Null]}, IntegerQ[l] && 1 <= l <= 20];
 clownParamsQ[_] := False;
@@ -21,13 +22,14 @@ clownToward[x_, y_, tx_, ty_, sp_] := Module[{dx = clownWrap[tx - x], dy = ty - 
   d = Floor[Sqrt[dx^2 + dy^2]];
   If[d <= sp, {Mod[tx, clownW], ty}, {Mod[x + tiltDiv[dx sp, d], clownW], clownClampY[y + tiltDiv[dy sp, d]]}]];
 clownStart[params_, seed_] := If[! clownParamsQ[params] || ! gamesSeedQ[seed], $Failed,
-  <|"level" -> params["level"], "rng" -> <|"st" -> seed|>, "x" -> 0, "y" -> 0, "dir" -> 0, "tick" -> 0, "lives" -> clownLives, "dizzy" -> 0,
+  <|"level" -> params["level"], "rng" -> <|"st" -> seed|>, "x" -> 0, "y" -> 0, "dir" -> 0, "tick" -> 0, "lives" -> clownLives, "dizzy" -> 0, "air" -> 0, "jumpWait" -> 0, "jumps" -> 0,
     "nextSpawn" -> 30, "nextId" -> 1, "sprinkles" -> {}, "points" -> 0, "crashes" -> 0, "blasted" -> 0, "over" -> False, "solved" -> False|>];
 clownMovingQ[p_] := MemberQ[{"crawl", "rest", "leap"}, p["state"]];
 clownStep[s0_Association, dir_] := Module[{s = s0, ux, uy, v, r, ahead, x, y, hopper, cs, sp = s0["sprinkles"], n, a, b, i, j, k, q, R2, C2},
   If[s["over"], Return[s]];
   s["tick"] = s["tick"] + 1;
-  If[dir =!= Null, s["dir"] = dir];
+  Which[dir === clownJump, If[s["air"] == 0 && s["jumpWait"] == 0, s["air"] = clownJumpTicks; s["jumps"] = s["jumps"] + 1],
+   dir =!= Null, s["dir"] = dir];
   {ux, uy} = clownDirs[[s["dir"] + 1]]; v = If[ux != 0 && uy != 0, clownRunDiag, clownRun];
   s["x"] = Mod[s["x"] + ux v, clownW]; s["y"] = clownClampY[s["y"] + uy v];
   (* a sprinkle wakes, ahead of the clown or behind him, when there is room *)
@@ -62,9 +64,9 @@ clownStep[s0_Association, dir_] := Module[{s = s0, ux, uy, v, r, ahead, x, y, ho
       sp[[i, "state"]] = "popped"; sp[[j, "state"]] = "popped"; s["crashes"] = s["crashes"] + 1; s["points"] = s["points"] + 100; Break[]],
      {j, i + 1, n}]],
    {i, n}];
-  (* a moving sprinkle that touches the clown sticks, unless he is dizzy *)
+  (* a moving sprinkle that touches the clown sticks, unless he is dizzy or in the air *)
   C2 = (clownR + clownS)^2;
-  If[s["dizzy"] == 0,
+  If[s["dizzy"] == 0 && s["air"] == 0,
    Do[If[clownMovingQ[sp[[i]]] && clownD2[sp[[i, "x"]], sp[[i, "y"]], s["x"], s["y"]] <= C2,
      sp[[i, "state"]] = "stuck"; sp[[i, "fuse"]] = clownFuse; sp[[i, "x"]] = s["x"]; sp[[i, "y"]] = s["y"]], {i, n}]];
   (* fuses burn; an explosion costs a life and pops every sprinkle round it *)
@@ -83,11 +85,12 @@ clownStep[s0_Association, dir_] := Module[{s = s0, ux, uy, v, r, ahead, x, y, ho
    {i, n}];
   s["sprinkles"] = Select[sp, #["state"] =!= "popped" &];
   If[s["dizzy"] > 0, s["dizzy"] = s["dizzy"] - 1];
+  If[s["air"] > 0, s["air"] = s["air"] - 1; If[s["air"] == 0, s["jumpWait"] = clownJumpWait], If[s["jumpWait"] > 0, s["jumpWait"] = s["jumpWait"] - 1]];
   If[s["lives"] <= 0, s["over"] = True; Return[s]];
   If[Mod[s["tick"], 3] == 0, s["points"] = s["points"] + 1];
   If[s["tick"] >= clownRound, s["over"] = True; s["solved"] = True; s["points"] = s["points"] + 500 + 250 s["lives"]];
   s];
-clownReplay[record_Association] := Module[{s, T, moves, k = 1, m, dir, out, okD = IntegerQ[#] && 0 <= # <= 8 &},
+clownReplay[record_Association] := Module[{s, T, moves, k = 1, m, dir, out, okD = IntegerQ[#] && 0 <= # <= 9 &},
   out = <|"valid" -> False, "solved" -> False, "moves" -> 0, "optimal" -> clownRound, "score" -> 0, "reason" -> "", "lives" -> 0, "popped" -> 0|>;
   s = clownStart[Lookup[record, "params", Null], Lookup[record, "seed", Null]];
   If[s === $Failed, out["reason"] = "bad parameters"; out["optimal"] = 0; Return[out]];

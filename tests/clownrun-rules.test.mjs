@@ -1,6 +1,7 @@
 // CCN Casual Games · tests of the Clown Run rules (node tests/clownrun-rules.test.mjs)
 // 200 games run at random, with every sprinkle on the glaze, never more than the cap, and every one waking away from the clown;
-// a crash, a sticking, its explosion and the dizzy spell, and the round's end, by hand; then the recorded games.
+// a crash, a sticking, its explosion and the dizzy spell, a hopper's leap, the jump and its wait, and the round's end, by hand;
+// then the recorded games.
 // © Computational Classnotes · CC BY-NC-SA 4.0
 import fs from 'node:fs';
 import * as F from '../games/clownrun/clownrun-rules.js';
@@ -47,6 +48,19 @@ if (!s.solved || s.tick !== F.ROUND || s.points !== F.ROUND / 3 + 500 + 250 * F.
 // a hopper rests, then leaps at where the clown was
 s = bare([{ x: 20000, y: 0, kind: 'hop', state: 'rest', t: 1 }]); s.dizzy = 1000; F.step(s, null);
 if (s.sprinkles[0].state !== 'leap' || s.sprinkles[0].tx !== s.x) fail('a leap');
+
+// the jump: in the air JUMP_TICKS, nothing sticks meanwhile; then a wait of JUMP_WAIT ticks, during which a jump does nothing
+s = bare([{ x: 0, y: 0 }]); F.step(s, F.JUMP);
+if (s.air !== F.JUMP_TICKS - 1 || s.jumps !== 1 || s.sprinkles[0].state === 'stuck') fail('a jump begins, nothing sticks');
+for (let i = 1; i < F.JUMP_TICKS - 1; i++) F.step(s, null);
+if (s.sprinkles[0].state === 'stuck' || s.air !== 1) fail('in the air throughout');
+F.step(s, null);
+if (s.air !== 0 || s.jumpWait !== F.JUMP_WAIT || !s.events.some((e) => e.type === 'land')) fail('the landing and the wait');
+s = bare([]); F.step(s, F.JUMP); for (let i = 1; i < F.JUMP_TICKS; i++) F.step(s, null);
+F.step(s, F.JUMP); if (s.jumps !== 1 || s.air !== 0) fail('a jump during the wait does nothing');
+for (let i = 1; i < F.JUMP_WAIT; i++) F.step(s, null);
+F.step(s, F.JUMP); if (s.jumps !== 2 || s.air !== F.JUMP_TICKS - 1) fail('a jump once the wait is over');
+s = bare([]); F.step(s, 3); F.step(s, F.JUMP); if (s.dir !== 3) fail('a jump keeps the way');
 
 const j = JSON.parse(fs.readFileSync(new URL('./clownrun-records.json', import.meta.url)));
 for (const t of j.records) { const got = F.replay(t.record); for (const k of Object.keys(t.expect)) if (got[k] !== t.expect[k]) fail(`${t.name}: ${k}`); }

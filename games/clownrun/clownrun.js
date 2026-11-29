@@ -2,6 +2,7 @@
 // Adobe Mixamo, as distributed with the three.js examples (kit/models/xbot.glb), dressed here as a clown (painted costume, nose, wig,
 // hat, ruff, shoes); a clown of simple shapes stands in if the model cannot be loaded.
 // The camera follows him and can be turned, tilted and drawn in or out (two fingers, the right mouse button, the wheel, or Q E R F Z X).
+// He jumps with the Jump button, Space or J (a move of its own in the record, F.JUMP); P pauses.
 // The rules (clownrun-rules.js) run in ticks, 30 a second, on the kit's fixed clock, on the
 // glaze laid out flat; the drawing bends that onto the donut (the dough, the drips, the still sprinkles, the clown's running and the
 // hoppers' arcs are drawing only). Each change of way is recorded with its tick; the finished game is kept as a record and sent to the
@@ -47,7 +48,7 @@ function place(obj, x, y, h, hx = 1, hy = 0) {
   basis.makeBasis(side, f.n, fwd); obj.quaternion.setFromRotationMatrix(basis); obj.position.copy(f.p);
 }
 
-let clown = null, fx = null; const live = new Map(), world = new THREE.Group(), decor = new THREE.Group(), stars = new THREE.Group();
+let clown = null, fx = null, shadow = null; const live = new Map(), world = new THREE.Group(), decor = new THREE.Group(), stars = new THREE.Group();
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, ...o });
 const SPRINKLE_COLOURS = [0xff1f5a, 0x1f5bff, 0xffd400, 0x00c853, 0xffffff, 0x9d1fff, 0xff7a00, 0x00c2e0];
 
@@ -301,6 +302,8 @@ if (st.ok) {
   buildDonut(); buildDecor(); clown = buildClown(); world.add(clown); loadHumanClown();
   for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.018), new THREE.MeshBasicMaterial({ color: 0xffe14d })); stars.add(s); }
   stars.visible = false;
+  const sg = new THREE.CircleGeometry(0.1, 32); sg.rotateX(-Math.PI / 2);
+  shadow = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: 0x2a0016, transparent: true, opacity: 0.3, depthWrite: false })); world.add(shadow);
   const fxRoom = new THREE.Group(); fxRoom.scale.setScalar(FX); st.scene.add(fxRoom); fx = bursts(fxRoom);   // the kit's pieces, at the donut's scale
 } else { $('scene').hidden = true; $('no3d').hidden = false; }
 
@@ -320,7 +323,7 @@ function newGame({ round = null, seed = null, params = null } = {}) {
   if (params) $('level').value = String(params.level);
   $('play-h').textContent = round ? `Round ${round.id}` : `Free play · level ${g.params.level}`;
   $('go').textContent = '▶ Start'; $('end').disabled = true; $('result').replaceChildren();
-  if (st.ok) { clearLive(); fx.clear(); clown.rotation.set(0, 0, 0); cam.ready = false; g.hit = 0; g.fall = 0; }
+  if (st.ok) { clearLive(); fx.clear(); clown.rotation.set(0, 0, 0); cam.ready = false; g.hit = 0; g.fall = 0; g.land = 0; g.jumpWanted = false; }
   hud(); draw(0);
 }
 function run() { if (g.done) newGame({ params: g.params }); if (clock.running) return; g.started = true; $('end').disabled = false; $('go').textContent = '⏸ Pause'; clock.start(); }
@@ -340,11 +343,14 @@ function tick() {
   const s = g.s, w = wanted();
   let dir = null;
   if (w !== g.dir) { dir = w; g.dir = w; g.moves.push([s.tick + 1, w]); }
+  else if (g.jumpWanted) { g.jumpWanted = false; if (s.air === 0 && s.jumpWait === 0) { dir = F.JUMP; g.moves.push([s.tick + 1, F.JUMP]); } }
   g.prev = { x: s.x, y: s.y };
   for (const p of s.sprinkles) { const o = live.get(p.id); if (o) { o.userData.px = p.x; o.userData.py = p.y; } }
   F.step(s, dir);
   for (const e of s.events) {
     if (e.type === 'wake') play('tick', 0.3);
+    else if (e.type === 'jump') play('swish', 0.8);
+    else if (e.type === 'land') { play('bounce', 0.5); g.land = 0.16; }
     else if (e.type === 'leap') play('whoosh', 0.3);
     else if (e.type === 'crash') { play('pop', 0.8); boom(e.x, e.y, [0xff4f8b, 0x3b82f6, 0xfacc15], 6); note(s.crashes > 1 ? `Pop! ×${s.crashes}` : 'Pop!'); }
     else if (e.type === 'stick') { play('hit', 0.7); g.hit = 0.5; note('Stuck! Fuse burning'); }
@@ -359,6 +365,15 @@ function boom(x, y, colours, n, speed = 3) {
   for (const c of colours) fx.burst(at, c, n, speed);
 }
 
+/** How far through his jump he is (0 to 1), and his height on its arc (drawing only: the rules know only that he is in the air). */
+const jumpPhase = (a) => (g.s.air > 0 ? Math.min(1, (F.JUMP_TICKS - g.s.air + (clock.running ? a : 0)) / F.JUMP_TICKS) : 0);
+const jumpHeight = (a) => 0.4 * Math.sin(Math.PI * jumpPhase(a));
+/** The Jump button: ready, in the air, or filling up again during the wait. */
+function jumpButton(s) {
+  const b = $('jump'); if (!b) return;
+  const wait = s.air > 0 ? 1 : s.jumpWait / F.JUMP_WAIT;
+  b.style.setProperty('--wait', String(wait)); b.classList.toggle('waiting', wait > 0); b.disabled = s.over;
+}
 let lastFrame = performance.now();
 function draw(alpha) {
   if (!st.ok || !g.s) return;
@@ -373,7 +388,9 @@ function draw(alpha) {
   if (u.model) {
     clownAct(moving && !s.over ? 'run' : 'idle');
     u.mixer.update(clock.running || s.over ? dt : 0);
-    place(clown, cx, cy, LIFT, g.facing[0], g.facing[1]);
+    place(clown, cx, cy, LIFT + jumpHeight(a), g.facing[0], g.facing[1]);
+    if (s.air > 0) clown.rotateX(0.18 * Math.sin(Math.PI * jumpPhase(a)));
+    g.land = Math.max(0, (g.land || 0) - dt); clown.scale.set(1 + g.land * 0.8, 1 - g.land * 1.1, 1 + g.land * 0.8);
     if (g.hit > 0) clown.rotateX(-Math.sin(g.hit * 12) * 0.25 * g.hit);
     if (s.over && !s.solved) { g.fall = Math.min(1, (g.fall || 0) + dt * 1.6); clown.rotateX(-Math.PI / 2 * g.fall * g.fall); }
     else if (s.over && s.solved) { g.fall = 0; clown.rotateY((now / 300) % (Math.PI * 2)); clown.translateY(Math.abs(Math.sin(now / 160)) * 0.04); }
@@ -381,10 +398,12 @@ function draw(alpha) {
   } else {
     const swing = moving ? Math.sin(g.run) : 0;
     u.legs[0].rotation.x = swing * 0.8; u.legs[1].rotation.x = -swing * 0.8; u.arms[0].rotation.x = -swing * 0.9; u.arms[1].rotation.x = swing * 0.9;
-    place(clown, cx, cy, LIFT + (moving ? Math.abs(Math.cos(g.run)) * 0.02 : 0), g.facing[0], g.facing[1]);
+    place(clown, cx, cy, LIFT + jumpHeight(a) + (moving ? Math.abs(Math.cos(g.run)) * 0.02 : 0), g.facing[0], g.facing[1]);
     if (s.over && !s.solved) { clown.rotateX(-Math.PI / 2 * Math.min(1, (g.fall = (g.fall || 0) + dt * 2))); clown.translateY(0.05); } else g.fall = 0;
     if (s.over && s.solved) { u.arms[0].rotation.x = u.arms[1].rotation.x = Math.PI * 0.9; u.head.rotation.y = Math.sin(now / 200) * 0.3; } else u.head.rotation.y = 0;
   }
+  if (shadow) { const hgt = jumpHeight(a); place(shadow, cx, cy, 0.03); shadow.scale.setScalar(1 - hgt * 1.1); shadow.material.opacity = 0.42 - hgt * 0.5; }
+  jumpButton(s);
   stars.visible = s.dizzy > 0 && !s.over;
   if (stars.visible) { const f = frame(cx, cy, 0.5, F1); stars.children.forEach((m, i) => { const t = now / 300 + (i / 5) * Math.PI * 2; m.position.copy(f.p).addScaledVector(f.ahead, Math.cos(t) * 0.09).addScaledVector(f.right, Math.sin(t) * 0.09); m.rotation.y += dt * 6; }); }
   clown.visible = !(s.dizzy > 0 && !s.over && Math.floor(now / 90) % 2 === 0) || s.dizzy < 10;
@@ -485,13 +504,16 @@ cv.addEventListener('pointermove', (e) => {
 const release = (e) => { if (e) pts.delete(e.pointerId); if (!pts.size) look = null; else if (look) lookStart(); input.drag = null; showStick(); };
 cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
 cv.addEventListener('wheel', (e) => { cam.dist *= e.deltaY > 0 ? 1.1 : 1 / 1.1; clampCam(); if (!clock.running) draw(0); e.preventDefault(); }, { passive: false });
+$('jump').addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (!g.started) begin(); g.jumpWanted = true; });
+$('jump').addEventListener('click', (e) => e.preventDefault());
 $('view').addEventListener('click', () => { Object.assign(cam, CAM0); if (!clock.running) draw(0); });
 const VIEW_KEYS = { q: () => (cam.yaw -= 0.12), e: () => (cam.yaw += 0.12), r: () => (cam.pitch += 0.08), f: () => (cam.pitch -= 0.08), z: () => (cam.dist /= 1.1), x: () => (cam.dist *= 1.1), c: () => Object.assign(cam, CAM0) };
 const KEYS = { ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right' };
 addEventListener('keydown', (e) => {
   if (e.target.closest && e.target.closest('input, select, dialog, button, a')) return;
   const vk = VIEW_KEYS[e.key.toLowerCase()]; if (vk) { vk(); clampCam(); if (!clock.running) draw(0); e.preventDefault(); return; }
-  if (e.key in KEYS) { input.keys[KEYS[e.key]] = 1; begin(); e.preventDefault(); } else if (e.key === ' ') { clock.running ? pause() : run(); e.preventDefault(); }
+  if (e.key in KEYS) { input.keys[KEYS[e.key]] = 1; begin(); e.preventDefault(); } else if (e.key === ' ' || e.key === 'j' || e.key === 'J') { if (clock.running) g.jumpWanted = true; else if (e.key === ' ') run(); e.preventDefault(); }
+  else if (e.key === 'p' || e.key === 'P') { clock.running ? pause() : run(); e.preventDefault(); }
 });
 addEventListener('keyup', (e) => { if (e.key in KEYS) input.keys[KEYS[e.key]] = 0; });
 addEventListener('blur', () => { pts.clear(); look = null; release(); for (const k in input.keys) input.keys[k] = 0; });
