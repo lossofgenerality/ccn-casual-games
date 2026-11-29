@@ -1,6 +1,6 @@
 # CCN Casual Games
 
-*Updated 29 November 2026, 01:29 (Europe/Dublin).*
+*Updated 29 November 2026, 06:30 (Europe/Dublin).*
 
 CCN's own versions of well-known mobile and browser games, 2D and 3D, played in the browser and installable on phones as a web app, with every internal operation in the CCN Cloud. For games from other studios, only how a game plays is followed; the art, names and characters are CCN's own. Traditional games free of anyone's rights are made in full.
 
@@ -25,6 +25,7 @@ CCN's own versions of well-known mobile and browser games, 2D and 3D, played in 
 4. `admin/`: the organisers' and judges' page.
 5. `kernel/ff_gameskernel.nb`: GamesKernel, for the CCN Cloud; `tests/`: the tests of both halves.
 6. `tools/`: `stamp_build.py` (the build stamp), `make_hanoi_records.mjs`, `make_life_mines_records.mjs` , `make_sudoku_nonogram_records.mjs` , `make_doubles_snake_records.mjs`, `make_tangram_records.mjs` `make_ringtower_records.mjs`, `make_skystack_records.mjs`, `make_spiraldrop_records.mjs`, `make_neonslope_records.mjs`, `make_tiltmaze_records.mjs`, `make_fluidmaze_records.mjs` and `fluid_bot.mjs`, `make_skyflyer_records.mjs` and `make_blockbreaker_records.mjs` (the recorded games).
+7. `labs/hillwalk/`: **Hill Walk**, a test animation outside the release: animated 3D characters (a CC0 robot by Quaternius; Soldier and X Bot from Mixamo) walking, running and jumping (W, A, S, D, Space) over generated hills; see its `README.md`. `kit/three/addons/` holds three.js r186's `GLTFLoader` for it.
 
 ## Publishing
 

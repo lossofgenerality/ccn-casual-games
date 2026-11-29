@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Hill Walk · CCN Casual Games</title>
+<link rel="icon" href="../../icons/icon-192.png">
+<meta name="theme-color" content="#1d2733">
+<style>
+  :root { --ccn-orange: #f26b1d; --ink: #1d2733; --soft: #e9edf2; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #9fc3e0; font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; }
+  .panel { position: fixed; background: rgba(255,255,255,.86); backdrop-filter: blur(6px); border-radius: 12px; box-shadow: 0 4px 18px rgba(0,0,0,.15); }
+  #hud { top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); padding: 12px 14px; max-width: 340px; font-size: 13px; line-height: 1.45; }
+  #hud h1 { margin: 0 0 4px; font-size: 17px; letter-spacing: .2px; }
+  #hud h1 span { color: var(--ccn-orange); }
+  #hud .keys { margin: 6px 0 8px; }
+  kbd { display: inline-block; min-width: 18px; padding: 1px 5px; border: 1px solid #b9c2cc; border-bottom-width: 2px; border-radius: 4px; background: #fff; font: 600 11px/16px ui-monospace, monospace; text-align: center; }
+  #chars { display: flex; gap: 6px; flex-wrap: wrap; }
+  #chars button { border: 1px solid #c5ccd4; background: #fff; border-radius: 8px; padding: 5px 9px; font: 600 12px/1 inherit; cursor: pointer; color: var(--ink); }
+  #chars button.on { background: var(--ccn-orange); border-color: var(--ccn-orange); color: #fff; }
+  #status { margin-top: 6px; font-size: 12px; color: #4b5866; min-height: 16px; }
+  #credits { position: fixed; right: calc(12px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); padding: 7px 11px; font-size: 11px; line-height: 1.45; max-width: 360px; text-align: right; }
+  #credits a { color: var(--ink); }
+  #credits details summary { cursor: pointer; font-weight: 600; }
+  #touch { display: none; }
+  @media (pointer: coarse) {
+    #touch { display: block; }
+    #hud .desk { display: none; }
+    #credits { bottom: auto; right: auto; top: calc(122px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); text-align: left; font-size: 10px; max-width: 300px; }
+  }
+  #stick { position: fixed; left: calc(28px + env(safe-area-inset-left)); bottom: calc(28px + env(safe-area-inset-bottom)); width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,.35); border: 2px solid rgba(255,255,255,.7); }
+  #knob { position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.9); }
+  .tbtn { position: fixed; right: calc(28px + env(safe-area-inset-right)); width: 76px; height: 76px; border-radius: 50%; border: 2px solid rgba(255,255,255,.8); background: rgba(242,107,29,.85); color: #fff; font: 700 14px/1 inherit; }
+  #jumpBtn { bottom: calc(36px + env(safe-area-inset-bottom)); }
+  #walkBtn { bottom: calc(124px + env(safe-area-inset-bottom)); width: 58px; height: 58px; right: calc(37px + env(safe-area-inset-right)); background: rgba(29,39,51,.7); font-size: 12px; }
+  #walkBtn.on { background: rgba(29,39,51,.95); }
+</style>
+<script type="importmap">
+{ "imports": { "three": "../../kit/three/three.module.min.js", "three/addons/": "../../kit/three/addons/" } }
+</script>
+</head>
+<body>
+<div id="hud" class="panel">
+  <h1>Hill <span>Walk</span></h1>
+  <div class="keys desk">
+    <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp;·&nbsp; <kbd>Space</kbd> jump<br>
+    hold <kbd>Shift</kbd> to walk &nbsp;·&nbsp; drag to look &nbsp;·&nbsp; wheel to zoom<br>
+    <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> change character
+  </div>
+  <div id="chars"></div>
+  <div id="status">Loading…</div>
+</div>
+
+<div id="credits" class="panel">
+  <details>
+    <summary>Characters and licences</summary>
+    <div id="creditList"></div>
+    three.js r186, MIT licence (the three.js authors).
+  </details>
+  <div>Updated 29 November 2026, 06:30 UTC · build <span id="build"></span></div>
+  <div>© Computational Classnotes · CC BY-NC-SA 4.0</div>
+</div>
+
+<div id="touch">
+  <div id="stick"><div id="knob"></div></div>
+  <button id="walkBtn" class="tbtn">Walk</button>
+  <button id="jumpBtn" class="tbtn">Jump</button>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const APP_BUILD = '2026.11.29-0630';
+document.getElementById('build').textContent = APP_BUILD;
+
+// ---------------------------------------------------------------- characters
+// Each character: file, clip names, and the yaw that turns its face towards +Z.
+const CHARACTERS = [
+  { id: 'robot', label: 'Robot', file: 'models/RobotExpressive.glb', yaw: 0,
+    clips: { idle: 'Idle', walk: 'Walking', run: 'Running', jump: 'Jump', wave: 'Wave' },
+    credit: 'Robot: “RobotExpressive” by Tomás Laulhé (Quaternius), CC0 1.0; morph targets by Don McCurdy.' },
+  { id: 'soldier', label: 'Soldier', file: 'models/Soldier.glb', yaw: Math.PI,
+    clips: { idle: 'Idle', walk: 'Walk', run: 'Run' },
+    credit: 'Soldier: character and animations from Adobe Mixamo, as distributed with the three.js examples.' },
+  { id: 'xbot', label: 'X Bot', file: 'models/Xbot.glb', yaw: 0,
+    clips: { idle: 'idle', walk: 'walk', run: 'run' },
+    credit: 'X Bot: character and animations from Adobe Mixamo, as distributed with the three.js examples.' },
+];
+document.getElementById('creditList').innerHTML = CHARACTERS.map(c => `<div>${c.credit}</div>`).join('');
+
+// ---------------------------------------------------------------- renderer, scene
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const FOG = new THREE.Color(0xbcd6ea);
+scene.fog = new THREE.Fog(FOG, 45, 150);
+
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 600);
+
+// Sky: a large sphere with a vertical gradient.
+{
+  const g = new THREE.SphereGeometry(400, 32, 16);
+  const m = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new THREE.Color(0x3d7fc4) }, mid: { value: FOG }, bottom: { value: new THREE.Color(0xd9e6ef) } },
+    vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: 'uniform vec3 top; uniform vec3 mid; uniform vec3 bottom; varying vec3 vP; void main(){ float h = vP.y; vec3 c = h > 0.0 ? mix(mid, top, pow(clamp(h*1.6,0.0,1.0), 0.7)) : mix(mid, bottom, clamp(-h*4.0,0.0,1.0)); gl_FragColor = vec4(c,1.0); }',
+  });
+  const sky = new THREE.Mesh(g, m);
+  sky.name = 'sky';
+  scene.add(sky);
+  scene.userData.sky = sky;
+}
+
+const hemi = new THREE.HemisphereLight(0xdfeeff, 0x5d6b3a, 1.1);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+const SC = 22;
+Object.assign(sun.shadow.camera, { left: -SC, right: SC, top: SC, bottom: -SC, near: 1, far: 120 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.03;
+scene.add(sun, sun.target);
+const SUN_OFFSET = new THREE.Vector3(30, 45, 18);
+
+// ---------------------------------------------------------------- terrain
+// Seeded value noise with octaves; the start area is kept gentle.
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rand = mulberry32(20261129);
+const PERM = new Uint16Array(512); { const p = [...Array(256).keys()]; for (let i = 255; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } for (let i = 0; i < 512; i++) PERM[i] = p[i & 255]; }
+const VAL = new Float32Array(256).map(() => rand() * 2 - 1);
+const fade = t => t * t * (3 - 2 * t);
+function vnoise(x, z) {
+  const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi;
+  const h = (i, j) => VAL[PERM[(PERM[(xi + i) & 255] + zi + j) & 255]];
+  const u = fade(xf), v = fade(zf);
+  return THREE.MathUtils.lerp(THREE.MathUtils.lerp(h(0, 0), h(1, 0), u), THREE.MathUtils.lerp(h(0, 1), h(1, 1), u), v);
+}
+function fbm(x, z) { let a = 1, f = 1, s = 0, n = 0; for (let o = 0; o < 5; o++) { s += a * vnoise(x * f, z * f); n += a; a *= 0.5; f *= 2.03; } return s / n; }
+function rawHeight(x, z) {
+  const base = fbm(x * 0.018, z * 0.018) * 14;            // rolling hills
+  const ridge = (1 - Math.abs(fbm(x * 0.03 + 40, z * 0.03 - 17))) ** 3 * 9; // ridges
+  const r = Math.hypot(x, z);
+  const calm = THREE.MathUtils.smoothstep(r, 6, 30);       // gentle near the start
+  const rim = THREE.MathUtils.smoothstep(r, 85, 118) * 22;  // mountains at the edge
+  return (base + ridge) * (0.25 + 0.75 * calm) + rim;
+}
+
+const SIZE = 240, SEG = 200, STEP = SIZE / SEG, HALF = SIZE / 2, N = SEG + 1;
+const H = new Float32Array(N * N);
+for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = rawHeight(-HALF + i * STEP, -HALF + j * STEP);
+const WATER = -2.2;
+
+// The same two triangles per cell as the mesh, so feet meet the drawn ground.
+function groundAt(x, z) {
+  const gx = THREE.MathUtils.clamp((x + HALF) / STEP, 0, SEG - 1e-4), gz = THREE.MathUtils.clamp((z + HALF) / STEP, 0, SEG - 1e-4);
+  const i = Math.floor(gx), j = Math.floor(gz), fx = gx - i, fz = gz - j;
+  const a = H[j * N + i], b = H[j * N + i + 1], c = H[(j + 1) * N + i], d = H[(j + 1) * N + i + 1];
+  return fx + fz <= 1 ? a + (b - a) * fx + (c - a) * fz : d + (c - d) * (1 - fx) + (b - d) * (1 - fz);
+}
+function slopeAt(x, z) { const e = 0.6; return Math.hypot(groundAt(x + e, z) - groundAt(x - e, z), groundAt(x, z + e) - groundAt(x, z - e)) / (2 * e); }
+
+{
+  const pos = new Float32Array(N * N * 3), col = new Float32Array(N * N * 3), idx = [];
+  const cSand = new THREE.Color(0xd8c48f), cGrass = new THREE.Color(0x6f9a3c), cGrass2 = new THREE.Color(0x4f7d2c), cRock = new THREE.Color(0x857a6c), cSnow = new THREE.Color(0xf3f6fa), tmp = new THREE.Color();
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const k = j * N + i, x = -HALF + i * STEP, z = -HALF + j * STEP, y = H[k];
+    pos.set([x, y, z], k * 3);
+    const s = slopeAt(x, z), n = vnoise(x * 0.25, z * 0.25) * 0.5 + 0.5;
+    tmp.copy(cGrass).lerp(cGrass2, n);
+    if (y < WATER + 0.9) tmp.lerp(cSand, THREE.MathUtils.smoothstep(WATER + 0.9 - y, 0, 0.7));
+    tmp.lerp(cRock, THREE.MathUtils.smoothstep(s, 0.55, 1.0));
+    tmp.lerp(cSnow, THREE.MathUtils.smoothstep(y, 19, 25) * (1 - THREE.MathUtils.smoothstep(s, 0.9, 1.4)));
+    col.set([tmp.r, tmp.g, tmp.b], k * 3);
+  }
+  for (let j = 0; j < SEG; j++) for (let i = 0; i < SEG; i++) {
+    const a = j * N + i, b = a + 1, c = a + N, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const ground = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, flatShading: false }));
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(SIZE * 3, SIZE * 3), new THREE.MeshStandardMaterial({ color: 0x3a86b5, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.78 }));
+  water.rotation.x = -Math.PI / 2; water.position.y = WATER; water.receiveShadow = true;
+  scene.add(water);
+}
+
+// ---------------------------------------------------------------- trees and rocks (with simple collision)
+const OBSTACLES = []; // { x, z, r }
+{
+  const count = 300, trunks = [], crowns = [];
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
+  for (let t = 0; t < count * 6 && trunks.length < count; t++) {
+    const x = (rand() * 2 - 1) * (HALF - 12), z = (rand() * 2 - 1) * (HALF - 12);
+    const y = groundAt(x, z);
+    if (Math.hypot(x, z) < 9 || y < WATER + 0.8 || y > 17 || slopeAt(x, z) > 0.55) continue;
+    if (vnoise(x * 0.05 + 9, z * 0.05 - 3) < 0.1) continue; // groves and clearings
+    const s = 0.8 + rand() * 0.8;
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand() * Math.PI * 2);
+    trunks.push(m4.compose(p.set(x, y + 0.9 * s, z), q, sc.set(s, s, s)).clone());
+    crowns.push(m4.compose(p.set(x, y + 1.6 * s, z), q, sc.set(s, s * (0.9 + rand() * 0.4), s)).clone());
+    OBSTACLES.push({ x, z, r: 0.35 * s });
+  }
+  const trunkG = new THREE.CylinderGeometry(0.16, 0.24, 1.8, 7);
+  const crownG = (() => { // three stacked cones, merged by hand
+    const parts = [[1.25, 1.9, 0.5], [0.95, 1.6, 1.4], [0.6, 1.3, 2.2]].map(([r, h, y]) => new THREE.ConeGeometry(r, h, 8).translate(0, y, 0));
+    const g = new THREE.BufferGeometry(); const pos = [], nor = [];
+    for (const c of parts) { const n = c.toNonIndexed(); pos.push(...n.attributes.position.array); nor.push(...n.attributes.normal.array); }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    return g;
+  })();
+  const trunkM = new THREE.InstancedMesh(trunkG, new THREE.MeshStandardMaterial({ color: 0x6b4a2f, roughness: 1 }), trunks.length);
+  const crownM = new THREE.InstancedMesh(crownG, new THREE.MeshStandardMaterial({ color: 0x2f6b3a, roughness: 0.9, flatShading: true }), crowns.length);
+  const tint = new THREE.Color();
+  trunks.forEach((m, i) => trunkM.setMatrixAt(i, m));
+  crowns.forEach((m, i) => { crownM.setMatrixAt(i, m); crownM.setColorAt(i, tint.setHSL(0.33 + rand() * 0.06, 0.45 + rand() * 0.15, 0.24 + rand() * 0.1)); });
+  for (const im of [trunkM, crownM]) { im.castShadow = true; im.receiveShadow = true; scene.add(im); }
+
+  const rocks = [];
+  for (let t = 0; t < 4000 && rocks.length < 220; t++) {
+    const x = (rand() * 2 - 1) * (HALF - 8), z = (rand() * 2 - 1) * (HALF - 8);
+    if (Math.hypot(x, z) < 7) continue;
+    const y = groundAt(x, z), s = 0.3 + rand() ** 2 * 1.6;
+    q.setFromEuler(new THREE.Euler(rand() * 3, rand() * 3, rand() * 3));
+    rocks.push(m4.compose(p.set(x, y + s * 0.25, z), q, sc.set(s * (1 + rand() * 0.5), s * 0.7, s)).clone());
+    if (s > 0.6) OBSTACLES.push({ x, z, r: s * 0.9 });
+  }
+  const rockM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: 0x8b8680, roughness: 0.9, flatShading: true }), rocks.length);
+  rocks.forEach((m, i) => rockM.setMatrixAt(i, m));
+  rockM.castShadow = true; rockM.receiveShadow = true;
+  scene.add(rockM);
+
+  // Grass tufts for detail near the ground.
+  const tufts = [];
+  for (let t = 0; t < 20000 && tufts.length < 5000; t++) {
+    const x = (rand() * 2 - 1) * (HALF - 6), z = (rand() * 2 - 1) * (HALF - 6), y = groundAt(x, z);
+    if (y < WATER + 0.7 || y > 18 || slopeAt(x, z) > 0.6) continue;
+    const s = 0.25 + rand() * 0.35;
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand() * 6.3);
+    tufts.push(m4.compose(p.set(x, y, z), q, sc.set(s, s * (1 + rand()), s)).clone());
+  }
+  const tuftG = (() => { // five thin blades fanning out from one root
+    const pos = [];
+    for (let b = 0; b < 5; b++) {
+      const a = b / 5 * Math.PI * 2, lean = 0.18 + (b % 2) * 0.12, w = 0.045, cx = Math.cos(a), cz = Math.sin(a);
+      pos.push(-w * cz, 0, w * cx,  w * cz, 0, -w * cx,  cx * lean, 0.55 + (b % 3) * 0.12, cz * lean);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    return g;
+  })();
+  const tuftM = new THREE.InstancedMesh(tuftG, new THREE.MeshStandardMaterial({ color: 0x5e8f30, roughness: 1, side: THREE.DoubleSide }), tufts.length);
+  tufts.forEach((m, i) => { tuftM.setMatrixAt(i, m); tuftM.setColorAt(i, tint.setHSL(0.24 + rand() * 0.06, 0.5, 0.3 + rand() * 0.1)); });
+  tuftM.receiveShadow = true;
+  scene.add(tuftM);
+}
+
+// ---------------------------------------------------------------- the player
+const player = {
+  pos: new THREE.Vector3(0, groundAt(0, 0), 0), vel: new THREE.Vector3(), facing: Math.PI, // faces the camera at the start grounded: true,
+  root: new THREE.Group(), model: null, mixer: null, actions: {}, current: null, def: null, state: 'idle', jumpT: 0,
+};
+scene.add(player.root);
+
+// A soft blob under the feet, so the jump height reads clearly.
+const blob = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false }));
+blob.rotation.x = -Math.PI / 2; scene.add(blob);
+
+const loader = new GLTFLoader();
+const cache = new Map();
+const statusEl = document.getElementById('status');
+const TARGET_HEIGHT = 1.8;
+
+async function loadCharacter(def) {
+  if (!cache.has(def.id)) cache.set(def.id, loader.loadAsync(def.file));
+  return cache.get(def.id);
+}
+
+let loadToken = 0;
+async function useCharacter(index) {
+  const def = CHARACTERS[index], token = ++loadToken;
+  document.querySelectorAll('#chars button').forEach((b, i) => b.classList.toggle('on', i === index));
+  statusEl.textContent = `Loading ${def.label}…`;
+  let gltf;
+  try { gltf = await loadCharacter(def); } catch (e) { statusEl.textContent = `Could not load ${def.label}.`; console.error(e); return; }
+  if (token !== loadToken) return;
+
+  if (player.model) { player.root.remove(player.model); player.mixer.stopAllAction(); }
+  const model = gltf.scene; // each GLB is used by one player only, so no clone is needed
+  model.rotation.set(0, 0, 0); model.scale.setScalar(1); model.position.set(0, 0, 0);
+  model.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(model, true);
+  const h = box.max.y - box.min.y || 1;
+  const s = TARGET_HEIGHT / h;
+  const inner = new THREE.Group();
+  model.scale.setScalar(s);
+  model.position.y = -box.min.y * s;
+  model.rotation.y = def.yaw;
+  model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+  inner.add(model);
+  player.root.add(inner);
+  player.model = inner;
+  player.def = def;
+  player.mixer = new THREE.AnimationMixer(model);
+  player.actions = {};
+  for (const [key, name] of Object.entries(def.clips)) {
+    const clip = THREE.AnimationClip.findByName(gltf.animations, name);
+    if (!clip) continue;
+    const a = player.mixer.clipAction(clip);
+    if (key === 'jump' || key === 'wave') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+    player.actions[key] = a;
+  }
+  player.current = null;
+  play(player.grounded ? 'idle' : 'air', 0);
+  statusEl.textContent = `${def.label} · ${Object.keys(player.actions).join(', ')}`;
+  if (player.actions.wave && !started) { play('wave', 0.2); waveUntil = clock.elapsedTime + player.actions.wave.getClip().duration * 0.9; }
+}
+
+function play(state, fade = 0.22) {
+  let key = state;
+  if (state === 'air') key = player.actions.jump ? 'jump' : 'run';
+  const next = player.actions[key];
+  if (!next || player.current === next) return;
+  next.reset();
+  next.timeScale = 1;
+  if (key === 'jump') next.timeScale = next.getClip().duration / 1.05; // fit the clip to the time in the air
+  if (state === 'air' && key === 'run') next.timeScale = 0.35;          // no jump clip: a slowed stride
+  next.setEffectiveWeight(1).fadeIn(fade).play();
+  if (player.current) player.current.fadeOut(fade);
+  player.current = next;
+}
+
+const charsEl = document.getElementById('chars');
+CHARACTERS.forEach((c, i) => { const b = document.createElement('button'); b.textContent = `${i + 1} · ${c.label}`; b.onclick = () => { useCharacter(i); b.blur(); }; charsEl.appendChild(b); });
+
+// ---------------------------------------------------------------- input
+const keys = new Set();
+let jumpQueued = false, started = false, waveUntil = 0;
+addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) jumpQueued = true; }
+  if (['Digit1', 'Digit2', 'Digit3'].includes(e.code)) useCharacter(+e.code.slice(5) - 1);
+  keys.add(e.code);
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+
+const cam = { yaw: Math.PI, pitch: 0.32, dist: 6.5, target: new THREE.Vector3() };
+let drag = null;
+renderer.domElement.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; renderer.domElement.setPointerCapture(e.pointerId); });
+renderer.domElement.addEventListener('pointermove', e => {
+  if (!drag || drag.id !== e.pointerId) return;
+  cam.yaw -= (e.clientX - drag.x) * 0.006; cam.pitch = THREE.MathUtils.clamp(cam.pitch + (e.clientY - drag.y) * 0.004, -0.15, 1.2);
+  drag.x = e.clientX; drag.y = e.clientY;
+});
+renderer.domElement.addEventListener('pointerup', () => drag = null);
+renderer.domElement.addEventListener('wheel', e => { cam.dist = THREE.MathUtils.clamp(cam.dist * (1 + Math.sign(e.deltaY) * 0.1), 3, 16); }, { passive: true });
+
+// Touch: a stick on the left, jump and walk on the right.
+const stick = { x: 0, y: 0, id: null }, stickEl = document.getElementById('stick'), knob = document.getElementById('knob');
+let touchWalk = false;
+function stickMove(e) {
+  const r = stickEl.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let dx = (e.clientX - cx) / 50, dy = (e.clientY - cy) / 50; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
+  stick.x = dx; stick.y = dy; knob.style.transform = `translate(${dx * 35}px, ${dy * 35}px)`;
+}
+stickEl.addEventListener('pointerdown', e => { e.stopPropagation(); stick.id = e.pointerId; stickEl.setPointerCapture(e.pointerId); stickMove(e); });
+stickEl.addEventListener('pointermove', e => { if (e.pointerId === stick.id) stickMove(e); });
+stickEl.addEventListener('pointerup', () => { stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; });
+document.getElementById('jumpBtn').addEventListener('pointerdown', e => { e.preventDefault(); jumpQueued = true; });
+document.getElementById('walkBtn').addEventListener('pointerdown', e => { e.preventDefault(); touchWalk = !touchWalk; e.currentTarget.classList.toggle('on', touchWalk); });
+
+// ---------------------------------------------------------------- simulation
+const GRAVITY = 20, JUMP_V = 7.2, RUN = 5.2, WALK = 1.9, ACCEL = 12, PLAYER_R = 0.35;
+const fwd = new THREE.Vector3(), right = new THREE.Vector3(), wish = new THREE.Vector3();
+
+function step(dt) {
+  // Wished direction, relative to the camera.
+  let ix = 0, iz = 0;
+  if (keys.has('KeyW') || keys.has('ArrowUp')) iz += 1;
+  if (keys.has('KeyS') || keys.has('ArrowDown')) iz -= 1;
+  if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
+  ix += stick.x; iz -= stick.y;
+  const mag = Math.min(1, Math.hypot(ix, iz));
+  fwd.set(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw));
+  right.set(-fwd.z, 0, fwd.x);
+  wish.set(0, 0, 0).addScaledVector(fwd, iz).addScaledVector(right, ix);
+  if (wish.lengthSq() > 0) wish.normalize();
+  const walking = keys.has('ShiftLeft') || keys.has('ShiftRight') || touchWalk;
+  const speed = (walking ? WALK : RUN) * mag;
+  if (mag > 0.05) started = true;
+
+  // Horizontal velocity eases towards the wish (less control in the air).
+  const k = 1 - Math.exp(-(player.grounded ? ACCEL : ACCEL * 0.3) * dt);
+  player.vel.x += (wish.x * speed - player.vel.x) * k;
+  player.vel.z += (wish.z * speed - player.vel.z) * k;
+
+  if (jumpQueued && player.grounded) { player.vel.y = JUMP_V; player.grounded = false; started = true; play('air', 0.1); }
+  jumpQueued = false;
+  player.vel.y -= GRAVITY * dt;
+
+  // Move, then push out of trees and rocks, then keep inside the world.
+  player.pos.x += player.vel.x * dt; player.pos.z += player.vel.z * dt;
+  for (const o of OBSTACLES) {
+    const dx = player.pos.x - o.x, dz = player.pos.z - o.z, min = o.r + PLAYER_R, d2 = dx * dx + dz * dz;
+    if (d2 < min * min && d2 > 1e-8) { const d = Math.sqrt(d2), push = (min - d) / d; player.pos.x += dx * push; player.pos.z += dz * push; }
+  }
+  const LIM = HALF - 6;
+  player.pos.x = THREE.MathUtils.clamp(player.pos.x, -LIM, LIM); player.pos.z = THREE.MathUtils.clamp(player.pos.z, -LIM, LIM);
+
+  player.pos.y += player.vel.y * dt;
+  const g = groundAt(player.pos.x, player.pos.z);
+  if (player.pos.y <= g) {
+    player.pos.y = g; player.vel.y = 0;
+    if (!player.grounded) { player.grounded = true; player.current = null; }
+  } else if (player.grounded && player.pos.y - g < 0.35 && player.vel.y <= 0) {
+    player.pos.y = g; player.vel.y = 0; // follow the ground down slopes
+  } else if (player.grounded) { player.grounded = false; play('air', 0.15); }
+
+  // Face where we are going.
+  const hs = Math.hypot(player.vel.x, player.vel.z);
+  if (hs > 0.2) {
+    const want = Math.atan2(player.vel.x, player.vel.z);
+    let d = want - player.facing; d = Math.atan2(Math.sin(d), Math.cos(d));
+    player.facing += d * (1 - Math.exp(-12 * dt));
+  }
+
+  // Choose the animation.
+  if (player.grounded && clock.elapsedTime > waveUntil) {
+    const want = hs < 0.25 ? 'idle' : (hs < (WALK + RUN) / 2 ? 'walk' : 'run');
+    play(want);
+    if (player.current && (want === 'walk' || want === 'run')) {
+      const base = want === 'walk' ? WALK : RUN;
+      player.current.timeScale = THREE.MathUtils.clamp(hs / base, 0.6, 1.3);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- loop
+const clock = new THREE.Clock();
+const camPos = new THREE.Vector3(), look = new THREE.Vector3();
+let acc = 0;
+const DT = 1 / 120;
+
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.1);
+  acc += dt;
+  while (acc >= DT) { step(DT); acc -= DT; }
+  if (player.mixer) player.mixer.update(dt);
+
+  player.root.position.copy(player.pos);
+  player.root.rotation.y = player.facing;
+  const gy = groundAt(player.pos.x, player.pos.z);
+  blob.position.set(player.pos.x, gy + 0.03, player.pos.z);
+  const air = Math.max(0, player.pos.y - gy);
+  blob.scale.setScalar(1 / (1 + air * 0.5)); blob.material.opacity = 0.25 / (1 + air);
+
+  // Third-person camera with a little lag; it never goes into the hill.
+  look.set(player.pos.x, player.pos.y + 1.35, player.pos.z);
+  cam.target.lerp(look, 1 - Math.exp(-10 * dt));
+  camPos.set(
+    cam.target.x + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist,
+    cam.target.y + Math.sin(cam.pitch) * cam.dist,
+    cam.target.z + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist);
+  camPos.y = Math.max(camPos.y, groundAt(camPos.x, camPos.z) + 0.6);
+  camera.position.copy(camPos);
+  camera.lookAt(cam.target);
+
+  sun.position.copy(player.pos).add(SUN_OFFSET);
+  sun.target.position.copy(player.pos);
+  scene.userData.sky.position.copy(camera.position);
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+cam.target.set(0, player.pos.y + 1.35, 0);
+window.__hillWalk = { player, cam, keys, groundAt, useCharacter, get state() { return { x: player.pos.x, y: player.pos.y, z: player.pos.z, grounded: player.grounded, action: player.current?.getClip().name, character: player.def?.id }; } };
+useCharacter(0);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
