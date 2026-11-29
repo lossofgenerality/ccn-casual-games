@@ -1,0 +1,33 @@
+{
+ "about": "The libraries kept in the site, with the SHA-256 of each file; tools/audit_player_safety.mjs checks them on every change, and tools/verify_three.sh rebuilds them from the npm release so that anyone can see they are the published three.js. \u00a9 Computational Classnotes \u00b7 CC BY-NC-SA 4.0",
+ "files": {
+  "kit/three/three.module.min.js": {
+   "from": "npm three@0.186.1 build/three.module.js, bundled with esbuild 0.27.0 (tools/verify_three.sh)",
+   "sha256": "fba62dfd6f0cdf58c9647d9cfe6e83cec5cf98eb24a7677ad116f4c0fca33902"
+  },
+  "kit/three/GLTFLoader.min.js": {
+   "from": "npm three@0.186.1 examples/jsm/loaders/GLTFLoader.js, bundled with esbuild 0.27.0 (tools/verify_three.sh)",
+   "sha256": "0af21585dedcac18f75bfb8d3811b37ed477069a657bde1c54effb4549d7619b"
+  },
+  "kit/three/addons/loaders/GLTFLoader.js": {
+   "from": "npm three@0.186.1 examples/jsm/loaders/GLTFLoader.js, unchanged",
+   "sha256": "131c0f78c01d19368ae495caa65b3adaa10487810a36a05bb5901b769a35ac16"
+  },
+  "kit/three/addons/utils/BufferGeometryUtils.js": {
+   "from": "npm three@0.186.1 examples/jsm/utils/BufferGeometryUtils.js, unchanged",
+   "sha256": "9fb63427ce6641fa14fd0baff9cc4d1b5f9c3d85fd084bf2e90e803c44ec1797"
+  },
+  "kit/three/addons/utils/SkeletonUtils.js": {
+   "from": "npm three@0.186.1 examples/jsm/utils/SkeletonUtils.js, unchanged",
+   "sha256": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f"
+  },
+  "kit/three/LICENSE": {
+   "from": "npm three@0.186.1 LICENSE, unchanged",
+   "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+  },
+  "kit/three/README.md": {
+   "from": "our note on the pinned release",
+   "sha256": "ecfe398f06460aabf7b8a2bd2f10552c5f86f8f5d4a0890023d11c6fc1deb85b"
+  }
+ }
+}

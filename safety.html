@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://www.wolframcloud.com; manifest-src 'self'; worker-src 'self'">
+<title>Safety and privacy · CCN Casual Games</title>
+<meta name="theme-color" content="#17202b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="kit/ccng.css">
+</head>
+<body>
+<header class="ccng-top">
+  <a class="tile" href="./" aria-label="CCN Casual Games, home">CCN</a>
+  <div class="title">Safety and privacy<small>CCN Casual Games</small></div>
+</header>
+<main>
+  <h1>Safe to play</h1>
+  <section class="card">
+    <h2>For children (and anyone)</h2>
+    <ol>
+      <li><strong>The games are just pages.</strong> Nothing is installed but the pages themselves.</li>
+      <li><strong>We never ask who you are.</strong> No name, e-mail, address, school, picture, voice or place. No camera, no microphone, no location.</li>
+      <li><strong>No adverts, no trackers, no cookies.</strong> No company watches what you do here.</li>
+      <li><strong>What leaves your device:</strong> when a game ends, its moves go to the CCN Cloud, which replays them to check the score, with a long random number made on your device so that your scores stay together. It is not your name.</li>
+      <li><strong>You can wipe it all:</strong> clear this site's data in your browser, and everything kept on your device is gone.</li>
+    </ol>
+  </section>
+  <section class="card">
+    <h2>For parents, teachers and anyone who wants to check</h2>
+    <ol>
+      <li><strong>The browser enforces it.</strong> Every page tells the browser to run only this site's own files and to talk to no server but this site and the CCN Cloud (www.wolframcloud.com).</li>
+      <li><strong>Checked on every change, in public.</strong> A code audit, a live check of every page (every server reached, every byte sent and received, every folder written), and a byte-for-byte rebuild of the one library used (three.js) run on GitHub for anyone to read.</li>
+      <li><strong>Check it yourself:</strong> open your browser's developer tools, the Network tab, and play: every request goes to this site or to www.wolframcloud.com. Or ask The Markup's free Blacklight inspector to scan this site.</li>
+      <li><strong>Every file of every release is fingerprinted</strong> (SHA-256), and the fingerprints are to be written on a public ledger, so that anyone can show the files they received are the files released.</li>
+    </ol>
+    <p>The full statement, what it cannot promise, the audits and the tools: <a href="https://github.com/lossofgenerality/ccn-casual-games/blob/main/PLAYER-SAFETY.md">PLAYER-SAFETY.md</a> · <a href="https://github.com/lossofgenerality/ccn-casual-games/blob/main/docs/player-safety-audit.md">code audit</a> · <a href="https://github.com/lossofgenerality/ccn-casual-games/blob/main/docs/network-io-audit.md">network I/O</a> · <a href="https://github.com/lossofgenerality/ccn-casual-games/blob/main/docs/disk-io-audit.md">disk I/O</a> · <a href="https://github.com/lossofgenerality/ccn-casual-games/actions/workflows/player-safety.yml">the checks on GitHub</a>.</p>
+  </section>
+</main>
+<script type="module" src="kit/safety-page.js"></script>
+</body>
+</html>

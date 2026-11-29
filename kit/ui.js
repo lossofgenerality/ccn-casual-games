@@ -24,6 +24,7 @@ export function footer(root) {
   const f = el('footer', { class: 'ccng-footer' },
     el('p', {}, `${RELEASE} · build ${APP_BUILD} · updated ${buildDate()}`),
     el('p', {}, 'By Dara O Shayda and Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory'),
+    el('p', {}, el('a', { href: new URL('../safety.html', import.meta.url).href }, 'Safety and privacy: no trackers, no cookies, checked in public')),
     el('p', {}, '© Computational Classnotes · CC BY-NC-SA 4.0'));
   (root || document.body).append(f);
   installUpdate();   // the Update button, in the header of every page (kit/update.js)
