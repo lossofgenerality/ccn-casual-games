@@ -76,7 +76,8 @@ export const pull = (t) => (t >= LEAN ? 1 : t <= -LEAN ? -1 : 0);
  * One pass of the water: the drops are taken furthest-first along the pull (ties by their square's number), and each moves at most
  * one square: straight on if it can, else slantwise (the side tried first alternates with the tick and the square), else sideways.
  * A slantwise move needs neither of the two squares beside it to be a wall (water cannot squeeze through a corner). A drop that
- * moves onto the drain is drained.
+ * moves onto the drain is drained. A sideways move is made only onto a square the drop can fall on from (the next square along the
+ * pull is empty or the drain): so a level pool lies still, and a drop on a heap tumbles down over the others to the side.
  */
 function pass(s, gx, gy) {
   const G = s.G, grid = s.grid, i = DIRS.findIndex(([a, b]) => a === gx && b === gy);
@@ -91,6 +92,7 @@ function pass(s, gx, gy) {
       const [dx, dy] = DIRS[(i + o + 8) % 8], q = p + dy * G + dx, v = grid[q];
       if (v === WALL || v > 0) continue;
       if (dx !== 0 && dy !== 0 && (grid[p + dx] === WALL || grid[p + dy * G] === WALL)) continue;
+      if ((o === 2 || o === -2) && v === EMPTY) { const u = grid[q + gy * G + gx]; if (u !== EMPTY && u !== DRAIN) continue; }
       if (v === DRAIN) { grid[p] = EMPTY; s.drained++; s.left--; } else { grid[q] = grid[p]; grid[p] = EMPTY; }
       s.moved++;
       break;

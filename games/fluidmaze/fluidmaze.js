@@ -17,6 +17,7 @@ import { play, loop, soundSwitch } from '../../kit/sound.js';
 const $ = (id) => document.getElementById(id);
 const describe = (p) => `level ${p.level}`;
 const st = stage($('scene'), { aspect: 1, fov: 40, background: 0xe6eef3 });
+const show = { x: null, y: null, z: null, crowd: null };   // where each bead is drawn, eased toward its square; crowd: drops round it
 const g = { round: null, seed: 0, params: null, s: null, moves: [], done: false, started: false, tilt: [0, 0], shown: [0, 0], prev: [], cur: [], enough: false };
 const U = 1 / P.SPAN;                     // one square of the grid, in scene units (a maze cell is 1)
 
@@ -58,8 +59,20 @@ function build() {
   const n = s.n; st.camera.position.set(0, n * 1.7, n * 0.8); st.camera.lookAt(0, 0, 0.06 * n);
 }
 
-/** Where each drop is now: cur[id] is its square, or -1 once drained. */
-function locate(into) { into.fill(-1); g.s.grid.forEach((v, p) => { if (v > 0) into[v] = p; }); }
+/** Where each drop is now: cur[id] is its square, or -1 once drained; and how many drops are round each one (0 to 8). */
+function locate(into) {
+  into.fill(-1); const G = g.s.grid, W = g.s.G;
+  G.forEach((v, p) => { if (v > 0) into[v] = p; });
+  if (show.crowd) for (let id = 1; id < into.length; id++) { const p = into[id]; if (p < 0) continue; let c = 0;
+    for (const d of [1, -1, W, -W, W + 1, W - 1, -W + 1, -W - 1]) if (G[p + d] > 0) c++; show.crowd[id] = c; }
+}
+/** Puts every bead straight onto its square (a new game). */
+function placeAll() {
+  const n = g.s.water + 1; show.x = new Float32Array(n); show.y = new Float32Array(n); show.z = new Float32Array(n); show.crowd = new Uint8Array(n);
+  locate(g.cur); for (let id = 1; id < n; id++) { const p = g.cur[id]; if (p < 0) continue; const [x, z] = sq(p, g.s.G); show.x[id] = x; show.z[id] = z; show.y[id] = beadY(show.crowd[id]); }
+}
+/** A bead's height: on the floor when alone, higher in a crowd, so beads that run past others ride up and over them. */
+const beadY = (crowd) => U * (0.8 + 0.85 * (crowd / 8));
 
 // ---------- a game ----------
 const clock = new TickClock(P.TICKS_PER_SECOND, tick, draw);
@@ -70,7 +83,7 @@ function newGame({ round = null, seed = null, params = null } = {}) {
   clock.stop(); pour.set(0);
   g.round = round; g.params = params || { level: Number($('level').value) }; g.seed = seed || freshSeed();
   g.s = P.start(g.params, g.seed); g.moves = []; g.done = false; g.started = false; g.tilt = [0, 0]; g.enough = false;
-  g.cur = new Array(g.s.water + 1).fill(-1); locate(g.cur); g.prev = g.cur.slice();
+  g.cur = new Array(g.s.water + 1).fill(-1); placeAll(); g.prev = g.cur.slice();
   if (params) $('level').value = String(params.level);
   $('play-h').textContent = round ? `Round ${round.id}` : `Free play · level ${g.params.level}`;
   $('go').textContent = '▶ Start'; $('end').disabled = true; $('result').replaceChildren();
@@ -109,13 +122,16 @@ const m4 = new THREE.Matrix4(), hidden = new THREE.Matrix4().makeScale(0, 0, 0);
 function draw(alpha) {
   if (!st.ok || !g.s) return;
   const s = g.s, G = s.G, now = performance.now(), dt = Math.min(0.05, (now - lastFrame) / 1000); lastFrame = now;
-  const a = clock.running && !s.over ? alpha : 1, r = 0.95 * U;
+  // each bead eases toward where the rules put it (half way between its last two squares, so a drop stepping to and fro barely
+  // stirs), and its height eases toward its crowd's: smooth, rolling, without bounce
+  const a = clock.running && !s.over ? alpha : 1, kx = 1 - Math.exp(-dt * 16), ky = 1 - Math.exp(-dt * 9);
   for (let id = 1; id <= s.water; id++) {
     const p1 = g.cur[id], p0 = g.prev[id];
     if (p1 < 0) { beads.setMatrixAt(id, hidden); continue; }
     const [x1, z1] = sq(p1, G), [x0, z0] = p0 < 0 ? [x1, z1] : sq(p0, G);
-    const wob = 1 + 0.08 * Math.sin(now / 140 + id * 1.7);
-    m4.makeScale(wob, 1 / wob, wob).setPosition(x0 + (x1 - x0) * a, r * 0.9, z0 + (z1 - z0) * a);
+    const tx = x0 + (x1 - x0) * (0.5 + 0.5 * a), tz = z0 + (z1 - z0) * (0.5 + 0.5 * a);
+    show.x[id] += (tx - show.x[id]) * kx; show.z[id] += (tz - show.z[id]) * kx; show.y[id] += (beadY(show.crowd[id]) - show.y[id]) * ky;
+    m4.makeTranslation(show.x[id], show.y[id], show.z[id]);
     beads.setMatrixAt(id, m4);
   }
   beads.setMatrixAt(0, hidden); beads.instanceMatrix.needsUpdate = true;
