@@ -55,5 +55,6 @@ export function installButton(button) {
 
 /** Registers the service worker, which keeps the pages for offline play. `base` is the path to the site's root. */
 export function offlineReady(base = './') {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register(base + 'sw.js', { scope: base }).catch(() => {});
+  try { if ('serviceWorker' in navigator) navigator.serviceWorker.register(base + 'sw.js', { scope: base }).catch(() => {}); }
+  catch { /* a sandboxed frame forbids service workers: the page still plays, without offline */ }
 }

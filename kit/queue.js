@@ -9,14 +9,22 @@ const DB = 'ccng'; const STORE = 'records';
 
 function open() {
   return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') { reject(new Error('no IndexedDB')); return; }
     const req = indexedDB.open(DB, 1);
     req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: 'recordId' });
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
 }
+// Where the browser gives no IndexedDB (a sandboxed frame, some private modes), games are kept in memory for this visit.
+const memory = new Map();
+function inMemory(fn) {
+  const s = { put: (e) => { memory.set(e.recordId, e); return {}; }, getAll: () => ({ result: [...memory.values()] }) };
+  const out = fn(s); return out && 'result' in out ? out.result : undefined;
+}
 async function tx(mode, fn) {
-  const db = await open();
+  let db;
+  try { db = await open(); } catch { return inMemory(fn); }
   return new Promise((resolve, reject) => {
     const t = db.transaction(STORE, mode); const s = t.objectStore(STORE);
     const out = fn(s);
