@@ -11,10 +11,16 @@ const styles = {
   weaving: () => { const m = [[1, 1, 0]]; let t = 1; for (let k = 0; k < 8; k++) { t += 20 + pick.below(25); m.push([t, 1, k % 2 ? -1 : 1]); t += 6 + pick.below(8); m.push([t, 1, 0]); } return m; },
   cautious: () => [[1, 1, 0], [50, 0, 0], [120, -1, 0], [200, 0, 0]],
 };
-for (let scene = 1; scene <= R.SCENES.length; scene++) for (const car of ['sports', 'suv', 'firetruck']) {
+for (let scene = 1; scene <= R.SCENES.length; scene++) for (const car of ['sports', 'suv', 'firetruck', 'monster']) {
   const seed = pick.next(), base = { game: R.GAME, rules: 'CCNG 1.0a1', seed, params: { scene, car } };
   for (const [name, make] of Object.entries(styles)) add(`${R.SCENES[scene - 1].name}, ${R.CARS[car].name}, ${name}`, { ...base, moves: make(), ticks: name === 'cautious' ? 240 : 420 });
 }
+for (const mode of ['race', 'monster']) for (const [name, make] of Object.entries(styles)) {
+  const seed = pick.next(); add(`${R.TRACKS[mode].name}, ${name}`, { game: R.GAME, rules: 'CCNG 1.0a1', seed, params: { mode, car: R.TRACKS[mode].car }, moves: make(), ticks: 360 });
+}
+add('a race with the wrong car', { game: R.GAME, rules: 'CCNG 1.0a1', seed: 9, params: { mode: 'race', car: 'bus' }, moves: [], ticks: 10 });
+add('an unknown mode', { game: R.GAME, rules: 'CCNG 1.0a1', seed: 9, params: { mode: 'rally', car: 'sports' }, moves: [], ticks: 10 });
+add('a race too long', { game: R.GAME, rules: 'CCNG 1.0a1', seed: 9, params: { mode: 'monster', car: 'monster' }, moves: [], ticks: R.RACE_TICKS + 1 });
 const b = { game: R.GAME, rules: 'CCNG 1.0a1', seed: 7, params: { scene: 2, car: 'bus' } };
 add('the bus, stopped early', { ...b, moves: [[1, 1, 0]], ticks: 30 });
 add('a throttle of 2', { ...b, moves: [[1, 2, 0]], ticks: 5 });

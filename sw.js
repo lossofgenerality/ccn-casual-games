@@ -3,7 +3,7 @@
 // The CCN Cloud is never cached: its calls always go to the network.
 // The cache's name carries the build, so a new build replaces the old pages (tools/stamp_build.py stamps it).
 // © Computational Classnotes · CC BY-NC-SA 4.0
-const BUILD = '2026.11.29-2211';
+const BUILD = '2026.11.29-2214';
 const CACHE = 'ccng-' + BUILD;
 const SHELL = [
   './', 'index.html', 'ranking.html', 'manifest.webmanifest',
@@ -24,7 +24,7 @@ const SHELL = [
   'games/kirakirahop/', 'games/kirakirahop/index.html', 'games/kirakirahop/kirakirahop.css', 'games/kirakirahop/kirakirahop.js', 'games/kirakirahop/kirakirahop-rules.js', 'games/kirakirahop/creatures3d.js',
   'games/fluidmaze/', 'games/fluidmaze/index.html', 'games/fluidmaze/fluidmaze.css', 'games/fluidmaze/fluidmaze.js', 'games/fluidmaze/fluidmaze-rules.js',
   'games/tiltmaze/', 'games/tiltmaze/index.html', 'games/tiltmaze/tiltmaze.css', 'games/tiltmaze/tiltmaze.js', 'games/tiltmaze/tiltmaze-rules.js',
-  'games/crumple/', 'games/crumple/index.html', 'games/crumple/crumple.css', 'games/crumple/crumple.js', 'games/crumple/crumple-rules.js',
+  'games/crumple/', 'games/crumple/index.html', 'games/crumple/crumple.css', 'games/crumple/crumple.js', 'games/crumple/crumple-rules.js', 'games/crumple/monster.js', 'games/crumple/tracks.js',
   'games/crumple/models/sports-car.glb', 'games/crumple/models/suv.glb', 'games/crumple/models/fire-truck.glb', 'games/crumple/models/bus.glb',
   'games/skyflyer/', 'games/skyflyer/index.html', 'games/skyflyer/skyflyer.css', 'games/skyflyer/skyflyer.js', 'games/skyflyer/skyflyer-rules.js',
   'games/blockbreaker/', 'games/blockbreaker/index.html', 'games/blockbreaker/blockbreaker.css', 'games/blockbreaker/blockbreaker.js', 'games/blockbreaker/blockbreaker-rules.js',
