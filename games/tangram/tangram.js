@@ -11,6 +11,7 @@ import { timeLeft } from '../../kit/rounds.js';
 import { refill, take, packSize } from '../../kit/puzzles.js';
 import { showRounds, showMine } from '../../kit/play-common.js';
 import { el, footer, cloudStatus, offlineReady } from '../../kit/ui.js';
+import { play, soundSwitch } from '../../kit/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
@@ -91,13 +92,13 @@ function putDown(i, dx, dy) {
   if (best && best.d < 0.75) tr = best.tr;
   else { const v0 = T.num(local[0]), here = (pc.flip ? pts.slice().reverse() : pts)[0]; tr = [[Math.round(here[0] - v0[0]), 0], [Math.round(here[1] - v0[1]), 0]]; }
   pc.move = [i, pc.k, pc.flip, tr[0][0], tr[0][1], tr[1][0], tr[1][1]]; pc.placed = true;
-  g.moves.push(pc.move.slice());
+  g.moves.push(pc.move.slice()); play('hit', 0.4);
   draw(); check();
 }
 
 function check() {
   const placed = g.pieces.filter((p) => p.placed).map((p) => p.move);
-  if (placed.length === 7 && T.fills(placed, g.outline)) finish();
+  if (placed.length === 7 && T.fills(placed, g.outline)) { play('win'); finish(); }
 }
 
 function turnSel(step, flip = false) {
@@ -155,7 +156,7 @@ $('ccw').addEventListener('click', () => turnSel(1));
 $('flip').addEventListener('click', () => turnSel(0, true));
 $('new-game').addEventListener('click', () => start());
 $('kind').addEventListener('change', () => start());
-footer(); offlineReady('../../');
+footer(); offlineReady('../../'); soundSwitch();
 start({ params: { kind: 'square' } }); $('kind').value = 'square';
 showMine(T.GAME, $('mine'), describe);
 const playIt = (round) => { start({ round, entry: { seed: round.seed, outline: round.puzzle.outline }, params: round.params }); $('play').scrollIntoView({ behavior: 'smooth' }); };

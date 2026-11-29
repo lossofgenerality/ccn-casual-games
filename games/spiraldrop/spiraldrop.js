@@ -11,6 +11,7 @@ import { enqueue, flush, newRecordId } from '../../kit/queue.js';
 import { timeLeft } from '../../kit/rounds.js';
 import { showRounds, showMine } from '../../kit/play-common.js';
 import { el, footer, cloudStatus, offlineReady } from '../../kit/ui.js';
+import { play, loop, soundSwitch } from '../../kit/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const describe = (p) => `level ${p.level}`;
@@ -77,6 +78,11 @@ function tick() {
   if (st.ok) {
     if (s.passed > before) { const p = plates[before]; fx.burst(new THREE.Vector3(0, p.position.y, 1.2), s.event === 'smash' ? PALETTE.ink : SAFE[before % 5], s.event === 'smash' ? 18 : 8, 3); p.visible = false; }
     if (s.event === 'bounce' || s.event === 'smash') g.squash = 1;
+    if (s.event === 'bounce') play('bounce', 0.5);
+    if (s.event === 'through') { play('whoosh', Math.min(1, 0.3 + 0.2 * s.streak)); if (s.streak >= 2) play('chime', Math.min(9, s.streak - 2)); }
+    if (s.event === 'smash') { play('break', 1); play('hit', 1); }
+    if (s.event === 'red') play('crash');
+    if (s.event === 'cleared') play('win');
     if (s.event === 'smash') note('Smash');
     else if (s.event === 'through' && s.streak >= 2) note(`×${s.streak}`);
     if (s.event === 'red') { note('Red!'); fx.burst(ball.position.clone(), RED, 14, 2); }
@@ -149,6 +155,6 @@ $('go').addEventListener('click', () => (clock.running ? pause() : run()));
 $('end').addEventListener('click', () => { if (g.started && !g.done) finish(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && clock.running) pause(); });
 addEventListener('resize', () => draw(0));
-footer(); offlineReady('../../');
+footer(); offlineReady('../../'); soundSwitch();
 newGame(); showMine(P.GAME, $('mine'), describe);
 cloudStatus($('cloud'), () => { showRounds(P.GAME, $('rounds'), describe, (round) => { newGame({ round, seed: round.seed, params: round.params }); $('play').scrollIntoView({ behavior: 'smooth' }); }, 'Spiral Drop'); showMine(P.GAME, $('mine'), describe); });

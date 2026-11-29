@@ -11,6 +11,7 @@ import { enqueue, flush, newRecordId } from '../../kit/queue.js';
 import { timeLeft } from '../../kit/rounds.js';
 import { showRounds, showMine } from '../../kit/play-common.js';
 import { el, footer, cloudStatus, offlineReady } from '../../kit/ui.js';
+import { play, loop, soundSwitch } from '../../kit/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const describe = (p) => `level ${p.level}`;
@@ -74,16 +75,19 @@ function run() { if (g.done) newGame({ params: g.params }); if (clock.running) r
 function pause() { clock.stop(); $('go').textContent = '▶ Go on'; draw(0); }
 
 function tick() {
-  const s = g.s, before = { removed: s.removed, top: s.top };
+  const s = g.s, before = { removed: s.removed, top: s.top, hp: s.top >= 0 ? s.rings[s.top].hp : 0 };
   if (hold.taps() + holdBtn.taps() > 0) g.pending = true;
   const fire = R.canFire(s) && (g.pending || hold.held() || holdBtn.held());
-  if (fire) { g.moves.push(s.tick + 1); g.pending = false; }
+  if (fire) { g.moves.push(s.tick + 1); g.pending = false; play('fire'); }
   g.prevAngle = s.angle;
   R.step(s, fire);
   if (st.ok) {
+    if (s.top < before.top) play('break', Math.min(1, 0.4 + 0.2 * (before.top - s.top)));
+    else if (s.top >= 0 && s.rings[s.top].hp < before.hp) play('hit', 0.8);
+    if (s.cleared) play('win');
     for (let i = s.top + 1; i <= before.top; i++) { ringMeshes[i].visible = false; fx.burst(ringMeshes[i].position.clone().add(new THREE.Vector3(0, 0, 0.6)), PALETTE.pieces[s.rings[i].colour], 10); }
     if (s.top >= 0 && s.rings[s.top].hp === 1) ringMeshes[s.top].material = mats[s.rings[s.top].colour];
-    if (s.hitGuard) { g.flash = 1; fx.burst(new THREE.Vector3(0, topY(), 1.4), PALETTE.bad, 14, 2); }
+    if (s.hitGuard) { play('crash'); g.flash = 1; fx.burst(new THREE.Vector3(0, topY(), 1.4), PALETTE.bad, 14, 2); }
   }
   hud();
   if (s.over || s.tick >= R.MAX_TICKS) finish();
@@ -144,6 +148,6 @@ $('go').addEventListener('click', () => (clock.running ? pause() : run()));
 $('end').addEventListener('click', () => { if (g.started && !g.done) finish(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && clock.running) pause(); });
 addEventListener('resize', () => draw(0));
-footer(); offlineReady('../../');
+footer(); offlineReady('../../'); soundSwitch();
 newGame(); showMine(R.GAME, $('mine'), describe);
 cloudStatus($('cloud'), () => { showRounds(R.GAME, $('rounds'), describe, (round) => { newGame({ round, seed: round.seed, params: round.params }); $('play').scrollIntoView({ behavior: 'smooth' }); }, 'Ring Tower'); showMine(R.GAME, $('mine'), describe); });

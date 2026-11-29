@@ -9,6 +9,7 @@ import { enqueue, flush, newRecordId } from '../../kit/queue.js';
 import { timeLeft } from '../../kit/rounds.js';
 import { showRounds, showMine } from '../../kit/play-common.js';
 import { el, footer, cloudStatus, offlineReady } from '../../kit/ui.js';
+import { play, soundSwitch } from '../../kit/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const g = { round: null, seed: 0, board: null, rng: null, moves: [], score: 0, done: false, fresh: -1 };
@@ -33,10 +34,11 @@ function move(dir) {
   const r = D.slide(g.board, dir);
   if (!r.moved) return;
   const before = r.board.slice();
+  if (r.gained) play('pop', Math.min(1, Math.log2(r.gained) / 11)); else play('tick', 0.4);
   g.board = r.board; g.score += r.gained; D.spawn(g.board, g.rng); g.moves.push(dir);
   g.fresh = g.board.findIndex((v, k) => v && !before[k]);
   draw();
-  if (D.isOver(g.board)) finish();
+  if (D.isOver(g.board)) { play('lose'); finish(); }
 }
 
 async function finish() {
@@ -68,6 +70,6 @@ $('board').addEventListener('pointercancel', () => { t0 = null; });
 document.querySelectorAll('#pad button').forEach((b) => b.addEventListener('click', () => move(Number(b.dataset.d))));
 $('new-game').addEventListener('click', () => start());
 $('hand-in').addEventListener('click', finish);
-footer(); offlineReady('../../');
+footer(); offlineReady('../../'); soundSwitch();
 start(); showMine(D.GAME, $('mine'), describe);
 cloudStatus($('cloud'), () => { showRounds(D.GAME, $('rounds'), describe, (round) => { start({ round, seed: round.seed }); $('play').scrollIntoView({ behavior: 'smooth' }); }, 'Doubles'); showMine(D.GAME, $('mine'), describe); });

@@ -10,6 +10,7 @@ import { timeLeft } from '../../kit/rounds.js';
 import { refill, take, packSize } from '../../kit/puzzles.js';
 import { showRounds, showMine } from '../../kit/play-common.js';
 import { el, footer, cloudStatus, offlineReady } from '../../kit/ui.js';
+import { play, soundSwitch } from '../../kit/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const g = { round: null, seed: 0, params: null, clues: null, n: 0, grid: null, cross: null, moves: [], cross_mode: false, done: false };
@@ -63,9 +64,9 @@ function tap(r, c) {
   if (g.cross_mode) { toggleCross(r, c); return; }
   if (g.cross[r][c]) return;
   const v = g.grid[r][c] ? 0 : 1;
-  g.grid[r][c] = v; g.moves.push([r, c, v]);
+  g.grid[r][c] = v; g.moves.push([r, c, v]); play('tick', v ? 0.6 : 0.3);
   draw();
-  if (N.matches(g.grid, g.clues)) finish();
+  if (N.matches(g.grid, g.clues)) { play('win'); finish(); }
 }
 
 async function finish() {
@@ -96,7 +97,7 @@ $('size').addEventListener('change', showPack);
 $('new-game').addEventListener('click', () => start());
 $('mode-fill').addEventListener('click', () => mode(false));
 $('mode-cross').addEventListener('click', () => mode(true));
-footer(); offlineReady('../../');
+footer(); offlineReady('../../'); soundSwitch();
 start(); showMine(N.GAME, $('mine'), describe);
 const playIt = (round) => { start({ round, entry: { seed: round.seed, ...round.puzzle }, params: round.params }); $('play').scrollIntoView({ behavior: 'smooth' }); };
 cloudStatus($('cloud'), async (s) => {

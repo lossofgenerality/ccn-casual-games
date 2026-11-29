@@ -11,6 +11,7 @@ import { enqueue, flush, newRecordId } from '../../kit/queue.js';
 import { timeLeft } from '../../kit/rounds.js';
 import { showRounds, showMine } from '../../kit/play-common.js';
 import { el, footer, cloudStatus, offlineReady } from '../../kit/ui.js';
+import { play, loop, soundSwitch } from '../../kit/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const describe = () => 'the stack';
@@ -82,9 +83,10 @@ function landed(h, oldTop, axis, pos) {
     const m = slabMesh(t, h + 1); m.userData = { v: new THREE.Vector3(axis === 0 ? Math.sign(pos) * 1.2 : 0, 0, axis === 1 ? Math.sign(pos) * 1.2 : 0), spin: Math.sign(pos) * 1.5, life: 2 };
     st.scene.add(m); falling.push(m);
   };
-  if (c.lost) { fall(oldTop[a] + pos, oldTop[a + 1] + pos); slab.visible = false; note('Missed'); return; }
+  if (c.lost) { fall(oldTop[a] + pos, oldTop[a + 1] + pos); slab.visible = false; note('Missed'); play('crash'); return; }
   stackG.remove(slab);
   stackG.add(slabMesh(s.top, h + 1));
+  if (c.perfect) play('chime', Math.min(9, s.streak - 1)); else { play('hit', 0.7); play('break', 0.3); }
   if (c.perfect) { glow.scale.set((s.top[1] - s.top[0]) * U + 0.5, (s.top[3] - s.top[2]) * U + 0.5, 1); glow.position.set(centre(s.top[0], s.top[1]), (h + 1) * SH + 0.01, centre(s.top[2], s.top[3])); glow.material.opacity = 0.9; note(s.streak > 1 ? `Perfect ×${s.streak}` : 'Perfect'); }
   else fall(c.from, c.to);
   slab = slabMesh(s.top, h + 2); stackG.add(slab);
@@ -138,6 +140,6 @@ $('go').addEventListener('click', () => (clock.running ? pause() : run()));
 $('end').addEventListener('click', () => { if (g.started && !g.done) finish(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && clock.running) pause(); });
 addEventListener('resize', () => draw(0));
-footer(); offlineReady('../../');
+footer(); offlineReady('../../'); soundSwitch();
 newGame(); showMine(K.GAME, $('mine'), describe);
 cloudStatus($('cloud'), () => { showRounds(K.GAME, $('rounds'), describe, (round) => { newGame({ round, seed: round.seed }); $('play').scrollIntoView({ behavior: 'smooth' }); }, 'Sky Stack'); showMine(K.GAME, $('mine'), describe); });

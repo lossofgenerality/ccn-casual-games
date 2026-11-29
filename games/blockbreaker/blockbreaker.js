@@ -11,6 +11,7 @@ import { enqueue, flush, newRecordId } from '../../kit/queue.js';
 import { timeLeft } from '../../kit/rounds.js';
 import { showRounds, showMine } from '../../kit/play-common.js';
 import { el, footer, cloudStatus, offlineReady } from '../../kit/ui.js';
+import { play, loop, soundSwitch } from '../../kit/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const describe = (p) => `level ${p.level}`;
@@ -81,15 +82,23 @@ function tick() {
   let dir = null;
   if (w !== g.dir) { dir = w; g.dir = w; g.moves.push([s.tick + 1, w]); }
   g.prev = [s.x, s.y, s.px];
-  const hp = s.bricks.map((b) => b.hp);
+  const hp = s.bricks.map((b) => b.hp), v0 = [s.vx, s.vy];
   B.step(s, dir);
+  let broke = false, struck = false;
   if (st.ok) {
     s.bricks.forEach((b, i) => {
       if (b.hp === hp[i]) return;
       const m = meshes[i];
+      if (b.hp === 0) broke = true; else struck = true;
       if (b.hp === 0) { m.visible = false; fx.burst(m.position.clone(), ROWS[b.row % ROWS.length], 12, 3); }
       else { m.material = rowMats[b.row % ROWS.length][b.hp - 1]; m.scale.y = 0.32 + 0.08 * b.hp; m.position.y = m.scale.y / 2; }
     });
+    if (broke) play('break', 0.6); else if (struck) play('hit', 0.6);
+    else if (s.event === 'paddle') play('bounce', 0.6);
+    else if (s.event === 'serve') play('swish');
+    else if (!s.serving && (v0[0] * s.vx < 0 || v0[1] * s.vy < 0)) play('tick', 0.5);
+    if (s.event === 'lost' || (s.over && !s.cleared)) play(s.over ? 'lose' : 'fall');
+    if (s.event === 'cleared') play('win');
     if (s.event === 'lost') note(s.lives === 1 ? 'Last ball' : `${s.lives} balls left`);
     if (s.event === 'cleared') note('Wall cleared!');
   }
@@ -157,6 +166,6 @@ $('go').addEventListener('click', () => (clock.running ? pause() : run()));
 $('end').addEventListener('click', () => { if (g.started && !g.done) finish(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && clock.running) pause(); });
 addEventListener('resize', () => draw(0));
-footer(); offlineReady('../../');
+footer(); offlineReady('../../'); soundSwitch();
 newGame(); showMine(B.GAME, $('mine'), describe);
 cloudStatus($('cloud'), () => { showRounds(B.GAME, $('rounds'), describe, (round) => { newGame({ round, seed: round.seed, params: round.params }); $('play').scrollIntoView({ behavior: 'smooth' }); }, 'Block Breaker 3D'); showMine(B.GAME, $('mine'), describe); });

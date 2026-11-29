@@ -11,6 +11,7 @@ import { getPlayer, register } from '../../kit/player.js';
 import { enqueue, listRecords, flush, newRecordId } from '../../kit/queue.js';
 import { getRounds, getRound, timeLeft } from '../../kit/rounds.js';
 import { el, footer, cloudStatus, offlineReady } from '../../kit/ui.js';
+import { play, soundSwitch } from '../../kit/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -74,16 +75,16 @@ function choose(peg) {
   if (game.done) return;
   game.cursor = peg;
   if (game.lifted === null) {
-    if (H.topDisc(game.pos, peg) !== 0) game.lifted = peg;
+    if (H.topDisc(game.pos, peg) !== 0) { game.lifted = peg; play('tick', 0.6); }
   } else if (game.lifted === peg) {
     game.lifted = null;
   } else if (H.isLegal(game.pos, game.lifted, peg)) {
     game.pos = H.applyMove(game.pos, game.lifted, peg);
-    game.moves.push([game.lifted, peg]);
+    game.moves.push([game.lifted, peg]); play('hit', 0.5);
     game.lifted = null;
-    if (H.isSolved(game.pos)) finish();
+    if (H.isSolved(game.pos)) { play('win'); finish(); }
   } else {
-    flashRefusal();
+    flashRefusal(); play('bounce', 0.2);
     return;
   }
   draw();
@@ -209,7 +210,7 @@ $('new-game').addEventListener('click', () => newGame());
 $('restart').addEventListener('click', () => newGame({ round: game.round, seed: game.seed, params: game.params }));
 $('hint').addEventListener('click', hint);
 footer();
-offlineReady('../../');
+offlineReady('../../'); soundSwitch();
 newGame();
 showMine();
 cloudStatus($('cloud'), (s) => { cloudState = s; showRounds(); showMine(); });

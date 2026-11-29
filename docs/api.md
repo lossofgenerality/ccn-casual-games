@@ -308,6 +308,21 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 5. **`holdInput(target, keys)`:** `held()`, and `taps()`, the presses begun since it was last asked, so that a quick tap between two ticks is not lost.
 6. **`bursts(scene)`:** pieces that fly and fall, for show only; **`toRadians(a, full)`**.
 
+## 9d6. `kit/sound.js`: the sounds
+
+Every sound is made in code with the browser's Web Audio: there are no sound files, so the games stay small and play offline with sound. Sounds are for the player only. They decide nothing, are not in records, and the CCN Cloud never hears them.
+
+| Call | What it does |
+|---|---|
+| `play(name, k)` | Plays a named sound. `k` (0 to 1) is its strength; for `chime` it is the step up the scale (a streak). The same sound is not repeated within 35 ms. Silent until the player's first touch or key (browsers require it), and when the switch is off. |
+| `loop(kind)` | A continuous sound, `'roll'` (a rolling marble) or `'wind'`. Returns `{ set(level), stop() }`; `level` 0 to 1 sets its loudness and pitch. |
+| `soundOn()` | Whether sound is on. |
+| `soundSwitch()` | Adds the "♪ Sound on/off" button to the game's score row (`.hud`), or to the page. The choice is kept on the device (`localStorage` key `ccng.sound`). |
+
+The sounds: `hit` (a solid knock), `break` (a brittle break), `bounce`, `tick`, `pop`, `chime`, `whoosh`, `fire` (the cannon), `crash`, `fall`, `win`, `lose`, `swish`.
+
+Where each game plays them: Ring Tower (fire, hit, break, crash, win); Sky Stack (hit and a small break for a cut, chime climbing with the streak for a perfect drop, crash for a miss); Spiral Drop (bounce, whoosh and chime through gaps, break for a smash, crash, win); Neon Slope (whoosh past each row of blocks, chime every 25 rows, crash); Tilt Maze (hit against walls by speed, a rolling loop, fall, win); Sky Flyer (wind loop, chime through rings, pop for the centre, win or lose); Block Breaker 3D (bounce on the paddle, tick on walls, hit and break on bricks, swish for a serve, fall, lose, win); Snake (pop, crash); Doubles (pop for a merge, lose); Hanoi (tick, hit, win); Mines (tick, crash, win); Sudoku, Nonograms, Tangram (tick or hit, win). Life has no sounds.
+
 ## 9e. `kit/play-common.js`: parts of the game pages
 
 1. **`showRounds(game, box, describe, onPlay, name)`**, **`playRound(id, box, onPlay)`**, **`askToRegister()`**, **`showMine(game, box, describe)`**.

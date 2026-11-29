@@ -12,6 +12,7 @@ import { enqueue, flush, newRecordId } from '../../kit/queue.js';
 import { timeLeft } from '../../kit/rounds.js';
 import { showRounds, showMine } from '../../kit/play-common.js';
 import { el, footer, cloudStatus, offlineReady } from '../../kit/ui.js';
+import { play, loop, soundSwitch } from '../../kit/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const describe = (p) => `level ${p.level}`;
@@ -66,6 +67,7 @@ function build() {
 
 // ---------- a game ----------
 const clock = new TickClock(F.TICKS_PER_SECOND, tick, draw);
+const wind = loop('wind');
 const input = { drag: null, keys: { up: 0, down: 0, left: 0, right: 0 } };
 
 function newGame({ round = null, seed = null, params = null } = {}) {
@@ -78,7 +80,7 @@ function newGame({ round = null, seed = null, params = null } = {}) {
   build(); hud(); draw(0);
 }
 function run() { if (g.done) newGame({ params: g.params }); if (clock.running) return; g.started = true; $('end').disabled = false; $('go').textContent = '⏸ Pause'; clock.start(); }
-function pause() { clock.stop(); $('go').textContent = '▶ Go on'; draw(0); }
+function pause() { wind.set(0); clock.stop(); $('go').textContent = '▶ Go on'; draw(0); }
 function note(text) { const n = $('note'); n.textContent = text; n.classList.add('show'); requestAnimationFrame(() => setTimeout(() => n.classList.remove('show'), 450)); }
 
 /** The steer wanted now, from the drag or the keys, in steps of 10: right and up are positive. */
@@ -93,11 +95,14 @@ function tick() {
   let steer = null;
   if (w[0] !== g.steer[0] || w[1] !== g.steer[1]) { steer = w; g.steer = w; g.moves.push([s.tick + 1, w[0], w[1]]); }
   g.prev = [s.x, s.y, s.z];
+  wind.set(0.5 + 0.5 * Math.min(1, Math.hypot(s.vx, s.vy) / F.MAX_SIDE));
   const at = s.next;
   F.step(s, steer);
   if (st.ok && s.event) {
     const m = rings[at];
-    if (s.event === 'miss') { m.material = missMat; note('Missed'); }
+    if (s.event === 'miss') { m.material = missMat; note('Missed'); play('hit', 0.25); }
+    else { play('chime', Math.min(9, s.streak - 1)); if (s.event === 'centre') play('pop', 0.9); }
+    if (s.over) play(s.passed >= 25 ? 'win' : 'lose');
     else { m.material = doneMat.clone(); m.userData.pulse = 1; note(s.event === 'centre' ? (s.streak > 1 ? `Bullseye ×${s.streak}` : 'Bullseye') : s.streak > 1 ? `×${s.streak}` : 'Through'); }
     if (rings[s.next]) rings[s.next].material = nextMat;
   }
@@ -129,7 +134,7 @@ function hud() { const s = g.s; $('score').textContent = `Score: ${F.score(s)}`;
 
 async function finish() {
   if (g.done) return;
-  clock.stop(); g.done = true; $('go').textContent = '▶ Fly again'; $('end').disabled = true;
+  clock.stop(); wind.set(0); g.done = true; $('go').textContent = '▶ Fly again'; $('end').disabled = true;
   const s = g.s;
   const record = { format: 'ccng-record-1', game: F.GAME, rules: RELEASE, round: g.round ? g.round.id : null, seed: g.seed, params: g.params, moves: g.moves, ticks: s.tick };
   const res = F.replay(record);
@@ -165,6 +170,6 @@ $('go').addEventListener('click', () => (clock.running ? pause() : run()));
 $('end').addEventListener('click', () => { if (g.started && !g.done) finish(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && clock.running) pause(); });
 addEventListener('resize', () => draw(0));
-footer(); offlineReady('../../');
+footer(); offlineReady('../../'); soundSwitch();
 newGame(); showMine(F.GAME, $('mine'), describe);
 cloudStatus($('cloud'), () => { showRounds(F.GAME, $('rounds'), describe, (round) => { newGame({ round, seed: round.seed, params: round.params }); $('play').scrollIntoView({ behavior: 'smooth' }); }, 'Sky Flyer'); showMine(F.GAME, $('mine'), describe); });

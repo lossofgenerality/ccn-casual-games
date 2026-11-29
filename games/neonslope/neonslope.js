@@ -11,6 +11,7 @@ import { enqueue, flush, newRecordId } from '../../kit/queue.js';
 import { timeLeft } from '../../kit/rounds.js';
 import { showRounds, showMine } from '../../kit/play-common.js';
 import { el, footer, cloudStatus, offlineReady } from '../../kit/ui.js';
+import { play, loop, soundSwitch } from '../../kit/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const describe = () => 'the slope';
@@ -85,9 +86,9 @@ function tick() {
   const before = Math.floor(s.z / N.ROW);
   N.step(s, steer);
   if (st.ok) {
-    if (Math.floor(s.z / N.ROW) !== before) syncRows();
-    if (s.over) { g.flash = 1; fx.burst(new THREE.Vector3(s.x * S, 0.2, -s.z * S), PALETTE.orange, 24, 4); ball.visible = false; note('Crash!'); }
-    else if (Math.floor(s.z / N.ROW) % 25 === 0 && Math.floor(s.z / N.ROW) !== before) note(`${Math.floor(s.z / N.ROW)} rows`);
+    if (Math.floor(s.z / N.ROW) !== before) { syncRows(); if (!s.over && N.row(s, Math.floor(s.z / N.ROW)).length) play('whoosh', Math.min(1, N.speedAt(s.tick) / 600)); }
+    if (s.over) { play('crash'); g.flash = 1; fx.burst(new THREE.Vector3(s.x * S, 0.2, -s.z * S), PALETTE.orange, 24, 4); ball.visible = false; note('Crash!'); }
+    else if (Math.floor(s.z / N.ROW) % 25 === 0 && Math.floor(s.z / N.ROW) !== before && (play('chime', Math.min(9, Math.floor(s.z / N.ROW) / 25 - 1)), true)) note(`${Math.floor(s.z / N.ROW)} rows`);
   }
   hud();
   if (s.over || s.tick >= N.MAX_TICKS) finish();
@@ -162,6 +163,6 @@ $('go').addEventListener('click', () => (clock.running ? pause() : run()));
 $('end').addEventListener('click', () => { if (g.started && !g.done) finish(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && clock.running) pause(); });
 addEventListener('resize', () => draw(0));
-footer(); offlineReady('../../');
+footer(); offlineReady('../../'); soundSwitch();
 newGame(); showMine(N.GAME, $('mine'), describe);
 cloudStatus($('cloud'), () => { showRounds(N.GAME, $('rounds'), describe, (round) => { newGame({ round, seed: round.seed }); $('play').scrollIntoView({ behavior: 'smooth' }); }, 'Neon Slope'); showMine(N.GAME, $('mine'), describe); });

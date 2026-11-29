@@ -11,6 +11,7 @@ import { enqueue, flush, newRecordId } from '../../kit/queue.js';
 import { timeLeft } from '../../kit/rounds.js';
 import { showRounds, showMine } from '../../kit/play-common.js';
 import { el, footer, cloudStatus, offlineReady } from '../../kit/ui.js';
+import { play, loop, soundSwitch } from '../../kit/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const describe = (p) => `level ${p.level}`;
@@ -61,6 +62,7 @@ function build() {
 
 // ---------- a game ----------
 const clock = new TickClock(T.TICKS_PER_SECOND, tick, draw);
+const rolling = loop('roll');
 const input = { drag: null, keys: { up: 0, down: 0, left: 0, right: 0 } };
 
 function newGame({ round = null, seed = null, params = null } = {}) {
@@ -73,7 +75,7 @@ function newGame({ round = null, seed = null, params = null } = {}) {
   build(); hud(); draw(0);
 }
 function run() { if (g.done) newGame({ params: g.params }); if (clock.running) return; g.started = true; $('end').disabled = false; $('go').textContent = '⏸ Pause'; clock.start(); }
-function pause() { clock.stop(); $('go').textContent = '▶ Go on'; draw(0); }
+function pause() { rolling.set(0); clock.stop(); $('go').textContent = '▶ Go on'; draw(0); }
 function note(text) { const n = $('note'); n.textContent = text; n.classList.add('show'); requestAnimationFrame(() => setTimeout(() => n.classList.remove('show'), 500)); }
 
 /** The tilt wanted now, from the drag or the keys, in steps of 10, each -100 to 100. */
@@ -88,7 +90,12 @@ function tick() {
   let tilt = null;
   if (w[0] !== g.tilt[0] || w[1] !== g.tilt[1]) { tilt = w; g.tilt = w; g.moves.push([s.tick + 1, w[0], w[1]]); }
   g.prevX = s.x; g.prevY = s.y;
+  const v0 = [s.vx, s.vy];
   T.step(s, tilt);
+  for (const k of [0, 1]) { const a = v0[k], b = k ? s.vy : s.vx; if (a * b < 0 && Math.abs(a) > 18) play('hit', Math.min(1, Math.abs(a) / T.MAX_SPEED)); }
+  rolling.set(s.over ? 0 : Math.hypot(s.vx, s.vy) / T.MAX_SPEED);
+  if (s.event === 'fall') { play('fall'); rolling.set(0); }
+  if (s.event === 'goal') { play('win'); rolling.set(0); }
   if (st.ok && s.event === 'fall') { g.prevX = s.x; g.prevY = s.y; note('Into a hole: back to the start'); }
   if (st.ok && s.event === 'goal') { note('Goal!'); fx.burst(goalRing.getWorldPosition(new THREE.Vector3()), PALETTE.orange, 30, 3); }
   hud();
@@ -114,7 +121,7 @@ function hud() { $('time').textContent = `Time: ${(g.s.tick / T.TICKS_PER_SECOND
 
 async function finish() {
   if (g.done) return;
-  clock.stop(); g.done = true; $('go').textContent = '▶ Play again'; $('end').disabled = true;
+  clock.stop(); rolling.set(0); g.done = true; $('go').textContent = '▶ Play again'; $('end').disabled = true;
   const s = g.s;
   const record = { format: 'ccng-record-1', game: T.GAME, rules: RELEASE, round: g.round ? g.round.id : null, seed: g.seed, params: g.params, moves: g.moves, ticks: s.tick };
   const res = T.replay(record);
@@ -150,6 +157,6 @@ $('go').addEventListener('click', () => (clock.running ? pause() : run()));
 $('end').addEventListener('click', () => { if (g.started && !g.done) finish(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && clock.running) pause(); });
 addEventListener('resize', () => draw(0));
-footer(); offlineReady('../../');
+footer(); offlineReady('../../'); soundSwitch();
 newGame(); showMine(T.GAME, $('mine'), describe);
 cloudStatus($('cloud'), () => { showRounds(T.GAME, $('rounds'), describe, (round) => { newGame({ round, seed: round.seed, params: round.params }); $('play').scrollIntoView({ behavior: 'smooth' }); }, 'Tilt Maze'); showMine(T.GAME, $('mine'), describe); });

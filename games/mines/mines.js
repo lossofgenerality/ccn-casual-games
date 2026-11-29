@@ -10,6 +10,7 @@ import { enqueue, listRecords, flush, newRecordId } from '../../kit/queue.js';
 import { getRounds, getRound, timeLeft } from '../../kit/rounds.js';
 import { refill, take, packSize } from '../../kit/puzzles.js';
 import { el, footer, cloudStatus, offlineReady } from '../../kit/ui.js';
+import { play, soundSwitch } from '../../kit/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const g = { round: null, seed: 0, params: null, b: null, open: null, flags: null, moves: [], over: false, checked: false, flagMode: false };
@@ -66,10 +67,10 @@ function flag(k) { if (g.over || g.open[k]) return; g.flags[k] = g.flags[k] ? 0 
 function uncover(k) {
   if (g.over || g.open[k] || g.flags[k]) return;
   g.moves.push([Math.floor(k / g.b.cols), k % g.b.cols]);
-  if (g.b.mine[k]) { g.over = true; draw(k); finish(); return; }
-  M.uncover(g.b, g.open, k);
+  if (g.b.mine[k]) { play('crash'); g.over = true; draw(k); finish(); return; }
+  M.uncover(g.b, g.open, k); play('tick', 0.6);
   const opened = g.open.reduce((a, x) => a + x, 0);
-  if (opened === g.b.rows * g.b.cols - g.b.mines) g.over = true;
+  if (opened === g.b.rows * g.b.cols - g.b.mines) { g.over = true; play('win'); }
   draw();
   if (g.over) finish();
 }
@@ -144,7 +145,7 @@ $('level').addEventListener('change', showPack);
 $('new-game').addEventListener('click', () => newGame());
 $('restart').addEventListener('click', () => newGame({ round: g.round, seed: g.seed, params: g.params, checked: g.checked }));
 $('flag').addEventListener('click', () => { g.flagMode = !g.flagMode; $('flag').setAttribute('aria-pressed', String(g.flagMode)); });
-footer(); offlineReady('../../');
+footer(); offlineReady('../../'); soundSwitch();
 newGame(); showMine();
 cloudStatus($('cloud'), async (s) => {
   if (s === 'connected') for (const lv of Object.keys(M.LEVELS)) await refill('mines', paramsOf(lv), 3, lv === 'hard' ? 2 : 5);

@@ -10,6 +10,7 @@ import { timeLeft } from '../../kit/rounds.js';
 import { refill, take, packSize } from '../../kit/puzzles.js';
 import { showRounds, showMine } from '../../kit/play-common.js';
 import { el, footer, cloudStatus, offlineReady } from '../../kit/ui.js';
+import { play, soundSwitch } from '../../kit/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const g = { round: null, seed: 0, params: null, givensString: '', givens: null, grid: null, notes: null, moves: [], sel: 0, notesMode: false, done: false };
@@ -62,10 +63,10 @@ function put(d) {
   if (g.givens[r][c]) return;
   if (g.notesMode && d) { const n = g.notes[g.sel]; n.has(d) ? n.delete(d) : n.add(d); draw(); return; }
   if (g.grid[r][c] === d) return;
-  g.grid[r][c] = d; g.moves.push([r, c, d]);
+  g.grid[r][c] = d; g.moves.push([r, c, d]); play('tick', d ? 0.6 : 0.3);
   if (d) g.notes[g.sel].clear();
   draw();
-  if (S.isSolved(g.grid)) finish();
+  if (S.isSolved(g.grid)) { play('win'); finish(); }
 }
 
 async function finish() {
@@ -100,7 +101,7 @@ $('grid').addEventListener('keydown', (e) => {
 for (const [k, l] of Object.entries(S.LEVELS)) $('level').append(el('option', { value: k }, `${l.name}: ${l.givens} given`));
 $('level').addEventListener('change', showPack);
 $('new-game').addEventListener('click', () => start());
-build(); footer(); offlineReady('../../');
+build(); footer(); offlineReady('../../'); soundSwitch();
 start(); showMine(S.GAME, $('mine'), describe);
 const playIt = (round) => { start({ round, entry: { seed: round.seed, givens: round.puzzle.givens }, params: round.params }); $('play').scrollIntoView({ behavior: 'smooth' }); };
 cloudStatus($('cloud'), async (s) => {

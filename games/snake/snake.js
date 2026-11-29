@@ -9,6 +9,7 @@ import { enqueue, flush, newRecordId } from '../../kit/queue.js';
 import { timeLeft } from '../../kit/rounds.js';
 import { showRounds, showMine } from '../../kit/play-common.js';
 import { el, footer, cloudStatus, offlineReady } from '../../kit/ui.js';
+import { play, soundSwitch } from '../../kit/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const cv = $('board'), ctx = cv.getContext('2d');
@@ -30,7 +31,10 @@ function tick() {
   let turn = null;
   while (g.queue.length) { const d = g.queue.shift(); if (S.isTurn(g.s, d)) { turn = d; break; } }
   if (turn !== null) g.moves.push([g.s.tick + 1, turn]);
+  const ate = g.s.eaten;
   S.step(g.s, turn);
+  if (g.s.eaten > ate) play('pop', Math.min(1, 0.3 + g.s.eaten / 30));
+  if (g.s.over) play('crash');
   draw();
   if (g.s.over) finish();
 }
@@ -79,6 +83,6 @@ $('size').addEventListener('change', () => newGame());
 $('go').addEventListener('click', () => (g.timer ? stop() : run()));
 addEventListener('resize', () => g.s && draw());
 document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
-footer(); offlineReady('../../');
+footer(); offlineReady('../../'); soundSwitch();
 newGame(); showMine(S.GAME, $('mine'), describe);
 cloudStatus($('cloud'), () => { showRounds(S.GAME, $('rounds'), describe, (round) => { newGame({ round, seed: round.seed, params: round.params }); $('play').scrollIntoView({ behavior: 'smooth' }); }, 'Snake'); showMine(S.GAME, $('mine'), describe); });
