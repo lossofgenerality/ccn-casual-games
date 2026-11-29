@@ -40,8 +40,21 @@ export const CHOICES = {
   makeup:   { none: 'None', blush: 'Blush', freckles: 'Freckles', clown: 'Clown greasepaint' },
   neckwear: { none: 'None', tie: 'Tie', bowtie: 'Bow tie', scarf: 'Scarf', ruff: 'Clown ruff' },
   back:     { none: 'None', backpack: 'Backpack', cape: 'Cape', tank: 'Air tank' },
-  motion:   { idle: 'Idle', walk: 'Walk', run: 'Run', agree: 'Nod', headShake: 'Shake the head', sad_pose: 'Sad', sneak_pose: 'Sneak', tpose: 'T-pose (no motion)' },
+  base:     { 'shell-female': 'Shell, female', 'shell-male': 'Shell, male', xbot: 'Mannequin (X Bot)' },
+  // every motion of every base; each base plays those it has (MOTIONS_OF), and any other as idle
+  motion:   { idle: 'Idle', walk: 'Walk', run: 'Run', sprint: 'Sprint', formal: 'Walk, formal', jump: 'Jump', dance: 'Dance', talk: 'Talk',
+              wave: 'Reach out', punch: 'Punch', crouch: 'Crouch', sit: 'Sit', swim: 'Swim', agree: 'Nod', headShake: 'Shake the head',
+              sad_pose: 'Sad', sneak_pose: 'Sneak', tpose: 'T-pose (no motion)' },
 };
+
+/** The motions each base has (the rest are played as idle). */
+export const MOTIONS_OF = {
+  'shell-female': ['idle', 'walk', 'run', 'sprint', 'formal', 'jump', 'dance', 'talk', 'wave', 'punch', 'crouch', 'sit', 'swim', 'tpose'],
+  'shell-male': ['idle', 'walk', 'run', 'sprint', 'formal', 'jump', 'dance', 'talk', 'wave', 'punch', 'crouch', 'sit', 'swim', 'tpose'],
+  xbot: ['idle', 'walk', 'run', 'agree', 'headShake', 'sad_pose', 'sneak_pose', 'tpose'],
+};
+/** Bases whose clothes and face are painted by the studio; on the others (the shells) only the body and the accessories are made. */
+export const PAINTED = new Set(['xbot']);
 
 /** The colours of a description, and their defaults. */
 export const COLOURS = {
@@ -65,7 +78,7 @@ export function blank() {
   const body = {}; for (const [k, v] of Object.entries(BODY)) body[k] = v[2];
   const first = (c) => Object.keys(CHOICES[c])[0];
   return {
-    format: FORMAT, version: FORMAT_VERSION, name: 'New character', base: 'xbot',
+    format: FORMAT, version: FORMAT_VERSION, name: 'New character', base: 'shell-female',
     body, colours: { ...COLOURS },
     top: { pattern: 'plain', sleeves: first('sleeves'), length: first('topLength'), belt: false },
     bottom: { style: first('bottom'), pattern: 'plain' },
@@ -85,6 +98,7 @@ const text = (v, d, n = 60) => (typeof v === 'string' && v.trim() ? v.replace(/[
 export function normalise(input) {
   const s = input && typeof input === 'object' ? input : {}, d = blank(), o = blank();
   o.name = text(s.name, d.name);
+  o.base = pick(s.base, 'base', d.base);
   for (const k of Object.keys(BODY)) o.body[k] = num(s.body?.[k], BODY[k]);
   for (const k of Object.keys(COLOURS)) o.colours[k] = colour(s.colours?.[k], d.colours[k]);
   o.top = { pattern: pick(s.top?.pattern, 'pattern', 'plain'), sleeves: pick(s.top?.sleeves, 'sleeves', d.top.sleeves), length: pick(s.top?.length, 'topLength', d.top.length), belt: s.top?.belt === true };
@@ -126,6 +140,6 @@ export function random(seed = Date.now()) {
   Object.assign(s.colours, { skin: skins[Math.floor(r() * skins.length)], hair: hairs[Math.floor(r() * hairs.length)], top: c(), top2: c(), bottom: c(), bottom2: c(), shoes: c(), hat: c(), neckwear: c(), back: c() });
   s.top.pattern = one('pattern'); s.top.sleeves = one('sleeves'); s.bottom.style = one('bottom'); s.shoes = one('shoes');
   s.hair = one('hair'); s.hat = r() < 0.5 ? 'none' : one('hat'); s.glasses = r() < 0.6 ? 'none' : one('glasses');
-  s.neckwear = r() < 0.5 ? 'none' : one('neckwear'); s.face.mouth = one('mouth'); s.name = 'Surprise ' + (seed % 10000);
+  s.neckwear = r() < 0.5 ? 'none' : one('neckwear'); s.face.mouth = one('mouth'); s.name = 'Surprise ' + (seed % 10000); s.base = 'xbot';
   return normalise(s);
 }

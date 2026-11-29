@@ -3,10 +3,13 @@
 // © Computational Classnotes · CC BY-NC-SA 4.0
 import { blank, normalise } from './character-spec.js';
 
-const make = (o) => { const s = blank(); for (const [k, v] of Object.entries(o)) s[k] = (v && typeof v === 'object' && !Array.isArray(v)) ? { ...s[k], ...v } : v; return normalise(s); };
+// The shells (the plain human figures) start from scratch; the dressed samples are made on the mannequin, whose clothes are painted.
+const make = (o) => { const s = blank(); s.base = 'xbot'; for (const [k, v] of Object.entries(o)) s[k] = (v && typeof v === 'object' && !Array.isArray(v)) ? { ...s[k], ...v } : v; return normalise(s); };
 
 export const SAMPLES = [
-  { id: 'scratch', label: 'From scratch', spec: make({ name: 'New character', colours: { top: '#ffffff', bottom: '#5b6672', shoes: '#17202b', hair: '#3a2414' } }) },
+  { id: 'shell-female', label: 'From scratch: the shell, female', spec: make({ base: 'shell-female', name: 'New character', hair: 'bald', colours: { skin: '#c98e66' } }) },
+  { id: 'shell-male', label: 'From scratch: the shell, male', spec: make({ base: 'shell-male', name: 'New character', hair: 'bald', colours: { skin: '#c98e66' } }) },
+  { id: 'scratch', label: 'From scratch: the mannequin', spec: make({ name: 'New character', colours: { top: '#ffffff', bottom: '#5b6672', shoes: '#17202b', hair: '#3a2414' } }) },
   { id: 'pip', label: 'Mr Pip, the clown', spec: make({
     name: 'Mr Bartholomew Pip', body: { head: 1.08, belly: 1.15 },
     colours: { skin: '#f2c2a0', top: '#0b3dff', top2: '#ffe600', bottom: '#ff0a2a', bottom2: '#ffffff', shoes: '#e0001b', hair: '#ff8a00', hat: '#111111', gloves: '#ffffff', neckwear: '#ff0a2a' },

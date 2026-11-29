@@ -21,7 +21,7 @@ ok(eq(S.normalise(S.normalise({ body: { legs: 9 } })), S.normalise({ body: { leg
 
 // 2
 const odd = S.normalise({ name: '  <b>Al</b>\u0007 ', body: { legs: 9, head: -3, arms: 'x', torso: NaN }, colours: { top: 'red', skin: '#ABCDEF', hair: '#12345' },
-  top: { pattern: 'paisley', sleeves: 'short', belt: 'yes' }, hair: 'toupee', hat: 'top', motion: 'dance',
+  top: { pattern: 'paisley', sleeves: 'short', belt: 'yes' }, hair: 'toupee', hat: 'top', motion: 'tango',
   pose: { LeftArm: [0, 0, 400], Nowhere: [1, 2, 3], Head: [0, 0, 0], Spine: 'x' }, face: { eyeSize: 99 } });
 ok(odd.body.legs === S.BODY.legs[1] && odd.body.head === S.BODY.head[0], 'clamped to range');
 ok(odd.body.arms === 1 && odd.body.torso === 1, 'not numbers: defaults');
@@ -45,8 +45,10 @@ for (const s of SAMPLES) {
   ids.add(s.id); names.add(JSON.stringify(s.spec));
 }
 ok(ids.size === SAMPLES.length && names.size === SAMPLES.length, 'samples distinct');
-ok(SAMPLES.length >= 8, 'at least eight samples');
-const scratch = SAMPLES.find((s) => s.id === 'scratch').spec;
+ok(SAMPLES.length >= 10, 'at least ten samples');
+const scratch = SAMPLES.find((s) => s.id === 'scratch').spec; ok(SAMPLES.find((s) => s.id === 'shell-female').spec.base === 'shell-female' && SAMPLES.find((s) => s.id === 'shell-male').spec.base === 'shell-male' && scratch.base === 'xbot', 'the shells and the mannequin as bases');
+ok(S.normalise({}).base === 'shell-female' && S.normalise({ base: 'robot' }).base === 'shell-female' && S.normalise({ base: 'xbot' }).base === 'xbot', 'base checked');
+for (const [b, list] of Object.entries(S.MOTIONS_OF)) ok(list.every((m) => Object.hasOwn(S.CHOICES.motion, m)) && Object.hasOwn(S.CHOICES.base, b), `motions of ${b} are known`);
 ok(eq(scratch.body, b.body) && scratch.hat === 'none' && scratch.top.pattern === 'plain', 'from scratch is the plain figure');
 
 // 4

@@ -1,6 +1,6 @@
 # CCN Casual Games · Bugs and their fixes
 
-*CCNG 1.0a1 · updated 29 November 2026, 17:05 (Europe/Dublin)*
+*CCNG 1.0a1 · updated 29 November 2026, 22:31 (Europe/Dublin)*
 
 > By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)
 > AI System Programming Laboratory
@@ -34,6 +34,7 @@
 | [B19](B19-clown-shoulders.md) | 29 November 2026, 15:05 | Clown Run: the clown's shoulders in skin colour | fixed | `56bf80e` |
 | [B20](B20-humanoid-before-release.md) | 29 November 2026, 15:15 | Humanoid Laboratory: six faults caught before the first push | fixed, before release | `ba7ca45` |
 | [B21](B21-humanoid-throbbing-head.md) | 29 November 2026, 16:46 | Humanoid Laboratory: the throbbing head | fixed | `749708f` |
+| [B22](B22-shells-before-release.md) | 29 November 2026, 22:15 | Humanoid Laboratory, the shells: six faults caught before the push | fixed, before release | the shells' commit |
 
 ---
 By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)

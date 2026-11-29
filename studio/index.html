@@ -60,11 +60,11 @@
       <div class="row"><button class="quiet" id="surprise">🎲 Surprise me</button></div>
     </details>
 
-    <details open><summary>Body</summary><div id="body" class="sliders"></div><button class="quiet small-btn" id="body-reset">Body as the base</button></details>
+    <details open><summary>Body</summary><div id="base-ctl" class="ctl"></div><div id="body" class="sliders"></div><button class="quiet small-btn" id="body-reset">Body as the base</button></details>
 
-    <details><summary>Skin and face</summary><div id="face-ctl" class="ctl"></div></details>
+    <details><summary id="face-sum">Skin and face</summary><div id="face-ctl" class="ctl"></div></details>
     <details><summary>Hair and hat</summary><div id="hair-ctl" class="ctl"></div></details>
-    <details><summary>Clothes</summary><div id="clothes-ctl" class="ctl"></div></details>
+    <details id="clothes-sec"><summary>Clothes</summary><div id="clothes-ctl" class="ctl"></div></details>
     <details><summary>Accessories</summary><div id="acc-ctl" class="ctl"></div></details>
 
     <details><summary>Motion and pose</summary>
@@ -77,16 +77,17 @@
     </details>
 
     <details><summary>Save, open and share</summary>
-      <p class="muted small">Characters are kept on this device. A file or a link holds only the description (a few hundred bytes), never the 3D figure itself, which stays the base of the laboratory and the games.</p>
+      <p class="muted small">Characters are kept on this device. A file or a link holds only the description (a few hundred bytes). A character on a shell can also be taken as a whole 3D figure (.glb, with its skeleton, accessories and motions), for any 3D program or engine; the mannequin cannot.</p>
       <div class="row"><button id="save">💾 Keep on this device</button><button class="quiet" id="export">⬇ File (.ccnchar.json)</button><label class="button quiet" for="import">⬆ Open a file</label><input type="file" id="import" accept=".json,application/json" hidden></div>
       <div class="row"><button class="quiet" id="link">🔗 Copy a link to this character</button></div>
+      <div class="row"><button class="quiet" id="glb">⬇ 3D figure (.glb)</button><span class="small muted" id="glb-note"></span></div>
       <div id="library"></div>
     </details>
   </section>
 
   <section class="card"><h2>About</h2>
-    <p class="small">Every character is the same rigged human figure, a real 67-bone skeleton with motion-captured clips, reshaped and dressed by the laboratory: lengths on the bones, thickness in the skin's rest pose, clothes and face painted, and hats, hair, glasses and the rest fixed to the bones so that they move with them. The 2D sheet and the sprites are drawn from the same figure, for 2D games. The description made here is what the games read.</p>
-    <p class="small muted">The figure: X Bot, character and animations from Adobe Mixamo, as distributed with the three.js examples; usable inside these games, not to be given out on its own, so nothing here exports the figure itself. three.js r186, MIT licence.</p>
+    <p class="small">Every character starts from a rigged human figure: a shell, female or male (a plain human body with a generic face, a 65-bone humanoid skeleton and motion-captured motions), or the mannequin (a 67-bone skeleton). It is reshaped and dressed by the laboratory: lengths on the bones, thickness in the skin's rest pose, clothes and face painted, and hats, hair, glasses and the rest fixed to the bones so that they move with them. The 2D sheet and the sprites are drawn from the same figure, for 2D games. The description made here is what the games read.</p>
+    <p class="small muted">The shells: Universal Base Characters, and their motions the Universal Animation Library, both by Quaternius, CC0 (public domain). The mannequin: X Bot, character and animations from Adobe Mixamo, as distributed with the three.js examples; usable inside these games, not to be given out on its own. three.js r186, MIT licence.</p>
   </section>
 </main>
 <script type="importmap">{ "imports": { "three": "../kit/three/three.module.min.js", "three/addons/": "../kit/three/addons/" } }</script>

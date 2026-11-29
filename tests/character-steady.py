@@ -21,20 +21,26 @@ async def main():
         pg.on('pageerror', lambda e: errors.append(str(e)))
         await pg.goto(BASE + 'studio/')
         await pg.wait_for_function('globalThis.__studioReady === true', timeout=120000)
-        r = await pg.evaluate("""() => {
+        r = {}
+        for base in ['shell-female', 'shell-male', 'xbot']:
+            await pg.evaluate("(b) => __studio.change(d => { d.base = b; })", base)
+            await pg.wait_for_function("(b) => __studio.ch && __studio.ch.base === b", arg=base, timeout=120000)
+            rb = await pg.evaluate("""() => {
           const out = {};
-          for (const m of ['idle','walk','run','agree','headShake','sad_pose','sneak_pose','tpose']) {
+          for (const m of ['idle','walk','run','agree','headShake','sad_pose','sneak_pose','dance','jump','sit','tpose']) {
+            if (m !== 'tpose' && !__studio.ch.actions[m]) continue;     // a motion this base has not
             __studio.change(d => { d.body.head = 1.4; d.body.legs = 1.3; d.body.neck = 1.5; d.motion = m; });
             const c = __studio.ch; c.setMotion(m, 0); const hs = [], ll = [];
             for (let i = 0; i < 600; i++) { c.update(1/60); hs.push(c.bones.Head.scale.x); ll.push(c.bones.LeftLeg.position.length()); }
             out[m] = { head: [Math.min(...hs), Math.max(...hs)], leg: [Math.min(...ll), Math.max(...ll)] };
           }
           return out; }""")
+            for m, v in rb.items(): r[base + ' ' + m] = v
         bad = list(errors)
         for m, v in r.items():
             head_ok = abs(v['head'][0] - 1.4) < 1e-3 and abs(v['head'][1] - 1.4) < 1e-3
-            leg_ok = m in CLIP_OWN or v['leg'][1] - v['leg'][0] < 1e-3
-            print(f"{m:11s} head {v['head'][0]:.4f}..{v['head'][1]:.4f}  leg {v['leg'][0]:.2f}..{v['leg'][1]:.2f}  {'ok' if head_ok and leg_ok else 'FAIL'}")
+            leg_ok = m.split()[-1] in CLIP_OWN or v['leg'][1] - v['leg'][0] < 1e-3
+            print(f"{m:24s} head {v['head'][0]:.4f}..{v['head'][1]:.4f}  leg {v['leg'][0]:.2f}..{v['leg'][1]:.2f}  {'ok' if head_ok and leg_ok else 'FAIL'}")
             if not (head_ok and leg_ok): bad.append(m)
         await b.close()
         print('all steady' if not bad else 'FAILED: ' + ', '.join(bad))

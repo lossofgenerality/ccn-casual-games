@@ -1,6 +1,6 @@
 # Humanoid Laboratory: user guide
 
-*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 16:50 (Europe/Dublin)*
+*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 22:31 (Europe/Dublin)*
 
 > By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)
 > AI System Programming Laboratory
@@ -9,14 +9,17 @@ Installing on phones, tablets and computers, and the **Update** button, are in [
 
 ## 1. What it is
 
-1. **The Humanoid Laboratory makes humanoid characters** for CCN's games: from one of ten samples, or from scratch.
-2. **Every character is one real human figure, with its own rig:** a 67-bone skeleton (hips, a three-part spine, neck, head, shoulders, arms, hands with every finger, legs, feet and toes) and seven motion-captured clips (idle, walk, run, a nod, a shake of the head, a sad pose and a sneak). The figure is the X Bot, from Adobe Mixamo (section 7).
-3. **The laboratory changes the figure without changing its file,** in four ways:\
+1. **The Humanoid Laboratory makes humanoid characters** for CCN's games, and for any other 3D program: from a shell, from scratch, or from one of ten dressed samples.
+2. **Every character starts from a real human figure with its own rig, the base.** There are three:\
+   2.1. **the shells, female and male:** plain human bodies with a generic skin face and simple dark underwear, a 65-bone humanoid skeleton (hips, a three-part spine, neck, head, shoulders, arms, hands with every finger, legs, feet and toes) and thirteen motion-captured motions (idle, walk, jog, sprint, formal walk, jump, dance, talking, crouch, sitting, reaching out, punch, swimming). They are Quaternius' Universal Base Characters and Universal Animation Library, **CC0** (section 7): a character made on a shell can be taken away as a whole 3D figure (section 4.6);\
+   2.2. **the mannequin:** the X Bot of Adobe Mixamo, a 67-bone skeleton and seven motions (idle, walk, run, a nod, a shake of the head, a sad pose and a sneak); on it the laboratory also paints clothes and a face. It may be used in the games but not given out (section 7).
+3. **The laboratory changes the figure without changing its file,** in four ways (the third on the mannequin only):\
    3.1. **lengths and widths on the bones:** legs, arms, torso and neck longer or shorter, shoulders and hips wider or narrower, the head larger or smaller, the whole figure taller or shorter; each stretched segment of the skin follows its bone, so no joint opens;\
    3.2. **thickness in the skin's rest pose:** chest and waist, belly, arms and legs, swollen or slimmed smoothly, bending with the joints;\
    3.3. **clothes and face painted on the skin:** top, sleeves, pattern, length (a coat to the knee), belt, trousers, shorts or skirt, shoes, gloves, the hair's colour over the crown, brows, mouth and make-up;\
-   3.4. **things fixed to the bones,** which move with them: eyes, noses, hair (curls, afro, bun, ponytail, long, spikes, mohawk), hats (cap, top hat, bowler, beanie, hard hat, chef's toque, crown, fire helmet), glasses (round, square, sunglasses, goggles), neckwear (tie, bow tie, scarf, clown ruff), things on the back (backpack, cape, air tank), clown shoes and a skirt.
-4. **A character is a small description** (a few hundred bytes of JSON, section 6), never a copy of the figure. The games read the same description and build the same character.
+   3.4. **things fixed to the bones,** which move with them, on every base: eyes (the mannequin's), noses, hair (curls, afro, bun, ponytail, long, spikes, mohawk), hats (cap, top hat, bowler, beanie, hard hat, chef's toque, crown, fire helmet), glasses (round, square, sunglasses, goggles), neckwear (tie, bow tie, scarf, clown ruff), things on the back (backpack, cape, air tank), clown shoes and a skirt.
+4. **On a shell the face is its own and is left as it is,** with its own eyes and brows; the shell's brows are pale, as the pack made them. Its skin can be given another tone.
+5. **A character is a small description** (a few hundred bytes of JSON, section 6), never a copy of the figure. The games read the same description and build the same character.
 
 ## 2. The screen
 
@@ -33,17 +36,17 @@ Installing on phones, tablets and computers, and the **Update** button, are in [
 
 1. **Name:** the character's name, used in the sheet and in file names.
 2. **Start from:** a picture of each sample; a click starts from it (the current character can be had back with Undo):\
-   2.1. **From scratch:** the plain figure, every value at its default, in a white top and grey trousers;\
-   2.2. **Mr Pip, the clown** (of Clown Run), **the clerk**, **the chef**, **the scientist**, **the firefighter**, **the runner**, **the explorer**, **the punk guitarist** and **the monarch**;\
-   2.3. **🎲 Surprise me:** a character made at random, in bold colours.
-3. **Body:** twelve sliders, each a share of the base figure's own proportion: height (shown in metres), head size, neck length, shoulder width, torso length, arm length, leg length, hip width, build (chest and waist), belly, arm thickness, leg thickness. **Body as the base** puts all twelve back.
-4. **Skin and face:** skin, eyes, brows and lips colours; the mouth (smile, neutral, grin, open); the nose (as the face, a button, a clown's bulb); make-up (none, blush, freckles, clown greasepaint); eye size.
+   2.1. **From scratch: the shell, female** (where the laboratory opens the first time), **the shell, male**, and **the mannequin** (in a white top and grey trousers), every value at its default;\
+   2.2. on the mannequin, **Mr Pip, the clown** (of Clown Run), **the clerk**, **the chef**, **the scientist**, **the firefighter**, **the runner**, **the explorer**, **the punk guitarist** and **the monarch**;\
+   2.3. **🎲 Surprise me:** a character made at random, in bold colours, on the base in hand.
+3. **Body:** first the **base figure** (shell, female; shell, male; mannequin), which can be changed at any time (the settings carry over); then twelve sliders, each a share of the base figure's own proportion: height (shown in metres), head size, neck length, shoulder width, torso length, arm length, leg length, hip width, build (chest and waist), belly, arm thickness, leg thickness. **Body as the base** puts all twelve back.
+4. **Skin and face** (on a shell, **Skin** only: its tone): skin, eyes, brows and lips colours; the mouth (smile, neutral, grin, open); the nose (as the face, a button, a clown's bulb); make-up (none, blush, freckles, clown greasepaint); eye size.
 5. **Hair and hat:** the style and its colour; the hat and its colour.
-6. **Clothes:** the top's two colours and pattern (plain, stripes, dots, check, harlequin), sleeves (long, short, none), length (to the waist, or a coat to the knee), a belt; below, trousers, shorts or a skirt, with two colours and a pattern; shoes (shoes, boots, trainers, clown shoes, bare feet) and their colour; gloves and their colour.
-7. **Accessories:** glasses and their frames; at the neck; on the back; each with its colour.
+6. **Clothes** (the mannequin only; on the shells the clothes are still to come): the top's two colours and pattern (plain, stripes, dots, check, harlequin), sleeves (long, short, none), length (to the waist, or a coat to the knee), a belt; below, trousers, shorts or a skirt, with two colours and a pattern; shoes (shoes, boots, trainers, clown shoes, bare feet) and their colour; gloves and their colour.
+7. **Accessories:** glasses and their frames; at the neck; on the back; each with its colour; on a shell also a clown's nose. They are drawn for the mannequin and carried to each shell's own head, chest, hips, hands, feet and eyes, measured from its skin.
 8. **Every colour** has a colour picker and, under ▾, a row of quick bold colours (for skin, a row of skin tones).
 9. **Motion and pose:**\
-   9.1. **Motion:** the clip played (or the T-pose, with no motion). **Freeze the motion** stops it on the moment shown, to pose on it;\
+   9.1. **Motion:** the clip played, from the base's own (or the T-pose, with no motion). **Freeze the motion** stops it on the moment shown, to pose on it;\
    9.2. **The pose:** choose a bone (grouped as body, left arm, right arm, left leg, right leg) and turn it with three sliders, in degrees: forward and back (x), twist (y), side to side (z). The turns are added on top of the motion, so a character can walk with a raised arm. **Clear this bone** and **Clear the whole pose** take them away.
 
 ## 4. Keeping, opening and sharing
@@ -53,7 +56,7 @@ Installing on phones, tablets and computers, and the **Update** button, are in [
 3. **⬇ File (.ccnchar.json):** saves the description as a file; **⬆ Open a file** opens one. A file of another kind, or of a newer version than the laboratory reads, is refused with the reason.
 4. **🔗 Copy a link to this character:** a link holding the whole description; whoever opens it sees the character in the laboratory. Nothing is sent anywhere: the description is in the link itself.
 5. **The 2D pictures:** **⬇ PNG** saves the sheet or the sprites as a picture; for the sprites, **⬇ Frames (JSON)** saves their particulars (section 6.3).
-6. **Nothing exports the 3D figure itself** (section 7).
+6. **⬇ 3D figure (.glb):** on a shell, the character as a whole 3D figure, for any 3D program or engine (Blender, Unity, Unreal, Godot, three.js …): its skin with the sculpted body baked in, its skeleton at the new lengths, the accessories on their bones, the skin tone in its texture, and the shell's thirteen motions (their hips raised with the legs), in the T-pose (the pose's turns are not baked); about 3 to 4 MB. A program that wants FBX converts it (Blender does). Not on the mannequin, which may not be given out (section 7).
 
 ## 5. Phones and tablets
 
@@ -82,21 +85,23 @@ Installing on phones, tablets and computers, and the **Update** button, are in [
 2. **The builder** (`kit/character.js`; the page needs the site's import map for `three`):
 ```js
 import { loadBase, makeCharacter } from '../../kit/character.js';
-const gltf = await loadBase();                    // the X Bot, loaded once
-const hero = makeCharacter(gltf, spec);           // spec: any description
+const base = await loadBase(spec.base);           // 'shell-female', 'shell-male' or 'xbot', loaded once
+const hero = makeCharacter(base, spec);           // spec: any description on that base
 scene.add(hero.root);                             // stands on y = 0, facing +z
 hero.setMotion('run');                            // or 'tpose'
 // every frame:
 hero.update(dt);                                  // the clip, then the proportions and the pose
 hero.apply(otherSpec);                            // change it at any time
 ```
-   2.1. also `setStyle('toon' | 'standard')`, `setPaused(bool)`, `seek(seconds)`, `clipLength()`, `height()` (metres), `bones` (by name, such as `bones.RightHand`, to hold things), `dispose()`;\
-   2.2. any number of characters may share one `gltf`; each is its own clone.
+   2.1. also `setStyle('toon' | 'standard')`, `setPaused(bool)`, `seek(seconds)`, `clipLength()`, `height()` (metres), `base`, `baseHeight`, `exportable`, `exportGLB()` (an ArrayBuffer; the shells only), `bones` (by role, the same on every base: `Hips`, `Spine`, `Spine1`, `Spine2`, `Neck`, `Head`, `LeftShoulder`, `LeftArm`, `LeftForeArm`, `LeftHand`, `LeftUpLeg`, `LeftLeg`, `LeftFoot`, `LeftToeBase`, and the right side; every other bone under its own name), `dispose()`;\
+   2.2. any number of characters may share one base; each is its own clone;\
+   2.3. `BASES` gives each base's files and bone roles; `MOTIONS_OF` (in `character-spec.js`) the motions of each base; a motion a base has not is played as idle.
 3. **The sprites' particulars** (`⬇ Frames (JSON)`): `format` "ccn-sprites", the character's name, `motion`, `view`, `frames`, `columns`, `rows`, `frameWidth`, `frameHeight`, `seconds` (the clip's length), `fps`, `image` (the PNG's file name) and the whole description.
-4. **Tests:** `node tests/character-spec.test.mjs` (284 checks).
+4. **Tests:** `node tests/character-spec.test.mjs` (the description, 295 checks); `python3 tests/character-steady.py` (in a browser: the proportions stay steady through 600 frames of every motion of every base; bug B21).
 
-## 7. The figure and its licence
+## 7. The figures and their licences
 
+0. **The shells and their motions:** Universal Base Characters and the Universal Animation Library, by **Quaternius** (quaternius.com), **CC0 1.0**, public domain: free to use, change and give out, in any project, commercial included (`kit/models/shell-female.glb`, `shell-male.glb`, `shell-motions.json`; `kit/models/README.md`). This is why a character on a shell may be exported whole.
 1. **X Bot,** character and animations from **Adobe Mixamo**, as distributed with the three.js examples (`kit/models/xbot.glb`, `kit/models/README.md`). Mixamo's terms allow its use, royalty-free, inside a project such as these games, but not its redistribution as a standalone asset. For that reason the laboratory exports descriptions and 2D pictures, never the 3D figure.
 2. three.js r186, MIT licence.
 

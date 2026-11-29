@@ -43,3 +43,4 @@ label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 
   #stage-wrap { aspect-ratio: 1 / 1; max-height: 62vh; }
   .slider { grid-template-columns: 7.8em 1fr 3.2em; }
 }
+.ctl .wide { grid-column: 1 / -1; margin: 0; }

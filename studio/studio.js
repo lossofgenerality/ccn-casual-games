@@ -4,7 +4,7 @@
 // © Computational Classnotes · CC BY-NC-SA 4.0
 import * as THREE from 'three';
 import { el, footer, offlineReady } from '../kit/ui.js';
-import { BODY, CHOICES, COLOURS, POSE_BONES, blank, normalise, toText, fromText, random, same } from '../kit/character-spec.js';
+import { BODY, CHOICES, COLOURS, POSE_BONES, MOTIONS_OF, PAINTED, blank, normalise, toText, fromText, random, same } from '../kit/character-spec.js';
 import { SAMPLES } from '../kit/character-samples.js';
 import { loadBase, makeCharacter } from '../kit/character.js';
 
@@ -20,7 +20,7 @@ let spec = startingSpec(), past = [], future = [], view = '3d';
 function startingSpec() {
   const m = /[#&]c=([A-Za-z0-9_-]+)/.exec(location.hash);
   if (m) { try { const r = fromText(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))))); if (r.ok) return r.spec; } catch { /* a damaged link: the draft instead */ } }
-  const d = store.get(DRAFT, null); return d ? normalise(d) : normalise(SAMPLES[1].spec);
+  const d = store.get(DRAFT, null); return d ? normalise(d) : normalise(SAMPLES[0].spec);
 }
 /** Changes the description: `fn` edits a copy; the old one goes on the undo list (a run of slider moves is one step). */
 function change(fn, { merge = false } = {}) {
@@ -31,8 +31,9 @@ function change(fn, { merge = false } = {}) {
 }
 addEventListener('pointerup', () => { change.merging = false; });
 function changed({ rebuild = false } = {}) {
-  ch?.apply(spec); store.set(DRAFT, spec);
-  if (rebuild) buildControls(); else syncControls();
+  store.set(DRAFT, spec);
+  if (ch && ch.base !== spec.base) { useBase(spec.base); rebuild = true; } else ch?.apply(spec);
+  if (rebuild || builtFor !== spec.base) buildControls(); else syncControls();
   $('height').textContent = `${(ch ? ch.height() : 1.81).toFixed(2)} m tall`;
   $('undo').disabled = !past.length; $('redo').disabled = !future.length;
   if (view !== '3d') draw2d();
@@ -147,20 +148,33 @@ function toggle(parent, label, get, set) {
   parent.append(el('div', {}, el('label', {}, ' '), el('label', { class: 'row inline' }, inp, label))); sync.push(() => { inp.checked = get(spec); });
 }
 
+let builtFor = null;
 function buildControls() {
-  sync.length = 0;
+  sync.length = 0; builtFor = spec.base;
+  const painted = PAINTED.has(spec.base);
+  const bs = $('base-ctl'); bs.replaceChildren();
+  choice(bs, 'Base figure', CHOICES.base, (s) => s.base, (d, v) => { d.base = v; if (!MOTIONS_OF[v].includes(d.motion)) d.motion = 'idle'; });
+  bs.append(el('p', { class: 'small muted wide' }, painted
+    ? 'The mannequin: body, clothes, face and accessories are all made here.'
+    : 'A shell: a plain human body with its own face (kept as it is). Here: the body and the accessories; the skin tone too.'));
+  for (const id of ['clothes-sec']) $(id).hidden = !painted;
+  glbState();
+  $('face-sum').textContent = painted ? 'Skin and face' : 'Skin';
   const body = $('body'); body.replaceChildren();
   for (const [k, [lo, hi, , label]] of Object.entries(BODY)) {
-    const s = slider(label, lo, hi, 0.01, spec.body[k], (v) => change((d) => { d.body[k] = v; }, { merge: true }), (v) => (k === 'height' ? `${(1.806 * v).toFixed(2)} m` : `${Math.round(v * 100)}%`));
+    const s = slider(label, lo, hi, 0.01, spec.body[k], (v) => change((d) => { d.body[k] = v; }, { merge: true }), (v) => (k === 'height' ? `${((ch?.baseHeight ?? 1.806) * v).toFixed(2)} m` : `${Math.round(v * 100)}%`));
     body.append(s.row); sync.push(() => { s.inp.value = spec.body[k]; s.out.textContent = s.fmt(spec.body[k]); });
   }
   const f = $('face-ctl'); f.replaceChildren();
-  colour(f, 'Skin', 'skin', SKINS); colour(f, 'Eyes', 'eyes'); colour(f, 'Brows', 'brows'); colour(f, 'Lips', 'lips');
+  colour(f, 'Skin', 'skin', SKINS);
+  if (painted) {
+  colour(f, 'Eyes', 'eyes'); colour(f, 'Brows', 'brows'); colour(f, 'Lips', 'lips');
   choice(f, 'Mouth', CHOICES.mouth, (s) => s.face.mouth, (d, v) => { d.face.mouth = v; });
   choice(f, 'Nose', CHOICES.nose, (s) => s.face.nose, (d, v) => { d.face.nose = v; });
   choice(f, 'Make-up', CHOICES.makeup, (s) => s.face.makeup, (d, v) => { d.face.makeup = v; });
   const es = slider('Eye size', 0.6, 1.8, 0.01, spec.face.eyeSize, (v) => change((d) => { d.face.eyeSize = v; }, { merge: true }), (v) => `${Math.round(v * 100)}%`);
   f.append(el('div', { class: 'wide' }, es.row)); sync.push(() => { es.inp.value = spec.face.eyeSize; es.out.textContent = es.fmt(spec.face.eyeSize); });
+  }
   const h = $('hair-ctl'); h.replaceChildren();
   choice(h, 'Hair', CHOICES.hair, (s) => s.hair, (d, v) => { d.hair = v; }); colour(h, 'Hair colour', 'hair', ['#17120e', '#3a2414', '#7b4a1e', '#b5651d', '#d8a24a', '#ff8a00', '#e8e2d6', '#ffffff', ...BOLD.slice(0, 10)]);
   choice(h, 'Hat', CHOICES.hat, (s) => s.hat, (d, v) => { d.hat = v; }); colour(h, 'Hat colour', 'hat');
@@ -180,7 +194,11 @@ function buildControls() {
   choice(a, 'At the neck', CHOICES.neckwear, (s) => s.neckwear, (d, v) => { d.neckwear = v; }); colour(a, 'Neck colour', 'neckwear');
   choice(a, 'On the back', CHOICES.back, (s) => s.back, (d, v) => { d.back = v; }); colour(a, 'Back colour', 'back');
   const m = $('motion-ctl'); m.replaceChildren();
-  choice(m, 'Motion', CHOICES.motion, (s) => s.motion, (d, v) => { d.motion = v; });
+  choice(m, 'Motion', Object.fromEntries(MOTIONS_OF[spec.base].map((k) => [k, CHOICES.motion[k]])), (s) => s.motion, (d, v) => { d.motion = v; });
+  // a nose for a clown on a shell: an accessory, not the face
+  if (!painted) choice($('acc-ctl'), 'Nose', { none: 'None', clown: 'Clown bulb' }, (s) => (s.face.nose === 'clown' ? 'clown' : 'none'), (d, v) => { d.face.nose = v; });
+  const sm = $('sp-motion'), was = sm.value; sm.replaceChildren(...MOTIONS_OF[spec.base].filter((k) => k !== 'tpose').map((k) => el('option', { value: k }, CHOICES.motion[k])));
+  sm.value = MOTIONS_OF[spec.base].includes(was) ? was : 'walk';
   buildPose();
   $('name').value = spec.name; syncControls();
 }
@@ -220,16 +238,16 @@ function buildSamples(pics = {}) {
   }));
   markSample();
 }
-$('surprise').onclick = () => change((d) => { Object.assign(d, random((Date.now() ^ (Math.random() * 1e9)) >>> 0)); });
+$('surprise').onclick = () => change((d) => { const b = d.base; Object.assign(d, random((Date.now() ^ (Math.random() * 1e9)) >>> 0)); d.base = b; if (!MOTIONS_OF[b].includes(d.motion)) d.motion = 'idle'; });
 
 // ---------------------------------------------------------------- pictures: a second renderer for thumbnails, the sheet and the sprites
 let shot = null;
-function shooter(gltf) {
+function shooter(asset) {
   const c = document.createElement('canvas'), r = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true });
   r.toneMapping = THREE.NeutralToneMapping; r.outputColorSpace = THREE.SRGBColorSpace; r.setClearColor(0x000000, 0);
   const sc = new THREE.Scene(); lights(sc);
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20), pcam = new THREE.PerspectiveCamera(30, 0.8, 0.1, 20);
-  const fig = makeCharacter(gltf, spec); sc.add(fig.root);
+  let fig = makeCharacter(asset, spec); sc.add(fig.root);
   /** Renders the figure (already posed) from a yaw, framed to its height, into a w × h picture; returns the canvas. */
   function picture(w, h, yaw, { persp = false, pad = 0.06, top = null } = {}) {
     r.setSize(w, h, false);
@@ -239,13 +257,16 @@ function shooter(gltf) {
     else { cm = cam; const a = w / h; Object.assign(cm, { left: -span * a, right: span * a, top: span, bottom: -span }); cm.updateProjectionMatrix(); cm.position.set(Math.sin(yaw) * 8, cy, Math.cos(yaw) * 8); cm.lookAt(0, cy, 0); }
     r.render(sc, cm); return c;
   }
-  return { r, fig, picture };
+  return { r, picture, get fig() { return fig; },
+    /** The figure on another base (loaded once). */
+    async onBase(name) { if (fig.base === name) return fig; const a = await loadBase(name); if (fig.base !== name) { fig.dispose(); fig = makeCharacter(a, spec); sc.add(fig.root); } return fig; } };
 }
 /** The game look: the site draws every game picture more saturated and with more contrast (kit/ccng.css); pictures made here match it. */
 function boldCopy(src, ctx, x, y, w, h) { ctx.save(); ctx.filter = 'saturate(1.6) contrast(1.1)'; ctx.drawImage(src, x, y, w, h); ctx.restore(); }
 async function thumbnails() {
   const pics = {};
   for (const s of SAMPLES) {
+    await shot.onBase(s.spec.base);
     shot.fig.apply({ ...s.spec, motion: 'idle' }); shot.fig.setMotion('idle'); shot.fig.seek(0.4); shot.fig.update(0);
     const c = shot.picture(144, 180, 0.35, { persp: true }), o = document.createElement('canvas'); o.width = 144; o.height = 180;
     boldCopy(c, o.getContext('2d'), 0, 0, 144, 180); pics[s.id] = o.toDataURL('image/png');
@@ -264,8 +285,9 @@ function setView(v) {
   if (v !== '3d') draw2d();
 }
 for (const t of document.querySelectorAll('.tab')) t.onclick = () => setView(t.dataset.view);
-function draw2d() {
+async function draw2d() {
   if (!shot) return;
+  await shot.onBase(spec.base);
   drawing2d = true; globalThis.__ccngRunning = (globalThis.__ccngRunning || 0) + 1;
   try {
     shot.fig.setStyle($('toon').checked ? 'toon' : 'standard');
@@ -274,9 +296,12 @@ function draw2d() {
 }
 function sheet() {
   const s = { ...spec, motion: 'tpose' }; shot.fig.apply(s); shot.fig.setMotion('tpose'); shot.fig.update(0);
-  const W = 560, H = 760, out = document.createElement('canvas'); out.width = W * 3; out.height = H + 150;
+  const H = 760, tall = shot.fig.height(), top = 0.18, span = (tall + top) * 1.12, px = H / span, ground = 70 + H - (span - (tall + top)) / 2 * px;
+  // each panel as wide as the figure's arms reach in the T-pose (the shells reach further than the mannequin)
+  shot.fig.root.updateMatrixWorld(true);
+  const reach = Math.abs(shot.fig.bones.LeftHand.getWorldPosition(new THREE.Vector3()).x) + 0.16;
+  const W = Math.max(560, Math.ceil(2 * reach * px) + 24), out = document.createElement('canvas'); out.width = W * 3; out.height = H + 150;
   const g = out.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, out.width, out.height);
-  const tall = shot.fig.height(), top = 0.18, span = (tall + top) * 1.12, px = H / span, ground = 70 + H - (span - (tall + top)) / 2 * px - 0.0 * px;
   // the height lines, every 25 cm, behind the figures
   g.strokeStyle = '#e3d6c6'; g.lineWidth = 1; g.fillStyle = '#5b6573'; g.font = '600 18px system-ui, sans-serif';
   for (let m = 0; m <= tall + 0.2; m += 0.25) { const y = ground - m * px * 1.0; g.beginPath(); g.moveTo(0, y); g.lineTo(out.width, y); g.stroke(); g.fillText(`${(m * 100).toFixed(0)} cm`, 8, y - 4); }
@@ -303,8 +328,7 @@ function sprites() {
 }
 $('make2d').onclick = draw2d;
 for (const id of ['sp-motion', 'sp-frames', 'sp-view', 'sp-size']) $(id).onchange = draw2d;
-for (const [k, v] of Object.entries(CHOICES.motion)) if (k !== 'tpose') $('sp-motion').append(el('option', { value: k }, v));
-$('sp-motion').value = 'walk';
+
 
 // ---------------------------------------------------------------- keeping, files and links
 const fileName = (ext, extra = '') => `${(spec.name || 'character').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'character'}${extra}.${ext}`;
@@ -323,6 +347,14 @@ $('link').onclick = async () => {
   const url = location.href.split('#')[0] + '#c=' + b64;
   try { await navigator.clipboard.writeText(url); say('The link is copied.'); } catch { history.replaceState(null, '', '#c=' + b64); say('The link is in the address bar.'); }
 };
+$('glb').onclick = async () => {
+  if (!ch?.exportable) return say('Only a character on a shell can be taken as a 3D figure.');
+  $('glb').disabled = true; say('Making the 3D figure…');
+  try { const buf = await ch.exportGLB(); download(fileName('glb'), new Blob([buf], { type: 'model/gltf-binary' })); say(`The 3D figure is made (${(buf.byteLength / 1048576).toFixed(1)} MB).`); }
+  catch (e) { say('The 3D figure could not be made: ' + (e?.message || e)); }
+  finally { $('glb').disabled = false; }
+};
+function glbState() { const ok = !PAINTED.has(spec.base); $('glb').disabled = !ok; $('glb-note').textContent = ok ? 'CC0 base: yours to use anywhere.' : 'Not for the mannequin: its figure may not be given out.'; }
 function kept() { return store.get(STORE, []).map(normalise); }
 function showLibrary() {
   const list = kept();
@@ -338,17 +370,31 @@ $('save').onclick = () => {
   say(store.set(STORE, l) ? `“${spec.name}” is kept on this device.` : 'This browser would not keep it (storage is off or full).'); showLibrary();
 };
 
+/** Puts the character on another base (the shell, female or male, or the mannequin), loading it once. */
+let baseLoading = null;
+function useBase(name) {
+  const want = name; say('Loading the figure…');
+  baseLoading = loadBase(want).then((asset) => {
+    if (spec.base !== want) return;                 // changed again meanwhile
+    const had = !!skeletonHelper; if (had) $('bones').click();
+    ch?.dispose(); ch = makeCharacter(asset, spec, { style: $('toon').checked ? 'toon' : 'standard' }); scene.add(ch.root);
+    if (had) $('bones').click();
+    $('height').textContent = `${ch.height().toFixed(2)} m tall`; say(''); syncControls();
+    if (view !== '3d') draw2d();
+  }).catch((e) => say('The figure could not be loaded: ' + (e?.message || e)));
+}
+
 // ---------------------------------------------------------------- start
 footer(); offlineReady('../');
 buildControls(); buildSamples(); showLibrary(); setView('3d');
 $('undo').disabled = true; $('redo').disabled = true;
 if (renderer) {
   say('Loading the figure…');
-  loadBase().then(async (gltf) => {
-    ch = makeCharacter(gltf, spec); scene.add(ch.root); changed(); say('');
+  loadBase(spec.base).then(async (asset) => {
+    ch = makeCharacter(asset, spec); scene.add(ch.root); changed(); say('');
     requestAnimationFrame(frame);
-    shot = shooter(gltf); buildSamples(await thumbnails()); shot.fig.apply(spec);
+    shot = shooter(asset); buildSamples(await thumbnails()); await shot.onBase(spec.base); shot.fig.apply(spec);
     globalThis.__studioReady = true;
   }).catch((e) => { say('The figure could not be loaded: ' + (e?.message || e)); });
 }
-globalThis.__studio = { get spec() { return spec; }, change, setView, get ch() { return ch; }, orbit, goTo };
+globalThis.__studio = { get spec() { return spec; }, change, setView, get ch() { return ch; }, orbit, goTo, get ready() { return baseLoading; } };
