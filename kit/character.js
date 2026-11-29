@@ -23,6 +23,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { normalise, CHOICES, PAINTED } from './character-spec.js';
+import { makeCloth } from './cloth.js';
 
 const MIXAMO = Object.fromEntries(['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand',
   'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase'].map((r) => [r, r]));
@@ -308,6 +309,54 @@ export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
     tmpM.decompose(mesh.position, mesh.quaternion, mesh.scale);
     bones[boneName].add(mesh); thingsList.push(mesh); return mesh;
   }
+  // ---- the cape as fabric (the owner, 29 November 2026, 23:39: "do the cape as fabric")
+  let cape = null, capeAnchors = [];
+  /** A point fixed to a bone, at a rest-pose place given for the mannequin (carried to a shell's own body, as fix() does). */
+  function anchor(boneName, x, y, z) {
+    const o = new THREE.Object3D(), i = idx(boneName); if (i < 0) return null;
+    const { p } = carry(boneName, new THREE.Vector3(x, y, z));
+    new THREE.Matrix4().copy(skel.boneInverses[i]).multiply(bodyMesh.bindMatrix).multiply(new THREE.Matrix4().setPosition(p)).decompose(o.position, o.quaternion, o.scale);
+    bones[boneName].add(o); capeAnchors.push(o); return o;
+  }
+  function makeCape(s, colour) {
+    // five points across the upper back, from shoulder to shoulder, a little behind the neck
+    const A = [[-0.175, 1.435, -0.035], [-0.1, 1.45, -0.095], [0, 1.445, -0.118], [0.1, 1.45, -0.095], [0.175, 1.435, -0.035]].map(([x, y, z]) => anchor('Spine2', x, y, z));
+    if (A.some((a) => !a)) return;
+    const k = asset.height / BASE_HEIGHT, a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    const W = () => root.getWorldScale(sc).x * k, pt = (role, out) => (bones[role] ? bones[role].getWorldPosition(out) : null);
+    const CAPS = [['Hips', 'Spine2', 0.135, 'build'], ['Spine2', 'Neck', 0.115, 'build'], ['LeftUpLeg', 'LeftLeg', 0.085, 'legGirth'], ['RightUpLeg', 'RightLeg', 0.085, 'legGirth'],
+      ['LeftLeg', 'LeftFoot', 0.06, 'legGirth'], ['RightLeg', 'RightFoot', 0.06, 'legGirth'], ['LeftArm', 'LeftForeArm', 0.05, 'armGirth'], ['RightArm', 'RightForeArm', 0.05, 'armGirth'],
+      ['LeftForeArm', 'LeftHand', 0.045, 'armGirth'], ['RightForeArm', 'RightHand', 0.045, 'armGirth']];
+    const caps = CAPS.filter(([x, y]) => bones[x] && bones[y]).map(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), r: 0 }));
+    const head = { a: new THREE.Vector3(), b: new THREE.Vector3(), r: 0 }, back = new THREE.Vector3();
+    const cols = 11, mat = thingMat(styleNow, colour, { std: { side: THREE.DoubleSide }, rough: 0.75 });
+    const pinsAt = [0, 0.25, 0.5, 0.75, 1];
+    cape = makeCloth({
+      cols, rows: 16, length: 1.02 * W(), widthTop: 0.36 * W(), widthBottom: 0.74 * W(), material: mat, thickness: 0.016 * W(),
+      pins(out) {   // the top row, spread along the five points
+        const P = A.map((o) => o.getWorldPosition(new THREE.Vector3()));
+        for (let c = 0; c < cols; c++) { const t = c / (cols - 1), j = Math.min(3, Math.floor(t * 4)), f = (t - pinsAt[j]) / 0.25; out[c].copy(P[j]).lerp(P[j + 1], f); }
+      },
+      capsules() {
+        const w = W(), b2 = cur.body; let i = 0;
+        for (const [x, y, r0, girth] of CAPS) { if (!bones[x] || !bones[y]) continue; const c = caps[i++]; pt(x, c.a); pt(y, c.b); c.r = r0 * w * (b2[girth] || 1); }
+        pt('Head', head.a); bones.Head.getWorldQuaternion(q); up.set(0, 1, 0).applyQuaternion(q); head.b.copy(head.a).addScaledVector(up, 0.14 * w * b2.head); head.a.addScaledVector(up, 0.05 * w * b2.head); head.r = 0.1 * w * b2.head;
+        return [...caps, head];
+      },
+      ground() { return root.getWorldPosition(a).y; },
+      back() { root.getWorldQuaternion(q); return back.set(0, 0, -1).applyQuaternion(q); },
+      air: 0.35,
+    });
+    // the cloth's points are in world space: its mesh is carried by the root, undone each frame (kept in step in update())
+    cape.mesh.matrixAutoUpdate = false; root.add(cape.mesh);
+    b.set(0, 0, 0);
+  }
+  function stepCape(dt) {
+    if (!cape) return;
+    root.updateMatrixWorld(true);
+    cape.step(dt);
+    cape.mesh.matrix.copy(root.matrixWorld).invert(); cape.mesh.matrixWorldNeedsUpdate = true;
+  }
   const S = (r, w = 18, h = 14) => new THREE.SphereGeometry(r, w, h);
   const Cyl = (r1, r2, h, seg = 24, open = false) => new THREE.CylinderGeometry(r1, r2, h, seg, 1, open);
   const Dome = (r) => new THREE.SphereGeometry(r, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -315,6 +364,7 @@ export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
   function clearThings() {
     for (const m of thingsList) { m.parent?.remove(m); m.geometry.dispose(); m.material.dispose?.(); }
     thingsList = [];
+    if (cape) { cape.mesh.material.dispose(); cape.dispose(); cape = null; } for (const a of capeAnchors) a.removeFromParent(); capeAnchors = [];
   }
   /** 4. the things fixed to bones (rebuilt when the description changes in what is fixed, not in colours alone). */
   function buildThings(s) {
@@ -378,7 +428,8 @@ export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
     const bc = C.back;
     if (s.back === 'backpack') { fix(new THREE.BoxGeometry(0.28, 0.36, 0.14), bc, 'Spine2', 0, 1.25, -0.17, { rough: 0.8 }); fix(new THREE.BoxGeometry(0.2, 0.12, 0.05), bc, 'Spine1', 0, 1.13, -0.25, { rough: 0.8 }); }
     if (s.back === 'tank') for (const sx of [-1, 1]) fix(Cyl(0.065, 0.065, 0.46, 20), bc, 'Spine2', 0.07 * sx, 1.2, -0.17, { metal: 0.6, rough: 0.3 });
-    if (s.back === 'cape') fix(new THREE.CylinderGeometry(0.18, 0.4, 1.12, 24, 1, true, Math.PI * 0.6, Math.PI * 0.8), bc, 'Spine2', 0, 0.9, -0.03, { std: { side: THREE.DoubleSide }, rough: 0.7 });
+    // the cape: fabric (kit/cloth.js), pinned across the shoulders; the stiff shape is kept, hidden, for the exported figure only
+    if (s.back === 'cape') { fix(new THREE.CylinderGeometry(0.18, 0.4, 1.12, 24, 1, true, Math.PI * 0.6, Math.PI * 0.8), bc, 'Spine2', 0, 0.9, -0.03, { std: { side: THREE.DoubleSide }, rough: 0.7 }).visible = false; makeCape(s, bc); }
     // skirt
     if (s.bottom.style === 'skirt') fix(new THREE.CylinderGeometry(0.16, 0.33, 0.48, 32, 1, true), C.bottom, 'Hips', 0, 0.8, 0.0, { std: { side: THREE.DoubleSide }, rough: 0.7 });
     // shoes: clown shoes are long bulbs; the others are painted on the feet
@@ -483,7 +534,7 @@ export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
     /** Moves the clip to a time (seconds; for the sprite sheet). */
     seek(t) { if (!current) return; current.time = t % current.getClip().duration; runMixer(0); },
     clipLength() { return current ? current.getClip().duration : 0; },
-    update(dt) { if (current) runMixer(current.paused ? 0 : dt); else toRest(); shape(); },
+    update(dt) { if (current) runMixer(current.paused ? 0 : dt); else toRest(); shape(); stepCape(dt); },
     /** The figure's height now, in metres (root scale included). */
     base: asset.name, exportable: !!conf.exportable, baseHeight: asset.height,
     height() { return asset.height * cur.body.height * (1 + (cur.body.legs - 1) * 0.49 + (cur.body.torso - 1) * 0.199 + (cur.body.neck - 1) * 0.053 + (cur.body.head - 1) * 0.116); },
