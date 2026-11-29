@@ -1,6 +1,6 @@
 # Fluid Maze: user guide
 
-*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 04:50 (Europe/Dublin)*
+*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 05:05 (Europe/Dublin)*
 
 > By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)
 > AI System Programming Laboratory
@@ -9,7 +9,7 @@
 
 1. **A box holds a maze,** and a pool of water lies in a room in its top-left corner. Tilt the box to pour the water along the corridors into the drain (the dark grate with the orange rim) in the far corner.
 2. **The water behaves like water:** it runs downhill, its drops roll over one another, it pools against walls and lies still once level, and it splits where the corridor splits. Water that runs into a dead end stays there until you tilt it back out.
-3. **A gentle tilt pours slowly, a steep one fast.** A very slight tilt does nothing; a level box holds the water still.
+3. **A gentle tilt pours slowly, a steep one fast.** The surface levels out by itself; on a level box (or a very slight tilt) a heap slowly slumps and spreads into a looser puddle, and the water always shimmers a little.
 4. **The water is sticky:** under a gentle tilt its drops cling together and move as a blob; tilt steeply and drops break off and run on their own. Gentle tilts keep the water together, steep ones scatter it into corners.
 5. **Twenty levels:** the maze grows from 5 × 5 cells at level 1 to 9 × 9 from level 13, the pool grows from about 300 drops to about 570, and the time allowed shrinks from 98 seconds to 60.
 
