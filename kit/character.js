@@ -1,0 +1,340 @@
+// CCN Casual Games Kit · the humanoid character builder: a description (kit/character-spec.js) made into a rigged, animated figure.
+// The base is the X Bot (kit/models/xbot.glb; Adobe Mixamo, see kit/models/README.md): a real human figure, 1.81 m tall, with a
+// 67-bone skeleton and motion-captured clips. Every character is that one mesh, changed in four ways, none of which edits the file:
+//   1. lengths and widths on the skeleton: after the clips have set each bone, the bones' offsets from their parents are scaled
+//      (leg, arm, torso and neck lengths, shoulder and hip widths), the head is scaled, and the hips are raised so that the feet stay
+//      on the ground. The skeleton's rest pose has no rotations, so each offset's axes are the body's own axes.
+//   2. thickness in the rest pose: in the vertex shader, before skinning, each point of the skin is moved away from (or towards)
+//      the line of the bones that carry it, blended by its skin weights, so chest, belly, arms and legs swell or slim smoothly
+//      and bend with the joints. Nothing is sheared, as a scaled bone would be.
+//   3. clothes and face painted by the fragment shader from where each point lies in the rest pose: skin, top (with sleeves,
+//      pattern and length), trousers, shorts or skirt, shoes, gloves, hair cap, brows, mouth and make-up. All are uniforms, so a
+//      change of colour or choice redraws at once without rebuilding anything.
+//   4. things fixed to bones: eyes, noses, hair, hats, glasses, neckwear, things on the back, shoes, made in code and placed at
+//      their rest-pose places, so that they move with the bones.
+// Requires an import map with "three" and "three/addons/" (as every 3D page of the site has).
+// © Computational Classnotes · CC BY-NC-SA 4.0 (this code); the X Bot under Mixamo's terms (kit/models/README.md).
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { normalise, CHOICES } from './character-spec.js';
+
+export const BASE_URL = new URL('./models/xbot.glb', import.meta.url).href;
+export const BASE_HEIGHT = 1.806;   // metres, the X Bot's height in its rest pose
+let basePromise = null;
+/** The base figure, loaded once and shared (each character is a clone of it). */
+export function loadBase(url = BASE_URL) {
+  if (!basePromise) basePromise = new Promise((ok, fail) => new GLTFLoader().load(url, ok, undefined, fail));
+  return basePromise;
+}
+
+const PATTERN = Object.fromEntries(Object.keys(CHOICES.pattern).map((k, i) => [k, i]));
+const opt = (c, v) => Object.keys(CHOICES[c]).indexOf(v);
+const col = (h) => new THREE.Color(h);
+
+// ---------------------------------------------------------------- 2. thickness: which bones swell with which setting
+const GIRTH = {
+  Hips: (b) => b.build * (0.5 + 0.5 * b.hips), Spine: (b) => b.build * b.belly, Spine1: (b) => b.build * (1 + (b.belly - 1) * 0.6),
+  Spine2: (b) => b.build, Neck: (b) => 1 + (b.build - 1) * 0.5,
+  LeftShoulder: (b) => 1 + (b.build - 1) * 0.5, RightShoulder: (b) => 1 + (b.build - 1) * 0.5,
+  LeftArm: (b) => b.armGirth, RightArm: (b) => b.armGirth, LeftForeArm: (b) => 1 + (b.armGirth - 1) * 0.8, RightForeArm: (b) => 1 + (b.armGirth - 1) * 0.8,
+  LeftUpLeg: (b) => b.legGirth * (1 + (b.hips - 1) * 0.3), RightUpLeg: (b) => b.legGirth * (1 + (b.hips - 1) * 0.3),
+  LeftLeg: (b) => 1 + (b.legGirth - 1) * 0.8, RightLeg: (b) => 1 + (b.legGirth - 1) * 0.8,
+};
+// the segments that lengthen (the bone whose child is moved by LENGTHS), and the bones widened sideways with their children
+const SEGMENT = { LeftUpLeg: (b) => b.legs, RightUpLeg: (b) => b.legs, LeftLeg: (b) => b.legs, RightLeg: (b) => b.legs,
+  LeftArm: (b) => b.arms, RightArm: (b) => b.arms, LeftForeArm: (b) => b.arms, RightForeArm: (b) => b.arms,
+  Spine: (b) => b.torso, Spine1: (b) => b.torso, Spine2: (b) => b.torso, Neck: (b) => b.neck };
+const WIDTH = { Hips: (b) => b.hips, Spine2: (b) => b.shoulders };
+// the child that gives each bone's line (its axis); bones not listed keep their shape
+const AXIS_CHILD = { Hips: 'Spine', Spine: 'Spine1', Spine1: 'Spine2', Spine2: 'Neck', Neck: 'Head', LeftShoulder: 'LeftArm', RightShoulder: 'RightArm',
+  LeftArm: 'LeftForeArm', RightArm: 'RightForeArm', LeftForeArm: 'LeftHand', RightForeArm: 'RightHand', LeftUpLeg: 'LeftLeg', RightUpLeg: 'RightLeg', LeftLeg: 'LeftFoot', RightLeg: 'RightFoot' };
+
+// ---------------------------------------------------------------- 3. the painted skin, clothes and face
+const VERT_PARS = (n) => `varying vec3 vRest;\nuniform vec3 ccA[${n}]; uniform vec3 ccU[${n}]; uniform float ccF[${n}]; uniform float ccL[${n}]; uniform float ccN[${n}]; uniform float ccX[${n}];\n`;
+const VERT_BODY = `#include <begin_vertex>
+  vRest = position;
+  #ifdef USE_SKINNING
+  { vec3 dsp = vec3(0.0);
+    for (int k = 0; k < 4; k++) { int i = int(skinIndex[k]); float w = skinWeight[k];
+      vec3 p = position - ccA[i]; vec3 u = ccU[i]; float d = dot(p, u); vec3 r = p - d * u;
+      // thickness about the bone's line; length along it (as far as the next joint, beyond which the whole extension); width sideways
+      dsp += w * (r * (ccF[i] - 1.0) + u * clamp(d, 0.0, ccN[i]) * (ccL[i] - 1.0) + vec3(p.x * (ccX[i] - 1.0), 0.0, 0.0)); }
+    transformed += dsp; }
+  #endif`;
+const FRAG_PARS = `varying vec3 vRest;
+uniform vec3 cSkin, cEyes, cBrows, cLips, cHair, cTop, cTop2, cBottom, cBottom2, cShoes, cGloves, cBelt;
+uniform float uTopPat, uBotPat, uSleeves, uTopLen, uBottom, uShoes, uGloves, uBelt, uHair, uMouth, uMakeup;
+float ccPattern(float kind, vec3 q, bool left) {
+  if (kind < 0.5) return 0.0;                                            // plain
+  if (kind < 1.5) return step(0.5, fract(q.y * 14.0));                   // stripes
+  if (kind < 2.5) return step(length(fract(q * 13.0) - 0.5), 0.27);      // dots
+  if (kind < 3.5) return mod(floor(q.x * 14.0) + floor(q.y * 14.0) + floor(q.z * 14.0), 2.0); // check
+  return (left ? 1.0 : 0.0);                                             // harlequin: one half each colour, with dots of the other
+}
+`;
+const FRAG_BODY = `#include <color_fragment>
+  vec3 q = vRest; float ax = abs(q.x); bool left = q.x > 0.0; vec3 col = cSkin; float glow = 0.0;
+  bool head = q.y > 1.465 && ax < (q.y > 1.55 ? 0.115 : 0.07);
+  bool hand = ax > 0.69;
+  bool arm = !head && ax > 0.19 && q.y > 1.25;
+  if (head) {
+    // the hair cap: painted over the crown and down the back, unless bald; a clown's crown is bald
+    float back = smoothstep(0.03, -0.02, q.z);
+    float line = mix(1.735, 1.60, back);
+    if (uHair > 0.5 && q.y > line && !(uMakeup > 2.5 && q.y > 1.74)) { col = cHair; }
+    else if (q.z > 0.04) {
+      if (uMakeup > 2.5) { float paint = 1.0 - smoothstep(1.76, 1.785, q.y); col = mix(cSkin, vec3(1.0, 0.98, 0.95), paint); glow = 0.15 * paint; }
+      // the mouth: smile, neutral line, grin or open
+      float ys = 1.622 + (uMouth < 0.5 ? 2.6 : uMouth < 1.5 ? 0.3 : 3.6) * q.x * q.x, wid = (uMouth > 1.5 ? 0.05 : 0.035), th = (uMouth > 2.5 ? 0.009 : 0.0028);
+      if (uMakeup > 2.5) { wid = 0.066; float t2 = 0.004 + 0.011 * max(0.0, 1.0 - pow(q.x / 0.062, 2.0)); if (ax < wid && abs(q.y - (1.622 + 3.2 * q.x * q.x)) < t2) { col = vec3(1.0, 0.04, 0.16); glow = 0.05; } }
+      else if (ax < wid && abs(q.y - ys) < th) col = (uMouth > 2.5 ? vec3(0.12, 0.02, 0.04) : cLips);
+      // brows
+      float ex = ax - 0.036;
+      if (abs(ex) < 0.02 && abs(q.y - (uMakeup > 2.5 ? 1.733 - 9.0 * ex * ex : 1.718 - 3.0 * ex * ex)) < 0.0035) col = (uMakeup > 2.5 ? vec3(0.04, 0.24, 1.0) : cBrows);
+      // cheeks: blush or clown's pink; freckles
+      if ((uMakeup > 0.5 && uMakeup < 1.5 || uMakeup > 2.5) && length(vec2(ax - 0.058, q.y - 1.645)) < 0.017) col = mix(col, vec3(1.0, 0.42, 0.6), 0.75);
+      if (uMakeup > 1.5 && uMakeup < 2.5 && ax > 0.03 && ax < 0.08 && abs(q.y - 1.655) < 0.016) { vec2 f = fract(vec2(q.x, q.y) * 160.0) - 0.5; if (length(f) < 0.22) col = mix(cSkin, vec3(0.45, 0.25, 0.12), 0.7); }
+    }
+  }
+  else if (hand) { if (uGloves > 0.5) col = cGloves; }
+  else {
+    // the top: the torso from the waist (or, for a coat, the knee) to the neck, and the arms as far as the sleeves go
+    float sleeve = uSleeves < 0.5 ? 0.69 : uSleeves < 1.5 ? 0.33 : 0.0;
+    float waist = uTopLen > 0.5 ? 0.62 : 0.985;
+    bool top = arm ? ax < sleeve : q.y > waist;
+    // trousers, shorts or skirt (the skirt is also a cone fixed to the hips)
+    float hem = uBottom < 0.5 ? 0.11 : uBottom < 1.5 ? 0.66 : 0.56;
+    bool bottom = !arm && q.y > hem && q.y <= 1.0;
+    bool belt = uBelt > 0.5 && !arm && abs(q.y - 1.0) < 0.022;
+    float shoeTop = uShoes < 0.5 ? 0.105 : uShoes < 1.5 ? 0.33 : uShoes < 2.5 ? 0.12 : uShoes < 3.5 ? 0.13 : -1.0;
+    if (q.y < shoeTop) col = cShoes;
+    else if (belt) col = cBelt;
+    else if (top) { float p = ccPattern(uTopPat, q, left); if (uTopPat > 3.5) { vec3 f = fract(q * 13.0) - 0.5; float dot2 = step(length(f), 0.27); col = left ? mix(cTop2, cTop, dot2) : mix(cTop, cTop2, dot2); } else col = mix(cTop, cTop2, p); }
+    else if (bottom) { float p = ccPattern(uBotPat, q, left); if (uBotPat > 3.5) col = left ? cBottom2 : cBottom; else col = mix(cBottom, cBottom2, p); }
+  }
+  diffuseColor.rgb = col;`;
+
+/** The painted material (standard, or toon for the 2D look), with its uniforms and the bones' thickness data. */
+function paintedMaterial(style, n) {
+  const U = {
+    ccA: { value: Array.from({ length: n }, () => new THREE.Vector3()) }, ccU: { value: Array.from({ length: n }, () => new THREE.Vector3(0, 1, 0)) },
+    ccF: { value: new Array(n).fill(1) }, ccL: { value: new Array(n).fill(1) }, ccN: { value: new Array(n).fill(0) }, ccX: { value: new Array(n).fill(1) },
+  };
+  for (const k of ['cSkin', 'cEyes', 'cBrows', 'cLips', 'cHair', 'cTop', 'cTop2', 'cBottom', 'cBottom2', 'cShoes', 'cGloves', 'cBelt']) U[k] = { value: new THREE.Color() };
+  for (const k of ['uTopPat', 'uBotPat', 'uSleeves', 'uTopLen', 'uBottom', 'uShoes', 'uGloves', 'uBelt', 'uHair', 'uMouth', 'uMakeup']) U[k] = { value: 0 };
+  const m = style === 'toon' ? new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: toonRamp() }) : new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = VERT_PARS(n) + sh.vertexShader.replace('#include <begin_vertex>', VERT_BODY);
+    sh.fragmentShader = FRAG_PARS + sh.fragmentShader.replace('#include <color_fragment>', FRAG_BODY)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * glow;');
+  };
+  m.customProgramCacheKey = () => 'ccn-character-' + style + '-' + n;
+  m.userData.U = U;
+  return m;
+}
+let ramp = null;
+function toonRamp() {
+  if (ramp) return ramp;
+  const d = new Uint8Array([90, 170, 255]); ramp = new THREE.DataTexture(d, 3, 1, THREE.RedFormat);
+  ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true; return ramp;
+}
+const thingMat = (style, colour, o = {}) => style === 'toon'
+  ? new THREE.MeshToonMaterial({ color: colour, gradientMap: toonRamp(), ...o.std })
+  : new THREE.MeshStandardMaterial({ color: colour, roughness: o.rough ?? 0.45, metalness: o.metal ?? 0, ...o.std });
+
+/**
+ * Makes a character. `gltf` is the base (from loadBase()); `spec` any description (it is normalised).
+ * @returns {{ root: THREE.Group, apply(spec):void, setStyle(style):void, setMotion(name, fade?):void, update(dt):void,
+ *            bones: Object<string,THREE.Bone>, spec: object, height():number, dispose():void }}
+ *   root stands on y = 0, facing +z. update(dt) must be called every frame (it runs the clip and then the proportions and pose).
+ */
+export function makeCharacter(gltf, spec, { style = 'standard' } = {}) {
+  const model = SkeletonUtils.clone(gltf.scene), root = new THREE.Group();
+  root.add(model); root.name = 'ccn-character';
+  const meshes = []; model.traverse((o) => { if (o.isSkinnedMesh) { meshes.push(o); o.frustumCulled = false; } });
+  const skel = meshes[0].skeleton, n = skel.bones.length;
+  const bones = {}; for (const b of skel.bones) bones[b.name.replace(/^mixamorig:?/, '')] = b;
+  // each bone's place in the rest pose, in the skin's own space (metres): from its inverse bind matrix
+  const restAt = skel.bones.map((b, i) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(skel.boneInverses[i]).invert()));
+  const idx = (name) => skel.bones.indexOf(bones[name]);
+  const rest = skel.bones.map((b) => ({ p: b.position.clone(), q: b.quaternion.clone(), s: b.scale.clone() }));
+  const mixer = new THREE.AnimationMixer(model), acts = {};
+  for (const clip of gltf.animations) acts[clip.name] = mixer.clipAction(clip);
+  let current = null, cur = normalise(spec), materials = {}, things = new THREE.Group(), thingsList = [], styleNow = style;
+
+  function buildMaterials() {
+    for (const m of Object.values(materials)) m.dispose();
+    materials = { body: paintedMaterial(styleNow, n) };
+    const U = materials.body.userData.U;
+    for (const [name, c] of Object.entries(AXIS_CHILD)) {
+      const i = idx(name), j = idx(c); if (i < 0 || j < 0) continue;
+      U.ccA.value[i].copy(restAt[i]); U.ccU.value[i].copy(restAt[j]).sub(restAt[i]).normalize(); U.ccN.value[i] = restAt[j].distanceTo(restAt[i]);
+    }
+    for (const m of meshes) m.material = materials.body;
+  }
+
+  /** A thing made at its rest-pose place in the skin's space (metres), fixed to a bone so that it moves with it. */
+  const tmpM = new THREE.Matrix4();
+  function fix(geo, colour, boneName, x, y, z, o = {}) {
+    const mesh = new THREE.Mesh(geo, o.mat || thingMat(styleNow, colour, o));
+    const i = idx(boneName); if (i < 0) return mesh;
+    const place = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(o.rot || [0, 0, 0]))), new THREE.Vector3(...(o.scale || [1, 1, 1])));
+    tmpM.copy(skel.boneInverses[i]).multiply(meshes[0].bindMatrix).multiply(place);
+    tmpM.decompose(mesh.position, mesh.quaternion, mesh.scale);
+    bones[boneName].add(mesh); thingsList.push(mesh); return mesh;
+  }
+  const S = (r, w = 18, h = 14) => new THREE.SphereGeometry(r, w, h);
+  const Cyl = (r1, r2, h, seg = 24, open = false) => new THREE.CylinderGeometry(r1, r2, h, seg, 1, open);
+  const Dome = (r) => new THREE.SphereGeometry(r, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+
+  function clearThings() {
+    for (const m of thingsList) { m.parent?.remove(m); m.geometry.dispose(); m.material.dispose?.(); }
+    thingsList = [];
+  }
+  /** 4. the things fixed to bones (rebuilt when the description changes in what is fixed, not in colours alone). */
+  function buildThings(s) {
+    clearThings(); const C = s.colours, e = s.face.eyeSize;
+    // eyes, with irises and a glint; always
+    for (const sx of [-1, 1]) {
+      fix(S(0.02 * e, 20, 16), 0xffffff, 'Head', 0.035 * sx, 1.696, 0.106, { scale: [1, 1.2, 0.7], rough: 0.25 });
+      fix(S(0.011 * e, 14, 12), C.eyes, 'Head', 0.035 * sx, 1.694, 0.117 + 0.003 * (e - 1), { rough: 0.2 });
+      fix(S(0.0058 * e, 10, 8), 0x0a0a0a, 'Head', 0.035 * sx, 1.694, 0.124 + 0.004 * (e - 1), { rough: 0.1 });
+      fix(S(0.0025, 6, 5), 0xffffff, 'Head', 0.032 * sx, 1.698, 0.13 + 0.004 * (e - 1));
+    }
+    if (s.face.nose === 'button') fix(S(0.013), C.skin, 'Head', 0, 1.66, 0.118, { rough: 0.6 });
+    if (s.face.nose === 'clown') fix(S(0.03, 24, 18), 0xff0a2a, 'Head', 0, 1.655, 0.13, { rough: 0.2 });
+    // hair shapes (the cap itself is painted)
+    const H = C.hair, hairMat = thingMat(styleNow, H, { rough: 0.85 });
+    const hairBit = (geo, x, y, z, o = {}) => fix(geo, H, 'Head', x, y, z, { ...o, mat: hairMat });
+    if (s.hair === 'curls') for (let i = 0; i < 26; i++) {
+      const a = Math.PI * (0.18 + 0.46 * (i % 13) / 12) * (i < 13 ? 1 : -1), r = 0.1 + 0.012 * (i % 3);
+      hairBit(S(0.03 + 0.008 * (i % 2), 12, 10), Math.sin(a) * r, 1.665 + 0.035 * ((i * 7) % 3) / 2, -Math.cos(a) * r * 0.95 + 0.02);
+    }
+    if (s.hair === 'afro') hairBit(S(0.15, 28, 20), 0, 1.76, -0.02, { scale: [1, 0.85, 0.95] });
+    if (s.hair === 'bun') { hairBit(S(0.1, 24, 18), 0, 1.72, -0.012, { scale: [1, 0.75, 1.02] }); hairBit(S(0.05), 0, 1.80, -0.06); }
+    if (s.hair === 'short') hairBit(S(0.1, 24, 18), 0, 1.715, -0.015, { scale: [1.01, 0.72, 1.04] });
+    if (s.hair === 'ponytail') { hairBit(S(0.1, 24, 18), 0, 1.715, -0.015, { scale: [1.01, 0.72, 1.04] }); hairBit(Cyl(0.03, 0.012, 0.24, 12), 0, 1.6, -0.12, { rot: [0.35, 0, 0] }); }
+    if (s.hair === 'long') { hairBit(S(0.1, 24, 18), 0, 1.715, -0.015, { scale: [1.02, 0.74, 1.05] }); hairBit(Cyl(0.11, 0.13, 0.3, 24), 0, 1.56, -0.05, { scale: [1, 1, 0.6] }); }
+    if (s.hair === 'spikes') for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; hairBit(new THREE.ConeGeometry(0.025, 0.09, 8), Math.sin(a) * 0.06, 1.77, Math.cos(a) * 0.06 - 0.01, { rot: [Math.cos(a) * 0.6, 0, -Math.sin(a) * 0.6] }); }
+    if (s.hair === 'mohawk') for (let i = 0; i < 8; i++) hairBit(new THREE.ConeGeometry(0.02, 0.1 - Math.abs(i - 3.5) * 0.006, 8), 0, 1.775 - Math.abs(i - 3.5) * 0.012, 0.07 - i * 0.025, { rot: [-0.3 + i * 0.09, 0, 0] });
+    // hats
+    const hc = C.hat;
+    if (s.hat === 'cap') { fix(Dome(0.104), hc, 'Head', 0, 1.715, -0.012); fix(Cyl(0.07, 0.07, 0.008, 20), hc, 'Head', 0, 1.722, 0.08, { scale: [1, 1, 0.9] }); }
+    if (s.hat === 'top') { fix(Cyl(0.13, 0.13, 0.012, 28), hc, 'Head', 0, 1.775, -0.01); fix(Cyl(0.088, 0.095, 0.17, 28), hc, 'Head', 0, 1.865, -0.01); fix(Cyl(0.097, 0.097, 0.024, 28), 0xff0a2a, 'Head', 0, 1.795, -0.01); }
+    if (s.hat === 'bowler') { fix(Cyl(0.13, 0.13, 0.01, 28), hc, 'Head', 0, 1.77, -0.01); fix(Dome(0.1), hc, 'Head', 0, 1.772, -0.01, { scale: [1, 0.95, 1] }); }
+    if (s.hat === 'beanie') { fix(Dome(0.108), hc, 'Head', 0, 1.71, -0.012, { scale: [1, 1.05, 1.04] }); fix(S(0.035), 0xffffff, 'Head', 0, 1.83, -0.012); }
+    if (s.hat === 'hardhat') { fix(Dome(0.112), hc, 'Head', 0, 1.725, -0.01, { rough: 0.3 }); fix(Cyl(0.135, 0.135, 0.01, 28), hc, 'Head', 0, 1.727, -0.005, { rough: 0.3 }); }
+    if (s.hat === 'chef') { fix(Cyl(0.1, 0.1, 0.06, 28), hc, 'Head', 0, 1.775, -0.01); fix(S(0.12, 24, 16), hc, 'Head', 0, 1.88, -0.01, { scale: [1, 0.85, 1], rough: 0.9 }); }
+    if (s.hat === 'crown') { fix(Cyl(0.098, 0.098, 0.05, 28, true), hc, 'Head', 0, 1.79, -0.01, { metal: 0.8, rough: 0.25, std: { side: THREE.DoubleSide } }); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; fix(new THREE.ConeGeometry(0.018, 0.05, 6), hc, 'Head', Math.sin(a) * 0.095, 1.835, Math.cos(a) * 0.095 - 0.01, { metal: 0.8, rough: 0.25 }); fix(S(0.009), 0xff0a2a, 'Head', Math.sin(a) * 0.098, 1.79, Math.cos(a) * 0.098 - 0.01); } }
+    if (s.hat === 'helmet') { fix(Dome(0.118), hc, 'Head', 0, 1.722, -0.02, { rough: 0.25 }); fix(Cyl(0.16, 0.13, 0.012, 28), hc, 'Head', 0, 1.722, -0.05, { scale: [1, 1, 1.25], rough: 0.25 }); fix(new THREE.BoxGeometry(0.05, 0.06, 0.01), 0xffc400, 'Head', 0, 1.79, 0.105, { metal: 0.6 }); }
+    // glasses
+    const gc = C.glasses;
+    if (s.glasses !== 'none') {
+      const lens = s.glasses === 'shades' ? 0x111111 : s.glasses === 'goggles' ? 0x7fd0ff : 0xdff3ff;
+      for (const sx of [-1, 1]) {
+        if (s.glasses === 'square') fix(new THREE.BoxGeometry(0.04, 0.03, 0.004), lens, 'Head', 0.034 * sx, 1.692, 0.118, { std: { transparent: true, opacity: 0.35 } });
+        else fix(new THREE.CylinderGeometry(0.02, 0.02, 0.004, 20), lens, 'Head', 0.034 * sx, 1.692, 0.118, { rot: [Math.PI / 2, 0, 0], std: s.glasses === 'shades' ? {} : { transparent: true, opacity: 0.35 } });
+        fix(new THREE.TorusGeometry(s.glasses === 'goggles' ? 0.024 : 0.021, s.glasses === 'goggles' ? 0.006 : 0.0025, 8, 24), gc, 'Head', 0.034 * sx, 1.692, 0.119, s.glasses === 'square' ? { scale: [1.05, 0.8, 1] } : {});
+        fix(Cyl(0.002, 0.002, 0.1, 6), gc, 'Head', 0.056 * sx, 1.695, 0.07, { rot: [Math.PI / 2, 0, 0] });
+      }
+      fix(Cyl(0.0025, 0.0025, 0.026, 6), gc, 'Head', 0, 1.695, 0.12, { rot: [0, 0, Math.PI / 2] });
+      if (s.glasses === 'goggles') fix(new THREE.TorusGeometry(0.105, 0.007, 8, 32), gc, 'Head', 0, 1.692, -0.01, { rot: [Math.PI / 2, 0, 0] });
+    }
+    // neckwear
+    const nc = C.neckwear;
+    if (s.neckwear === 'tie') { fix(new THREE.ConeGeometry(0.02, 0.034, 4), nc, 'Spine2', 0, 1.445, 0.12, { rot: [Math.PI, Math.PI / 4, 0] }); fix(new THREE.BoxGeometry(0.04, 0.26, 0.008), nc, 'Spine2', 0, 1.31, 0.158, { rot: [-0.2, 0, 0] }); }
+    if (s.neckwear === 'bowtie') for (const sx of [-1, 1]) fix(new THREE.ConeGeometry(0.022, 0.045, 4), nc, 'Spine2', 0.022 * sx, 1.445, 0.1, { rot: [0, 0, sx * Math.PI / 2] });
+    if (s.neckwear === 'scarf') { fix(new THREE.TorusGeometry(0.072, 0.03, 10, 24), nc, 'Neck', 0, 1.475, -0.015, { rot: [Math.PI / 2, 0, 0], scale: [1, 0.85, 1], rough: 0.9 }); fix(new THREE.BoxGeometry(0.05, 0.2, 0.02), nc, 'Spine2', 0.04, 1.36, 0.1, { rot: [-0.15, 0, 0.1], rough: 0.9 }); }
+    if (s.neckwear === 'ruff') for (let row = 0; row < 2; row++) for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2 + row * 0.16, r = 0.125 - row * 0.03;
+      fix(S(0.034 - row * 0.008, 10, 8), (i + row) % 2 ? 0xffffff : nc, row ? 'Neck' : 'Spine2', Math.sin(a) * r, 1.49 + row * 0.03, Math.cos(a) * r * 0.85 - 0.015, { scale: [1, 0.55, 1] });
+    }
+    // on the back
+    const bc = C.back;
+    if (s.back === 'backpack') { fix(new THREE.BoxGeometry(0.28, 0.36, 0.14), bc, 'Spine2', 0, 1.25, -0.17, { rough: 0.8 }); fix(new THREE.BoxGeometry(0.2, 0.12, 0.05), bc, 'Spine1', 0, 1.13, -0.25, { rough: 0.8 }); }
+    if (s.back === 'tank') for (const sx of [-1, 1]) fix(Cyl(0.065, 0.065, 0.46, 20), bc, 'Spine2', 0.07 * sx, 1.2, -0.17, { metal: 0.6, rough: 0.3 });
+    if (s.back === 'cape') fix(new THREE.CylinderGeometry(0.18, 0.4, 1.12, 24, 1, true, Math.PI * 0.6, Math.PI * 0.8), bc, 'Spine2', 0, 0.9, -0.03, { std: { side: THREE.DoubleSide }, rough: 0.7 });
+    // skirt
+    if (s.bottom.style === 'skirt') fix(new THREE.CylinderGeometry(0.16, 0.33, 0.48, 32, 1, true), C.bottom, 'Hips', 0, 0.8, 0.0, { std: { side: THREE.DoubleSide }, rough: 0.7 });
+    // shoes: clown shoes are long bulbs; the others are painted on the feet
+    if (s.shoes === 'clown') for (const [sx, side] of [[1, 'Left'], [-1, 'Right']]) fix(S(0.1, 22, 16), C.shoes, side + 'Foot', 0.082 * sx, 0.055, 0.12, { scale: [0.75, 0.5, 2.1], rough: 0.2 });
+    // gloves get cuffs on a clown
+    if (s.gloves && s.neckwear === 'ruff') for (const [sx, side] of [[1, 'Left'], [-1, 'Right']]) fix(new THREE.TorusGeometry(0.05, 0.02, 8, 18), 0xffffff, side + 'Hand', 0.705 * sx, 1.438, -0.05, { rot: [0, Math.PI / 2, 0] });
+  }
+
+  /** 3. the uniforms of the painted material, from the description. */
+  function paint(s) {
+    const U = materials.body.userData.U, C = s.colours;
+    U.cSkin.value.set(C.skin); U.cEyes.value.set(C.eyes); U.cBrows.value.set(C.brows); U.cLips.value.set(C.lips); U.cHair.value.set(C.hair);
+    U.cTop.value.set(C.top); U.cTop2.value.set(C.top2); U.cBottom.value.set(C.bottom); U.cBottom2.value.set(C.bottom2);
+    U.cShoes.value.set(C.shoes); U.cGloves.value.set(C.gloves); U.cBelt.value.set(C.belt);
+    U.uTopPat.value = PATTERN[s.top.pattern]; U.uBotPat.value = PATTERN[s.bottom.pattern];
+    U.uSleeves.value = opt('sleeves', s.top.sleeves); U.uTopLen.value = opt('topLength', s.top.length); U.uBottom.value = opt('bottom', s.bottom.style);
+    U.uShoes.value = s.shoes === 'bare' ? 4 : s.shoes === 'clown' ? 3 : opt('shoes', s.shoes); U.uGloves.value = s.gloves ? 1 : 0; U.uBelt.value = s.top.belt ? 1 : 0;
+    U.uHair.value = (s.hair === 'bald' || s.hair === 'curls') ? 0 : 1; U.uMouth.value = opt('mouth', s.face.mouth); U.uMakeup.value = opt('makeup', s.face.makeup);
+    for (const [name, f] of Object.entries(GIRTH)) { const i = idx(name); if (i >= 0) U.ccF.value[i] = f(s.body); }
+    // each segment is stretched as its child bone is moved (LENGTHS below), so that no joint opens; widths likewise sideways
+    for (const [name, f] of Object.entries(SEGMENT)) { const i = idx(name); if (i >= 0) U.ccL.value[i] = f(s.body); }
+    for (const [name, f] of Object.entries(WIDTH)) { const i = idx(name); if (i >= 0) U.ccX.value[i] = f(s.body); }
+  }
+
+  // 1. lengths and widths, applied after the clip has set the bones; [bone, which axes, factor of the body]
+  const LENGTHS = [
+    ['LeftLeg', 'xyz', (b) => b.legs], ['RightLeg', 'xyz', (b) => b.legs], ['LeftFoot', 'xyz', (b) => b.legs], ['RightFoot', 'xyz', (b) => b.legs],
+    ['LeftForeArm', 'xyz', (b) => b.arms], ['RightForeArm', 'xyz', (b) => b.arms], ['LeftHand', 'xyz', (b) => b.arms], ['RightHand', 'xyz', (b) => b.arms],
+    ['Spine1', 'y', (b) => b.torso], ['Spine2', 'y', (b) => b.torso], ['Neck', 'y', (b) => b.torso],
+    ['Head', 'y', (b) => b.neck],
+    ['LeftShoulder', 'x', (b) => b.shoulders], ['RightShoulder', 'x', (b) => b.shoulders],
+    ['LeftShoulder', 'y', (b) => b.torso], ['RightShoulder', 'y', (b) => b.torso],   // the shoulders ride up with the stretched chest
+    ['LeftUpLeg', 'x', (b) => b.hips], ['RightUpLeg', 'x', (b) => b.hips],
+  ];
+  const legLen = (bones.LeftLeg.position.length() + bones.LeftFoot.position.length());   // in the skeleton's units (centimetres)
+  const e = new THREE.Euler(), qo = new THREE.Quaternion(), D = Math.PI / 180;
+  function shape() {
+    const b = cur.body;
+    for (const [name, axes, f] of LENGTHS) { const bone = bones[name]; if (!bone) continue; const k = f(b); for (const a of axes) bone.position[a] *= k; }
+    bones.Hips.position.y += (b.legs - 1) * legLen;
+    bones.Head.scale.multiplyScalar(b.head);
+    for (const [name, r] of Object.entries(cur.pose)) { const bone = bones[name]; if (!bone) continue; e.set(r[0] * D, r[1] * D, r[2] * D); bone.quaternion.multiply(qo.setFromEuler(e)); }
+    root.scale.setScalar(b.height);
+  }
+  function toRest() { skel.bones.forEach((bone, i) => { bone.position.copy(rest[i].p); bone.quaternion.copy(rest[i].q); bone.scale.copy(rest[i].s); }); }
+
+  const api = {
+    root, bones, mixer, actions: acts,
+    get spec() { return cur; },
+    /** Applies a description: paint at once; things fixed to bones rebuilt only if what is fixed has changed. */
+    apply(next) {
+      const s = normalise(next), was = cur; cur = s;
+      paint(s);
+      const key = (x) => JSON.stringify([x.hair, x.hat, x.glasses, x.neckwear, x.back, x.shoes, x.gloves, x.bottom.style, x.face.nose, x.face.eyeSize, x.colours]);
+      if (!thingsList.length || key(was) !== key(s)) buildThings(s);
+      if (was.motion !== s.motion || !current) api.setMotion(s.motion);
+    },
+    /** 'standard' (shaded) or 'toon' (flat bands of light, for the 2D look). */
+    setStyle(st) { if (st === styleNow) return; styleNow = st; buildMaterials(); paint(cur); buildThings(cur); },
+    get style() { return styleNow; },
+    /** Plays a clip by name ('tpose' stops all clips), fading from the last one. */
+    setMotion(name, fade = 0.3) {
+      if (name === 'tpose' || !acts[name]) { mixer.stopAllAction(); current = null; return; }
+      const next = acts[name]; if (current === next) return;
+      next.enabled = true; next.setEffectiveWeight(1); next.paused = false; next.reset().play();
+      if (current) next.crossFadeFrom(current, fade, true);
+      current = next;
+    },
+    /** Freezes or runs the clip (for posing on a frame of it). */
+    setPaused(p) { if (current) current.paused = p; },
+    get paused() { return !!current?.paused; },
+    /** Moves the clip to a time (seconds; for the sprite sheet). */
+    seek(t) { if (!current) return; current.time = t % current.getClip().duration; mixer.update(0); },
+    clipLength() { return current ? current.getClip().duration : 0; },
+    update(dt) { if (current) mixer.update(current.paused ? 0 : dt); else toRest(); shape(); },
+    /** The figure's height now, in metres (root scale included). */
+    height() { return BASE_HEIGHT * cur.body.height * (1 + (cur.body.legs - 1) * 0.49 + (cur.body.torso - 1) * 0.199 + (cur.body.neck - 1) * 0.053 + (cur.body.head - 1) * 0.116); },
+    dispose() { clearThings(); for (const m of Object.values(materials)) m.dispose(); mixer.stopAllAction(); root.removeFromParent(); },
+  };
+  buildMaterials(); cur = normalise(spec); paint(cur); buildThings(cur); api.setMotion(cur.motion); api.update(0);
+  return api;
+}

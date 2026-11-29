@@ -196,6 +196,13 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 4. **`installButton(button)`:** shows the button only where the browser offers installing.
 5. **`offlineReady(base)`:** registers the service worker (`sw.js`).
 
+## 8a. `kit/character-spec.js`, `kit/character-samples.js`, `kit/character.js`: humanoid characters
+
+1. **No call to the CCN Cloud:** the Character Studio (`studio/`) and its characters work wholly on the device.
+2. **`kit/character-spec.js`:** `FORMAT` ("ccn-character"), `FORMAT_VERSION` (1); `BODY` (each body factor's `[min, max, default, label]`), `CHOICES` (each choice's values and words), `COLOURS` (defaults), `POSE_BONES`; `blank()`, `normalise(any)` (never throws), `same(a, b)`, `toText(spec)`, `fromText(text)` → `{ok, spec}` or `{ok: false, error}`, `random(seed)`.
+3. **`kit/character-samples.js`:** `SAMPLES`, ten `{id, label, spec}`.
+4. **`kit/character.js`:** `loadBase(url?)` → the glTF of the X Bot, loaded once; `makeCharacter(gltf, spec, {style})` → `{root, bones, mixer, actions, spec, apply(spec), setStyle(style), setMotion(name, fade?), setPaused(bool), paused, seek(seconds), clipLength(), update(dt), height(), dispose()}`. Details and an example: `docs/user-guide-studio.md`, section 6.
+
 ## 9. `games/hanoi/hanoi-rules.js`: the rules of the Tower of Hanoi
 
 1. **The position:** `pos[d − 1]` is the peg (0 left, 1 middle, 2 right) of disc `d`, disc 1 the smallest; the goal is every disc on peg 2 (`TARGET`).

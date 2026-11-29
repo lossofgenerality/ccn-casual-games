@@ -1,6 +1,6 @@
 # CCN Casual Games on phones, tablets and computers
 
-*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 14:35 (Europe/Dublin)*
+*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 15:30 (Europe/Dublin)*
 
 > By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)
 > AI System Programming Laboratory
@@ -9,7 +9,7 @@
 2. **Installing:**\
    2.1. **Android, and Chrome or Edge on a computer:** the **Install** button on the home page, or the browser's menu, *Install app*;\
    2.2. **iPhone and iPad:** in Safari, *Share*, then *Add to Home Screen*.
-3. **Offline:** once opened online, every game plays offline; finished games wait on the device until the CCN Cloud can be reached.
+3. **Offline:** once opened online, every game, and the Character Studio (`studio/`, under *Make* on the home page; its characters are kept on the device), plays offline; finished games wait on the device until the CCN Cloud can be reached.
 4. **Updating** (`common/app-delivery.md`, 7):\
    4.1. **The Update button** is always at the top right of every page, in the header (on Hill Walk, at the top right of the screen). It reinstalls the app inside itself: it checks the connection (offline, nothing is changed, and it says *No connection: the app was not changed*); deletes the app's own offline copies (caches named `ccng-…`, never another app's) and unregisters its service worker; fetches every file the page has loaded again, past the browser's cache; and reloads with `?reinstall=<time>`, which it removes from the address bar at once. The service worker then stores the new release.\
    4.2. **Kept:** the player's nickname and key, settings, and every game kept on the device (local storage and IndexedDB). Only the app's files are replaced; the installed icon stays.\

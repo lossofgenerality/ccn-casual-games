@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oKxS7pfBi4aZM5rp+VYZM1ugXQf3cwOpWZBs4HgtlPQ='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://www.wolframcloud.com; manifest-src 'self'; worker-src 'self'">
+<title>Character Studio · CCN Casual Games</title>
+<meta name="theme-color" content="#17202b">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="stylesheet" href="../kit/ccng.css">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header class="ccng-top">
+  <a class="tile" href="../" aria-label="CCN Casual Games, home">CCN</a>
+  <div class="title">Character Studio<small>CCN Casual Games</small></div>
+</header>
+<main class="studio">
+  <section class="card stage-card">
+    <div class="row tabs" role="tablist">
+      <button class="tab on" data-view="3d" role="tab" aria-selected="true">3D</button>
+      <button class="tab" data-view="sheet" role="tab" aria-selected="false">2D sheet</button>
+      <button class="tab" data-view="sprites" role="tab" aria-selected="false">2D sprites</button>
+      <span class="grow"></span>
+      <button class="quiet small-btn" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
+      <button class="quiet small-btn" id="redo" title="Redo (Ctrl+Shift+Z)">↷ Redo</button>
+    </div>
+    <div id="stage-wrap">
+      <canvas id="scene" aria-label="The character in 3D: drag to turn round it, pinch or wheel to zoom" tabindex="0"></canvas>
+      <div id="view2d" hidden><img id="img2d" alt="The 2D sheet of the character"></div>
+      <p id="no3d" class="refused" hidden>This device cannot draw 3D (WebGL), so the Character Studio cannot run here.</p>
+      <p id="note" aria-live="polite"></p>
+    </div>
+    <div class="row" id="bar3d">
+      <label class="row inline"><input type="checkbox" id="toon"> Flat colours (2D look)</label>
+      <label class="row inline"><input type="checkbox" id="bones"> Show the skeleton</label>
+      <button class="quiet small-btn" id="front">Front</button><button class="quiet small-btn" id="side">Side</button><button class="quiet small-btn" id="backv">Back</button><button class="quiet small-btn" id="face">Face</button>
+      <span class="chip" id="height">1.81 m</span>
+    </div>
+    <div class="row" id="bar2d" hidden>
+      <div id="sprite-opts" class="row">
+        <div><label for="sp-motion">Motion</label><select id="sp-motion"></select></div>
+        <div><label for="sp-frames">Frames</label><select id="sp-frames"><option>6</option><option selected>8</option><option>12</option><option>16</option></select></div>
+        <div><label for="sp-view">View</label><select id="sp-view"><option value="side">Side</option><option value="front">Front</option><option value="threequarter">Three-quarter</option></select></div>
+        <div><label for="sp-size">Frame size</label><select id="sp-size"><option>128</option><option selected>192</option><option>256</option></select></div>
+      </div>
+      <div><label>&nbsp;</label><button id="make2d">Draw again</button></div>
+      <div><label>&nbsp;</label><button class="quiet" id="png2d">⬇ PNG</button></div>
+      <div id="json2d-wrap"><label>&nbsp;</label><button class="quiet" id="json2d">⬇ Frames (JSON)</button></div>
+    </div>
+  </section>
+
+  <section class="card panel" aria-label="The character">
+    <div class="row"><div class="grow"><label for="name">Name</label><input id="name" maxlength="60"></div></div>
+
+    <details open><summary>Start from</summary>
+      <div id="samples" class="samples"></div>
+      <div class="row"><button class="quiet" id="surprise">🎲 Surprise me</button></div>
+    </details>
+
+    <details open><summary>Body</summary><div id="body" class="sliders"></div><button class="quiet small-btn" id="body-reset">Body as the base</button></details>
+
+    <details><summary>Skin and face</summary><div id="face-ctl" class="ctl"></div></details>
+    <details><summary>Hair and hat</summary><div id="hair-ctl" class="ctl"></div></details>
+    <details><summary>Clothes</summary><div id="clothes-ctl" class="ctl"></div></details>
+    <details><summary>Accessories</summary><div id="acc-ctl" class="ctl"></div></details>
+
+    <details><summary>Motion and pose</summary>
+      <div class="ctl" id="motion-ctl"></div>
+      <div class="row"><button class="quiet small-btn" id="freeze">⏸ Freeze the motion</button></div>
+      <p class="muted small">Turn any bone by hand, on top of the motion (or of the T-pose). Freeze the motion to pose on one moment of it.</p>
+      <div class="row"><div class="grow"><label for="pose-bone">Bone</label><select id="pose-bone"></select></div></div>
+      <div id="pose-sliders" class="sliders"></div>
+      <div class="row"><button class="quiet small-btn" id="pose-clear-bone">Clear this bone</button><button class="quiet small-btn" id="pose-clear">Clear the whole pose</button></div>
+    </details>
+
+    <details><summary>Save, open and share</summary>
+      <p class="muted small">Characters are kept on this device. A file or a link holds only the description (a few hundred bytes), never the 3D figure itself, which stays the base of the studio and the games.</p>
+      <div class="row"><button id="save">💾 Keep on this device</button><button class="quiet" id="export">⬇ File (.ccnchar.json)</button><label class="button quiet" for="import">⬆ Open a file</label><input type="file" id="import" accept=".json,application/json" hidden></div>
+      <div class="row"><button class="quiet" id="link">🔗 Copy a link to this character</button></div>
+      <div id="library"></div>
+    </details>
+  </section>
+
+  <section class="card"><h2>About</h2>
+    <p class="small">Every character is the same rigged human figure, a real 67-bone skeleton with motion-captured clips, reshaped and dressed by the studio: lengths on the bones, thickness in the skin's rest pose, clothes and face painted, and hats, hair, glasses and the rest fixed to the bones so that they move with them. The 2D sheet and the sprites are drawn from the same figure, for 2D games. The description made here is what the games read.</p>
+    <p class="small muted">The figure: X Bot, character and animations from Adobe Mixamo, as distributed with the three.js examples; usable inside these games, not to be given out on its own, so nothing here exports the figure itself. three.js r186, MIT licence.</p>
+  </section>
+</main>
+<script type="importmap">{ "imports": { "three": "../kit/three/three.module.min.js", "three/addons/": "../kit/three/addons/" } }</script>
+<script type="module" src="studio.js"></script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 // The CCN Cloud is never cached: its calls always go to the network.
 // The cache's name carries the build, so a new build replaces the old pages (tools/stamp_build.py stamps it).
 // © Computational Classnotes · CC BY-NC-SA 4.0
-const BUILD = '2026.11.29-1513';
+const BUILD = '2026.11.29-1531';
 const CACHE = 'ccng-' + BUILD;
 const SHELL = [
   './', 'index.html', 'ranking.html', 'manifest.webmanifest',
@@ -29,6 +29,7 @@ const SHELL = [
   'games/skyflyer/', 'games/skyflyer/index.html', 'games/skyflyer/skyflyer.css', 'games/skyflyer/skyflyer.js', 'games/skyflyer/skyflyer-rules.js',
   'games/blockbreaker/', 'games/blockbreaker/index.html', 'games/blockbreaker/blockbreaker.css', 'games/blockbreaker/blockbreaker.js', 'games/blockbreaker/blockbreaker-rules.js',
   'games/clownrun/', 'games/clownrun/index.html', 'games/clownrun/clownrun.css', 'games/clownrun/clownrun.js', 'games/clownrun/clownrun-rules.js',
+  'studio/', 'studio/index.html', 'studio/studio.css', 'studio/studio.js', 'kit/character.js', 'kit/character-spec.js', 'kit/character-samples.js',
   'kit/models/xbot.glb', 'kit/three/addons/loaders/GLTFLoader.js', 'kit/three/addons/utils/BufferGeometryUtils.js', 'kit/three/addons/utils/SkeletonUtils.js',
 ];
 self.addEventListener('install', (e) => {
