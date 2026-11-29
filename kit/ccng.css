@@ -64,7 +64,8 @@ html.ccng-play .ccng-play-card { position: fixed; inset: 0; z-index: 40; margin:
   padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
 html.ccng-play .ccng-play-card > p, html.ccng-play .ccng-play-card > h2 { display: none; }
 html.ccng-play .ccng-play-card > .row, html.ccng-play .ccng-play-card > div:not(#stage-wrap):not(#result) { flex: 0 0 auto; }
-html.ccng-play .ccng-play-card .hud, html.ccng-play .ccng-play-card > .row:first-of-type { padding-right: 86px; }
+html.ccng-play .ccng-play-card .hud, html.ccng-play .ccng-play-card > .row:first-of-type { padding-right: 112px; }
+.ccng-play-exit .ccng-arrow { font-size: 1.9rem; line-height: 1; font-weight: 900; margin-top: -4px; }
 html.ccng-play #stage-wrap, html.ccng-play .ccng-play-card > #board, html.ccng-play .ccng-play-card > canvas, html.ccng-play .ccng-play-card > svg {
   flex: 1 1 auto; min-height: 0; max-width: none; width: 100%; margin: 0; display: flex; align-items: center; justify-content: center; }
 html.ccng-play #stage-wrap > canvas { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 10px; }
@@ -72,5 +73,5 @@ html.ccng-play .ccng-play-card > canvas, html.ccng-play .ccng-play-card > svg { 
 html.ccng-play #result { flex: 0 1 auto; max-height: 34vh; overflow: auto; }
 html.ccng-play #result:empty { display: none; }
 html.ccng-play .ccng-play-exit { display: block; position: fixed; top: max(6px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); z-index: 45;
-  min-height: 36px; padding: 4px 12px; border-radius: 18px; border: 2px solid #fff; background: var(--ink); color: #fff; font: 700 0.9rem var(--head); cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
+  display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 2px 14px 2px 10px; border-radius: 22px; border: 2px solid #fff; background: var(--ink); color: #fff; font: 700 0.9rem var(--head); cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
 

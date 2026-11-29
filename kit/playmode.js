@@ -8,11 +8,13 @@
 //      Start or touch of the board, once the game has taken it;
 //   3. "↩ Page" in the corner (owner, 17:00: "a UI mechanism to go back to the page-view to read instructions"), the Escape key, or
 //      leaving the browser's full screen, brings the whole page back, scrolled to the game; a moving game is paused first (its own
-//      Pause button). After that it does not come by itself again on that page until "⛶ Full screen" is pressed.
+//      Pause button). Going on with the game, or a new game, brings full screen back (the owner, 21:21: "still the game plays on a
+//      little scene": once back at the page, it used to stay there until "⛶ Full screen" was pressed).
+//   A phone is a touch screen as the browser reports it, any touch pointer, or a narrow screen (a phone in "desktop site" mode).
 // © Computational Classnotes · CC BY-NC-SA 4.0
 const root = typeof document !== 'undefined' ? document.documentElement : null;
-let card = null, exitBtn = null, enterBtn = null, declined = false;
-const touch = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+let card = null, exitBtn = null, enterBtn = null;
+const touch = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse), (any-pointer: coarse), (max-width: 640px)').matches;
 export const inPlayMode = () => !!root && root.classList.contains('ccng-play');
 const nudge = () => { dispatchEvent(new Event('resize')); requestAnimationFrame(() => dispatchEvent(new Event('resize'))); };
 
@@ -28,7 +30,7 @@ export function exitPlayMode(byHand = true) {
   if (!inPlayMode()) return;
   const pause = [...card.querySelectorAll('button')].find((b) => /^\W*pause\b/i.test(b.textContent.trim()));   // a moving game is paused first
   if (pause && !pause.disabled) pause.click();
-  root.classList.remove('ccng-play'); if (byHand) declined = true;
+  root.classList.remove('ccng-play');
   try { if (document.fullscreenElement) document.exitFullscreen?.().catch?.(() => {}); } catch { /* none */ }
   nudge(); card.scrollIntoView({ block: 'start' });
 }
@@ -40,19 +42,19 @@ export function installPlayMode() {
   if (!card) return; card.classList.add('ccng-play-card');
   enterBtn = document.createElement('button');
   enterBtn.type = 'button'; enterBtn.className = 'quiet ccng-play-enter'; enterBtn.textContent = '⛶ Full screen';
-  enterBtn.title = 'Play with the game filling the screen'; enterBtn.addEventListener('click', () => { declined = false; enterPlayMode(); });
+  enterBtn.title = 'Play with the game filling the screen'; enterBtn.addEventListener('click', () => enterPlayMode());
   const hud = card.querySelector('.hud') || card.querySelector('.row');
   if (hud) hud.append(enterBtn); else card.prepend(enterBtn);
   exitBtn = document.createElement('button');
-  exitBtn.type = 'button'; exitBtn.className = 'ccng-play-exit'; exitBtn.textContent = '↩ Page'; exitBtn.title = 'Back to the page: instructions, levels, rounds, your games';
+  exitBtn.type = 'button'; exitBtn.className = 'ccng-play-exit'; exitBtn.innerHTML = '<span class="ccng-arrow" aria-hidden="true">↩</span> Page';   // a large arrow (owner, 21:23: the arrow was too small) exitBtn.title = 'Back to the page: instructions, levels, rounds, your games';
   exitBtn.addEventListener('click', () => exitPlayMode(true)); card.append(exitBtn);
-  addEventListener('ccng-run', () => { if (touch() && !declined) enterPlayMode(); });
+  addEventListener('ccng-run', () => { if (touch()) enterPlayMode(); });
   // a 2D game: after its own handler has taken the click (so a tap is never moved by the change of layout)
-  const wants = (e) => touch() && !declined && !inPlayMode() && !e.target.closest('.ccng-play-enter, .ccng-play-exit, select, label')
+  const wants = (e) => touch() && !inPlayMode() && !e.target.closest('.ccng-play-enter, .ccng-play-exit, select, label')
     && e.target.closest('#go, #start, #board, #grid, #stage-wrap, canvas, svg, .board, [role="grid"], [role="application"]');
   card.addEventListener('click', (e) => { if (wants(e)) setTimeout(enterPlayMode, 0); });
   // a board that takes its touches itself (no click follows): once the touch is over and the game has answered it
-  card.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse' && wants(e)) setTimeout(() => { if (!declined) enterPlayMode(); }, 350); });
+  card.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse' && wants(e)) setTimeout(enterPlayMode, 350); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && inPlayMode()) exitPlayMode(true); });
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && inPlayMode() && touch()) exitPlayMode(true); });
 }
