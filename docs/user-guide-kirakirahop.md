@@ -1,13 +1,13 @@
 # Kirakira Hop: user guide
 
-*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 06:35 (Europe/Dublin)*
+*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 23:35 (Europe/Dublin)*
 
 > By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)
 > AI System Programming Laboratory
 
 ## 1. The game
 
-1. **Mochi and Onigiri,** the two kawaii cats of CCN Voices, are fleeing across **the Kirakira Isles**, low-poly islands floating above the clouds, to **Hidamari Meadow**, the safe land at the end, where the creatures live in peace. Choose which one to play; the other waits for you in the meadow.
+1. **Mochi and Onigiri,** the two kawaii cats of CCN Voices, are fleeing across **the Kirakira Isles**, low-poly islands of red and golden rock floating above a sea of sunset clouds, under drifting sparkles and paper lanterns, to **Hidamari Meadow**, the safe land at the end, where the creatures live in peace. Choose which one to play; the other waits for you in the meadow.
 2. **They never stop bouncing.** Each time the creature lands it bounces again: in place, or forward to the next row of islands while you ask it to hop.
 3. **Missing an island** is a fall into the clouds; **landing next to a Yamikaze**, a shadow kite sweeping across its row, is a catch. Each costs a heart (there are three), and the creature starts again, dizzy, on the main island of the row it left.
 4. **The Gloom,** a dark cloud, swallows the rows behind, one by one, after the first five seconds. If it reaches the creature, the game is over: keep moving.

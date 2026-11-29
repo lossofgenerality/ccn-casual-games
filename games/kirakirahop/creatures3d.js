@@ -8,7 +8,8 @@
 import { THREE } from '../../kit/k3d.js';
 import { soundOn } from '../../kit/sound.js';
 
-const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...extra });
+// a little light of their own (emissive), so a warm sky does not tint their true colours
+const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, emissive: color, emissiveIntensity: 0.22, ...extra });
 const ball = (r, color, sx = 1, sy = 1, sz = 1, extra) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 18), mat(color, extra)); m.scale.set(sx, sy, sz); return m; };
 const arc = (r, tube, color, from = 0, len = Math.PI) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 8, 20, len), mat(color)); m.rotation.z = from; return m; };
 
