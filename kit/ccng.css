@@ -52,3 +52,25 @@ main canvas { filter: saturate(1.6) contrast(1.1); }
 .ccng-update.ccng-update-float { position: fixed; top: 10px; right: 10px; z-index: 50; background: var(--ink); }
 .ccng-update-say { position: fixed; left: 50%; transform: translateX(-50%); top: 64px; z-index: 60; margin: 0; padding: 10px 16px; width: max-content; max-width: min(92vw, 480px); white-space: pre-line; text-align: center; line-height: 1.4; border-radius: 10px; background: var(--ink); color: #fff; font: 600 0.9rem var(--font); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 @media (max-width: 420px) { .ccng-update { padding: 4px 10px; font-size: 0.8rem; min-height: 32px; } }
+
+/* Full-screen play (kit/playmode.js): the play card alone fills the screen, the game as large as it can be. */
+.ccng-play-enter { margin-left: auto; }
+.ccng-play-exit { display: none; }
+html.ccng-play, html.ccng-play body { height: 100%; overflow: hidden; }
+html.ccng-play .ccng-top, html.ccng-play .ccng-footer, html.ccng-play main > :not(.ccng-play-card), html.ccng-play .ccng-play-enter { display: none !important; }
+html.ccng-play main { padding: 0; margin: 0; max-width: none; }
+html.ccng-play .ccng-play-card { position: fixed; inset: 0; z-index: 40; margin: 0; max-width: none; border: 0; border-radius: 0; box-shadow: none;
+  display: flex; flex-direction: column; gap: 6px; overflow: hidden;
+  padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+html.ccng-play .ccng-play-card > p, html.ccng-play .ccng-play-card > h2 { display: none; }
+html.ccng-play .ccng-play-card > .row, html.ccng-play .ccng-play-card > div:not(#stage-wrap):not(#result) { flex: 0 0 auto; }
+html.ccng-play .ccng-play-card .hud, html.ccng-play .ccng-play-card > .row:first-of-type { padding-right: 86px; }
+html.ccng-play #stage-wrap, html.ccng-play .ccng-play-card > #board, html.ccng-play .ccng-play-card > canvas, html.ccng-play .ccng-play-card > svg {
+  flex: 1 1 auto; min-height: 0; max-width: none; width: 100%; margin: 0; display: flex; align-items: center; justify-content: center; }
+html.ccng-play #stage-wrap > canvas { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 10px; }
+html.ccng-play .ccng-play-card > canvas, html.ccng-play .ccng-play-card > svg { width: auto; max-width: 100%; height: 100%; object-fit: contain; }
+html.ccng-play #result { flex: 0 1 auto; max-height: 34vh; overflow: auto; }
+html.ccng-play #result:empty { display: none; }
+html.ccng-play .ccng-play-exit { display: block; position: fixed; top: max(6px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); z-index: 45;
+  min-height: 36px; padding: 4px 12px; border-radius: 18px; border: 2px solid #fff; background: var(--ink); color: #fff; font: 700 0.9rem var(--head); cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
+

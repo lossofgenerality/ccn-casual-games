@@ -1,6 +1,7 @@
 // CCN Casual Games Kit · the parts every page shares: the footer, the CCN Cloud status, installing, the service worker
 // © Computational Classnotes · CC BY-NC-SA 4.0
 import { installUpdate, buildDate } from './update.js';
+import { installPlayMode } from './playmode.js';
 import { RELEASE, APP_BUILD } from './version.js';
 import { cloudConnected } from './kernel.js';
 import { flush } from './queue.js';
@@ -25,6 +26,7 @@ export function footer(root) {
     el('p', {}, '© Computational Classnotes · CC BY-NC-SA 4.0'));
   (root || document.body).append(f);
   installUpdate();   // the Update button, in the header of every page (kit/update.js)
+  installPlayMode(); // full-screen play, on every game page (kit/playmode.js)
 }
 
 /**

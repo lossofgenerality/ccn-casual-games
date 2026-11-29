@@ -68,9 +68,15 @@ function buildDonut() {
   const glaze = new THREE.Mesh(gg, new THREE.MeshPhysicalMaterial({ color: 0xff3fa4, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.15, side: THREE.DoubleSide }));
   world.add(glaze);
   // the plate
-  const plate = new THREE.Mesh(new THREE.CylinderGeometry(RR + rr + 1.4, RR + rr + 0.9, 0.18, 96), mat(0x1746d6, { roughness: 0.3 }));
+  // a serving plate of white porcelain with a gold rim, on a dark walnut table (drawing only)
+  const porcelain = new THREE.MeshPhysicalMaterial({ color: 0xece7df, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.25 });
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(RR + rr + 1.4, RR + rr + 0.9, 0.18, 128), porcelain);
   plate.position.y = -rr - 0.1; world.add(plate);
-  const table = new THREE.Mesh(new THREE.CircleGeometry(40, 64), mat(0x9a3412, { roughness: 0.85 }));
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(RR + rr + 1.32, 0.045, 12, 160), new THREE.MeshStandardMaterial({ color: 0xd4a017, metalness: 0.85, roughness: 0.3 }));
+  rim.rotation.x = Math.PI / 2; rim.position.y = -rr - 0.005; world.add(rim);
+  const inner = new THREE.Mesh(new THREE.TorusGeometry(RR + rr + 0.75, 0.018, 8, 160), new THREE.MeshStandardMaterial({ color: 0xd4a017, metalness: 0.85, roughness: 0.3 }));
+  inner.rotation.x = Math.PI / 2; inner.position.y = -rr + 0.0; world.add(inner);
+  const table = new THREE.Mesh(new THREE.CircleGeometry(40, 64), mat(0x3b2416, { roughness: 0.7 }));
   table.rotation.x = -Math.PI / 2; table.position.y = -rr - 0.2; world.add(table);
 }
 

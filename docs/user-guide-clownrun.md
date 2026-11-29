@@ -26,7 +26,8 @@
    2.3. **Centre view** (or C) puts it back behind him.\
    Running is always relative to the view: "up" on the screen is the way the camera looks.
 3. **Start** begins (so does the first touch); **Pause**, the Space key, or leaving the page, pauses. **End run** stops and keeps the run as it stands.
-4. **3D** needs WebGL; on a device without it the page says so.
+4. **Full screen:** on a phone the game fills the screen as soon as it starts; **↩ Page** (top right) brings the page back, with the game paused; **⛶ Full screen** puts it back.
+5. **3D** needs WebGL; on a device without it the page says so.
 
 ![Clown Run on an iPhone](screenshots/iphone-clownrun-play.png){width=45%} ![The run over](screenshots/iphone-clownrun-over.png){width=45%}
 

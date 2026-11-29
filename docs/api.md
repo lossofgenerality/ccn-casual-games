@@ -1,6 +1,6 @@
 # CCN Casual Games: reference of every call
 
-*CCNG 1.0a1 · updated 29 November 2026, 15:20 (Europe/Dublin); 9f, 6a at 15:15. Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
+*CCNG 1.0a1 · updated 29 November 2026, 15:20 (Europe/Dublin); 9f, 6a at 15:15; 9g at 17:20. Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
 
 ## 1. How to read this
 
@@ -388,6 +388,12 @@ Where each game plays them: Ring Tower (fire, hit, break, crash, win); Sky Stack
 6. **`checkForUpdate()`:** fetches the site's `sw.js` past every cache and compares its `BUILD` with `APP_BUILD`; when they differ the button reads **Update now** (class `ccng-update-new`, orange) and the service worker is asked to update. Never reloads by itself. Returns whether a newer build is there.
 6a. **The version always said** (owner, 29 November 2026, 15:07): `checkForUpdate()` now reads the site's `kit/version.js` (its `RELEASE` and `APP_BUILD`, past every cache; `sw.js`'s `BUILD` if that fails). When a newer release is found, a notice gives *A new release is ready*, its version string, build number and date, once for each new build; the button's title gives the new and the running release. After an update, a notice for ten seconds gives *Updated*, the version string, build number and date now running, and the build it replaced (kept in `sessionStorage` across the reload as `ccng-update-from`), or *Already the newest*. `versionLine(release, build)` gives "CCNG 1.0a1 · build 2026.11.29-1508 · 29 November 2026, 15:08 UTC".
 7. **`buildDate(build)`:** a stamp `2026.11.29-1432` as *29 November 2026, 14:32 UTC*; the footer shows the release, the build and that date.
+
+## 9g. `kit/playmode.js`: full-screen play
+
+1. **`installPlayMode()`** (called by `footer()` in `kit/ui.js`): finds the card that holds the game (`section#play`, or the card round `#stage-wrap`, `#board` or `canvas#scene`), marks it `.ccng-play-card`, puts **⛶ Full screen** in its first row and **↩ Page** in it for leaving; listens for `ccng-run` (sent by `TickClock.start()`), and, on a touch device, for the first click or touch (`pointerup`, after 350 ms) on `#go`, `#start`, `#board`, `#grid`, `#stage-wrap`, a canvas, an SVG or a grid.
+2. **`enterPlayMode()`**: adds `ccng-play` to `<html>` (the look in `kit/ccng.css`), asks for `requestFullscreen` where it exists, and sends `resize`; **`exitPlayMode(byHand)`** presses the card's Pause button if one shows, takes the class away, leaves the browser's full screen, sends `resize` and scrolls to the card; by hand, it does not come back by itself on that page. **`inPlayMode()`** says whether it is on.
+3. **`stage()`** (`kit/k3d.js`) takes the canvas's own height in full-screen play, so the 3D picture fills the screen; otherwise it keeps its aspect.
 
 ## 10. Tests
 

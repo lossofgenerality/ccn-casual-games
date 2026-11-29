@@ -34,8 +34,11 @@ export function stage(canvas, { fov = 45, background = PALETTE.paper, aspect = 3
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 1.0));
   const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(4, 10, 6); scene.add(sun);
   const resize = () => {
-    const w = Math.max(200, Math.round(canvas.clientWidth || 360)), h = Math.round(w / aspect);
-    if (canvas.width !== Math.round(w * renderer.getPixelRatio())) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+    // in full-screen play (kit/playmode.js) the canvas takes the height the screen gives it; otherwise it keeps its aspect
+    const full = document.documentElement.classList.contains('ccng-play');
+    const w = Math.max(200, Math.round(canvas.clientWidth || 360)), h = full ? Math.max(200, Math.round(canvas.clientHeight || w / aspect)) : Math.round(w / aspect);
+    const pr = renderer.getPixelRatio();
+    if (canvas.width !== Math.round(w * pr) || canvas.height !== Math.round(h * pr)) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   };
   resize(); addEventListener('resize', resize);
   return { ok: true, renderer, scene, camera, resize, render: () => renderer.render(scene, camera) };
@@ -50,6 +53,7 @@ export class TickClock {
   start() {
     if (this.running) return; this.running = true; this.acc = 0; this.last = performance.now();
     globalThis.__ccngRunning = (globalThis.__ccngRunning || 0) + 1;   // work in progress, for the Update button (kit/update.js)
+    try { dispatchEvent(new Event('ccng-run')); } catch { /* not in a page */ }   // a game starts: full screen on a phone (kit/playmode.js)
     const frame = () => {
       if (!this.running) return;
       const now = performance.now();               // the same clock as start(), whatever time the frame is stamped with

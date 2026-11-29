@@ -20,5 +20,16 @@
    4.6. **The code:** `kit/update.js` (`docs/api.md`, section 9f).
 5. **Tested** (29 November 2026, headless Chrome): the button on the home page, the ranking, the organisers' page, Hill Walk and all 19 games; online, a reinstall keeps a stored key and stores the new release; offline, nothing changes; during a running game it refuses; with a newer build on the site it reads *Update now*.
 
+## Full-screen play
+
+1. **Asked for** by the owner on 29 November 2026, 16:58 and 17:00: on a phone the game should fill the screen, in every game, 2D and 3D, with a way back to the page to read the instructions.
+2. **How it comes:** on a touch device it comes by itself as soon as a game starts: for the 3D games when their clock starts; for the 2D games at the first Start or touch of the board, once the game has taken that touch. On every device, **⛶ Full screen** in the play card brings it.
+3. **What it shows:** the play card alone fills the screen; the header, the descriptions, the other cards and the footer are hidden; the score at the top, the game as large as the screen allows (a 3D game takes the whole height), the game's own buttons at the bottom. Where the browser allows (Android), it also takes the browser's own full screen; on an iPhone the page fills the screen, and wholly so when the app is installed on the home screen.
+4. **The way back:** **↩ Page** at the top right (or the Escape key, or leaving the browser's full screen) brings the whole page back, scrolled to the game, with a moving game paused. It then does not come by itself again on that page until **⛶ Full screen** is pressed.
+5. **Where:** `kit/playmode.js`, installed on every page by `kit/ui.js`; its look in `kit/ccng.css`; `kit/k3d.js` lets a 3D canvas take the screen's height in this mode.
+6. **Tested** (29 November 2026, headless Chrome as a phone, 393 × 852, touch): all 19 games come into full screen by themselves, and **↩ Page** brings each back with nothing left running.
+
+![Clown Run in full-screen play](screenshots/iphone-clownrun-fullscreen.png){width=40%}
+
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0
