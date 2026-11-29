@@ -4,6 +4,8 @@
 // The camera follows him and can be turned, tilted and drawn in or out (two fingers, the right mouse button, the wheel, or Q E R F Z X).
 // He jumps with the Jump button, Space or J, a quick right click (also while the left button is held to run), a mouse's side button,
 // or a quick tap of a second finger (a move of its own in the record, F.JUMP); P pauses.
+// When he dies he falls as a ragdoll (kit/ragdoll.js), thrown by the blast onto the glaze: mode 'auto', so with three lives only at the
+// last; ?ragdoll=every throws him at every life lost (he gets up as his dizziness ends), ?ragdoll=last as now. Drawing only.
 // The rules (clownrun-rules.js) run in ticks, 30 a second, on the kit's fixed clock, on the
 // glaze laid out flat; the drawing bends that onto the donut (the dough, the drips, the still sprinkles, the clown's running and the
 // hoppers' arcs are drawing only). Each change of way is recorded with its tick; the finished game is kept as a record and sent to the
@@ -21,6 +23,7 @@ import { el, footer, cloudStatus, offlineReady } from '../../kit/ui.js';
 import { play, soundSwitch } from '../../kit/sound.js';
 import { GLTFLoader } from '../../kit/three/addons/loaders/GLTFLoader.js';
 import { actionGestures } from '../../kit/controls.js';
+import { makeRagdoll, ragdollOnLoss, ragdollMode } from '../../kit/ragdoll.js';
 
 const $ = (id) => document.getElementById(id);
 const describe = (p) => `level ${p.level}`;
@@ -52,6 +55,23 @@ function place(obj, x, y, h, hx = 1, hy = 0) {
 
 let clown = null, fx = null, shadow = null; const live = new Map(), world = new THREE.Group(), decor = new THREE.Group(), stars = new THREE.Group();
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, ...o });
+const RAGDOLL = ragdollMode('auto');
+/** The donut for the ragdoll, in the clown's own space (`holder`): the glaze is the torus's surface, and he falls towards the middle of
+ *  the dough under him. */
+function donutGround(holder) {
+  const inv = new THREE.Matrix4(), w = v3(), c = v3(), d = v3();
+  const toWorld = (p) => w.copy(p).applyMatrix4(holder.matrixWorld);
+  const out = () => { c.set(w.x, 0, w.z); if (c.lengthSq() < 1e-9) c.set(1, 0, 0); c.normalize().multiplyScalar(RR); d.subVectors(w, c); return d.length(); };
+  return {
+    gravity(p, o) { inv.copy(holder.matrixWorld).invert(); toWorld(p); out(); return o.copy(d).negate().transformDirection(inv).multiplyScalar(2.6); },
+    ground(p, r) {
+      toWorld(p); const dist = out(), R = rr + LIFT + 0.004 + r; if (dist >= R) return null;
+      inv.copy(holder.matrixWorld).invert(); d.multiplyScalar(R / (dist || 1e-9));
+      const to = c.clone().add(d).applyMatrix4(inv), normal = d.clone().normalize().transformDirection(inv);
+      return { to, normal };
+    },
+  };
+}
 const SPRINKLE_COLOURS = [0xff1f5a, 0x1f5bff, 0xffd400, 0x00c853, 0xffffff, 0x9d1fff, 0xff7a00, 0x00c2e0];
 
 function buildDonut() {
@@ -282,7 +302,8 @@ function loadHumanClown() {
     }
     const mixer = new THREE.AnimationMixer(m), acts = {};
     for (const clip of gltf.animations) acts[clip.name] = mixer.clipAction(clip);
-    holder.userData = { model: true, mixer, acts, now: null };
+    const dg = donutGround(holder);
+    holder.userData = { model: true, mixer, acts, now: null, doll: makeRagdoll(m, holder, { height: H, gravity: dg.gravity, ground: dg.ground }) };
     world.remove(clown); clown = holder; world.add(clown); clownAct('idle'); draw(0);
   }, undefined, () => {});
 }
@@ -325,7 +346,7 @@ function newGame({ round = null, seed = null, params = null } = {}) {
   if (params) $('level').value = String(params.level);
   $('play-h').textContent = round ? `Round ${round.id}` : `Free play · level ${g.params.level}`;
   $('go').textContent = '▶ Start'; $('end').disabled = true; $('result').replaceChildren();
-  if (st.ok) { clearLive(); fx.clear(); clown.rotation.set(0, 0, 0); cam.ready = false; g.hit = 0; g.fall = 0; g.land = 0; g.jumpWanted = false; }
+  if (st.ok) { clearLive(); fx.clear(); clown.rotation.set(0, 0, 0); clown.userData.doll?.stop(); g.doll = null; cam.ready = false; g.hit = 0; g.fall = 0; g.land = 0; g.jumpWanted = false; }
   hud(); draw(0);
 }
 function run() { if (g.done) newGame({ params: g.params }); if (clock.running) return; g.started = true; $('end').disabled = false; $('go').textContent = '⏸ Pause'; clock.start(); }
@@ -356,11 +377,20 @@ function tick() {
     else if (e.type === 'leap') play('whoosh', 0.3);
     else if (e.type === 'crash') { play('pop', 0.8); boom(e.x, e.y, [0xff4f8b, 0x3b82f6, 0xfacc15], 6); note(s.crashes > 1 ? `Pop! ×${s.crashes}` : 'Pop!'); }
     else if (e.type === 'stick') { play('hit', 0.7); g.hit = 0.5; note('Stuck! Fuse burning'); }
-    else if (e.type === 'blast') { play('crash'); g.hit = 0.8; boom(e.x, e.y, [0xffb020, 0xff3b1f, 0xffffff, 0x22c55e, 0xa855f7], 10, 4); g.flash = 1; note(s.lives > 0 ? `Boom! ${s.lives} ${s.lives === 1 ? 'life' : 'lives'} left` : 'Boom!'); }
+    else if (e.type === 'blast') { play('crash'); g.hit = 0.8; boom(e.x, e.y, [0xffb020, 0xff3b1f, 0xffffff, 0x22c55e, 0xa855f7], 10, 4); g.flash = 1; note(s.lives > 0 ? `Boom! ${s.lives} ${s.lives === 1 ? 'life' : 'lives'} left` : 'Boom!'); throwDoll(); }
   }
   if (s.sprinkles.some((p) => p.state === 'stuck' && p.fuse % 8 === 0)) play('tick', 0.9);
   hud();
   if (s.over || s.tick >= F.MAX_TICKS) finish();
+}
+/** The blast throws him as a ragdoll, when the mode says so for this life lost: up off the glaze and away to one side, tumbling. */
+function throwDoll() {
+  const s = g.s, d = clown.userData.doll;
+  if (!st.ok || !d?.ok || !ragdollOnLoss(RAGDOLL, F.LIVES, s.lives)) return;
+  d.stop(); g.doll = { facing: g.facing.slice() };
+  place(clown, s.x, s.y, LIFT, g.doll.facing[0], g.doll.facing[1]); clown.scale.set(1, 1, 1);
+  const a = Math.random() * Math.PI * 2, H = 0.46;
+  d.start({ push: v3().set(Math.cos(a) * 0.6 * H, 1.6 * H, Math.sin(a) * 0.6 * H), spin: 1.4 });
 }
 function boom(x, y, colours, n, speed = 3) {
   if (!st.ok) return; const at = frame(x, y, 0.1, F1).p.clone().divideScalar(FX);
@@ -387,7 +417,16 @@ function draw(alpha) {
   // the clown: his clips (idle, run), a stagger when struck, his fall at the end, a spin of joy; or, standing in, the simple clown's limbs
   const u = clown.userData;
   g.hit = Math.max(0, (g.hit || 0) - dt);
-  if (u.model) {
+  if (u.model && u.doll.active) {
+    // the ragdoll: lying where the blast threw him (carried along the glaze with him while he is dizzy), then, when the dizziness is
+    // nearly over and lives are left, getting up into his run
+    if (!s.over && s.dizzy <= 15 && u.doll.lying) u.doll.release(0.45);
+    const go = clock.running || s.over ? dt : 0;
+    if (!u.doll.lying) { clownAct(moving ? 'run' : 'idle'); u.mixer.update(go); }
+    place(clown, cx, cy, LIFT, g.doll.facing[0], g.doll.facing[1]); clown.scale.set(1, 1, 1);
+    u.doll.update(go);
+    if (!u.doll.active) g.doll = null;
+  } else if (u.model) {
     clownAct(moving && !s.over ? 'run' : 'idle');
     u.mixer.update(clock.running || s.over ? dt : 0);
     place(clown, cx, cy, LIFT + jumpHeight(a), g.facing[0], g.facing[1]);
@@ -408,7 +447,7 @@ function draw(alpha) {
   jumpButton(s);
   stars.visible = s.dizzy > 0 && !s.over;
   if (stars.visible) { const f = frame(cx, cy, 0.5, F1); stars.children.forEach((m, i) => { const t = now / 300 + (i / 5) * Math.PI * 2; m.position.copy(f.p).addScaledVector(f.ahead, Math.cos(t) * 0.09).addScaledVector(f.right, Math.sin(t) * 0.09); m.rotation.y += dt * 6; }); }
-  clown.visible = !(s.dizzy > 0 && !s.over && Math.floor(now / 90) % 2 === 0) || s.dizzy < 10;
+  clown.visible = !!g.doll || !(s.dizzy > 0 && !s.over && Math.floor(now / 90) % 2 === 0) || s.dizzy < 10;
   // the living sprinkles
   const seen = new Set();
   for (const p of s.sprinkles) {
@@ -438,7 +477,9 @@ function draw(alpha) {
   }
   for (const [id, o] of live) if (!seen.has(id)) { world.remove(o); live.delete(id); }
   // the camera: behind and above the clown, looking ahead along the ring; it keeps nearer the glaze's middle than he does
-  const cf = frame(cx, cy, 0.2, F1), view = cf.ahead.clone().multiplyScalar(Math.cos(cam.yaw)).addScaledVector(cf.right, Math.sin(cam.yaw));
+  const cf = frame(cx, cy, 0.2, F1);
+  if (g.doll) cf.p.copy(clown.localToWorld(clown.userData.doll.hips().clone())).addScaledVector(cf.n, 0.1);   // follow his body as it falls
+  const view = cf.ahead.clone().multiplyScalar(Math.cos(cam.yaw)).addScaledVector(cf.right, Math.sin(cam.yaw));
   const want = cf.p.clone().addScaledVector(view, -cam.dist * Math.cos(cam.pitch)).addScaledVector(cf.n, cam.dist * Math.sin(cam.pitch));
   const ease = cam.ready ? Math.min(1, dt * 6) : 1;
   if (cam.ready) { cam.at.lerp(cf.p, ease); cam.up.lerp(cf.n, ease).normalize(); st.camera.position.lerp(want, ease); }

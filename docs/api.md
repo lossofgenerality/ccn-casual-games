@@ -1,6 +1,6 @@
 # CCN Casual Games: reference of every call
 
-*CCNG 1.0a1 · updated 29 November 2026, 15:20 (Europe/Dublin); 9f, 6a at 15:15; 9g at 17:20; 9h at 17:55. Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
+*CCNG 1.0a1 · updated 29 November 2026, 15:20 (Europe/Dublin); 9f, 6a at 15:15; 9g at 17:20; 9h at 17:55; 9i at 19:45. Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
 
 ## 1. How to read this
 
@@ -400,6 +400,12 @@ Where each game plays them: Ring Tower (fire, hit, break, crash, win); Sky Stack
 
 1. **`installCommonKeys()`** (called by `footer()`): P, in the capture phase, presses the play card's Pause button, or its Go on, Resume or Run button when paused, and stops the key there; it never presses Start or Run again.
 2. **`actionGestures(el, onAction)`**: on the element (in the capture phase), a quick tap (`QUICK` 260 ms, `SLOP` 10 px) of the right button, the right button pressed and let go while the left is held (it comes as a `pointermove` with `button` 2), a side button (3, 4; their `mouseup` and `auxclick` defaults prevented, so the browser does not go back), or a second touch pointer, each call `onAction()`. It returns `isActionPointer(id)`. Clown Run's jump uses it; its camera keeps the drags.
+
+## 9i. `kit/ragdoll.js`: a ragdoll for a humanoid
+
+1. **`makeRagdoll(model, holder, opts)`** for a Mixamo-boned model (the X Bot, any Mixamo character): eighteen points on its bones (hips, chest, head, shoulders, elbows, hands, hips of the legs, knees, feet, toes), sticks of fixed length between them and braces across the chest and the pelvis, joints that never fold flat; Verlet steps of 1/120 s, twelve passes of the sticks. After each step the bones are turned to lie along the points (the hips and the chest by a whole frame of two directions, the limbs and the head by aiming), so the skinned body and everything fixed to its bones follow. It works in the holder's own space: a holder that moves carries him along. Options: `height`; `gravity(p, out)` and `ground(p, r)` (a game's own world: Clown Run gives the donut's surface and a pull towards the middle of the dough); `friction`, `bounce`. Methods: `start({ push, spin })`, `update(dt)` (after the mixer), `release(seconds)` (the animation takes him back, blending), `stop()`, `hips()`; `active`, `lying`.
+2. **When:** `ragdollOnLoss(mode, lives, left)`: `'every'` life lost, the `'last'` only, or `'auto'`: every life lost for a game of nine lives or more (a cat's, a zombie's), otherwise the last. `ragdollMode(fallback)` reads `?ragdoll=every|last|auto` from the address, for trying the modes.
+3. **The look only:** nothing in it touches the rules, the records, the replays or the kernel. Clown Run (three lives) uses `'auto'`: the last blast throws him; with `?ragdoll=every` each blast throws him and he gets up as his dizziness ends.
 
 ## 10. Tests
 
