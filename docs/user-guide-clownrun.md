@@ -1,16 +1,17 @@
 # Clown Run: user guide
 
-*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 07:30 (Europe/Dublin)*
+*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 15:20 (Europe/Dublin)*
 
 > By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)
 > AI System Programming Laboratory
 
 ## 1. The game
 
-1. **A clown runs on the glazed top of a great donut,** strawberry-pink and strewn with hundreds of sprinkles. He is a circus clown of the old school: white greasepaint, a red bulb nose, a painted smile, red curls under a little hat, a pleated ruff, a baggy polka-dot suit and long red shoes.
-2. **Some of the sprinkles are alive.** Each wakes somewhere round the ring ahead of the clown or behind him, wriggles up out of the glaze for a moment (harmless while it does), and then comes for him:
-   2.1. **crawlers**, in many colours, creep steadily after him, faster as the round goes on;\
-   2.2. **hoppers**, yellow and sprung, rest, quiver, and then leap at the spot where he stood when they jumped.
+1. **A clown runs on the glazed top of a great donut,** strawberry-pink and strewn with hundreds of sprinkles. He is a real human figure who moves like one (motion-captured running and standing), dressed as a circus clown: white face, red bulb nose, painted smile, blue brows, orange curls under a little black hat, a red-and-white ruff, a harlequin suit with dots (blue and yellow on one side, red and white on the other), white gloves and long red shoes.
+2. **Some of the sprinkles are alive,** like giant bacteria: glossy rods with no face. Each wakes somewhere round the ring ahead of the clown or behind him, wriggles up out of the glaze for a moment (harmless while it does), and then comes for him:
+   2.1. **crawlers**, long rods in bold colours lashing four tails behind them, creep steadily after him, faster as the round goes on;\
+   2.2. **hoppers**, shorter and fatter, yellow with black bands, rest, quiver, and then leap at the spot where he stood when they jumped.\
+   A red ring on the glaze marks each live one.
 3. **A sprinkle that touches the clown sticks to him,** and its fuse burns for a second and a third; then it explodes. The clown loses one of his **three lives**, and the blast pops every sprinkle round him. For two and a half seconds afterwards he is dizzy, and nothing can stick to him.
 4. **Two live sprinkles that run into each other both pop.** Leading them together is the clown's one weapon.
 5. **The round lasts three minutes.** Survive it for the bonus; lose all three lives and the run ends.
@@ -19,7 +20,11 @@
 ## 2. Playing
 
 1. **Running:** drag on the donut in the way to run (a ring shows where the drag began); the clown runs in one of eight directions and stands when you let go. On a computer, hold the arrow keys (or W, A, S, D), two at once for the diagonals.
-2. **The view** follows the clown from behind and above; "up" is always ahead round the ring.
+2. **The view** follows the clown, from behind and above at first, and can be moved freely:\
+   2.1. **turn and tilt:** drag with two fingers, or with the right mouse button; or the keys Q and E (turn), R and F (tilt);\
+   2.2. **nearer or further:** pinch, the mouse wheel, or Z and X;\
+   2.3. **Centre view** (or C) puts it back behind him.\
+   Running is always relative to the view: "up" on the screen is the way the camera looks.
 3. **Start** begins (so does the first touch); **Pause**, the Space key, or leaving the page, pauses. **End run** stops and keeps the run as it stands.
 4. **3D** needs WebGL; on a device without it the page says so.
 
@@ -37,7 +42,11 @@
 
 As for every CCN game (the Tower of Hanoi guide, section 5). In a round, everyone plays the same level from the same seed: the same sprinkles wake in the same order, though where they wake depends on where the clown is. With equal scores, the earlier run sent ranks first.
 
-## 5. On a computer
+## 5. Credits
+
+The clown's figure and movement: X Bot, character and animations from Adobe Mixamo, as distributed with the three.js examples (`kit/models/README.md`); his costume and everything else, CCN's own.
+
+## 6. On a computer
 
 ![Clown Run on a computer](screenshots/desktop-clownrun-play.png){width=90%}
 

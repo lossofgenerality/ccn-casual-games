@@ -1,6 +1,6 @@
 # CCN Casual Games: reference of every call
 
-*CCNG 1.0a1 · updated 29 November 2026, 07:30 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
+*CCNG 1.0a1 · updated 29 November 2026, 15:20 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
 
 ## 1. How to read this
 
@@ -337,7 +337,7 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 
 1. **`THREE`:** three.js r186, vendored in `kit/three/` (its README names the release and the licence).
 2. **`PALETTE`:** CCN's colours, and six piece colours told apart also with colour-blindness.
-3. **`stage(canvas, {fov, background, aspect})`:** a WebGL renderer, scene, soft lights and camera, resizing with the page; `ok` is false when the device cannot draw 3D, and the page says so.
+3. **`stage(canvas, {fov, background, aspect})`:** a WebGL renderer, scene, lights and camera, resizing with the page; `ok` is false when the device cannot draw 3D, and the page says so. Since 29 November 2026, for bold colours: a sun of 2.6 and a sky light of 1.0 (shaping rather than whitening), neutral tone mapping, and `PALETTE.pieces` at full strength; `kit/ccng.css` draws every game's canvas with saturation 1.6 and contrast 1.1.
 4. **`TickClock(tps, onTick, onDraw)`:** reads `performance.now()` each frame and runs the rules at a fixed number of ticks a second whatever the device's speed, catching up at most 8 ticks after a slow frame, and draws in between with `alpha`, how far play is towards the next tick. `start()`, `stop()`, `running`.
 5. **`holdInput(target, keys)`:** `held()`, and `taps()`, the presses begun since it was last asked, so that a quick tap between two ticks is not lost.
 6. **`bursts(scene)`:** pieces that fly and fall, for show only; **`toRadians(a, full)`**.
@@ -360,6 +360,8 @@ Every sound is made in code with the browser's Web Audio: there are no sound fil
 3. **`start(params, seed)`:** the clown at (0, 0), standing, three lives; the first waking at tick 30.
 4. **`step(state, dir)`:** a new way takes effect; the clown runs (held inside the glaze). At a waking tick, when fewer than the cap are awake, four draws: ahead or behind; how far round (12 000 to 45 000 from the clown); where across (within 1000 of the edges); hopper or crawler. A sprinkle wriggles 36 ticks harmless, then: a crawler moves toward the clown by the crawl speed (`toward`: by sp × d ÷ |d|, `tdiv`, or onto the target when nearer); a hopper rests, then leaps 520 a tick for at most 14 ticks at where the clown was. Then, in order: two moving sprinkles within 1200 of each other both pop (100 points); a moving sprinkle within 1500 of the clown sticks, unless he is dizzy; each stuck sprinkle's fuse (40 ticks) burns, and at 0 it explodes: a life lost, dizzy for 75 ticks, every sprinkle within 5000 popped (25 points each, the stuck ones none). Then 1 point every third tick; at tick 5400 the round is survived: 500 and 250 a life left.
 5. **`replay(record)`:** moves are `[tick, dir]`, dir 0 to 8, ticks strictly rising; `record.ticks` at most 5400; reasons `survived`, `caught`, `stopped`, or why the record was refused; `optimal` is the round's 5400 ticks; the result also gives `lives` and `popped`. The kernel's `clownReplay` (`kernel/clownrun.wl`) is the same, statement for statement.
+
+6. **The page (`clownrun.js`), drawing only:** the clown is `kit/models/xbot.glb` with its own clips (idle, run), dressed by `costume()`, a shader that paints the skin from its rest-pose place, and by meshes fixed to its bones; a clown of simple shapes stands in if the model cannot be loaded. The camera (`cam`: yaw, pitch, dist) follows him and is moved by two fingers, the right mouse button, the wheel, and Q E R F Z X C; the way of running is the screen's way turned by the camera's yaw, then the nearest of the eight.
 
 The sounds: `hit` (a solid knock), `break` (a brittle break), `bounce`, `tick`, `pop`, `chime`, `whoosh`, `fire` (the cannon), `crash`, `fall`, `win`, `lose`, `swish`.
 

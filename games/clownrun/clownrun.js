@@ -1,4 +1,8 @@
-// CCN Casual Games · Clown Run · the page. The rules (clownrun-rules.js) run in ticks, 30 a second, on the kit's fixed clock, on the
+// CCN Casual Games · Clown Run · the page. The clown is a real human figure: X Bot, character and motion-captured animations from
+// Adobe Mixamo, as distributed with the three.js examples (kit/models/xbot.glb), dressed here as a clown (painted costume, nose, wig,
+// hat, ruff, shoes); a clown of simple shapes stands in if the model cannot be loaded.
+// The camera follows him and can be turned, tilted and drawn in or out (two fingers, the right mouse button, the wheel, or Q E R F Z X).
+// The rules (clownrun-rules.js) run in ticks, 30 a second, on the kit's fixed clock, on the
 // glaze laid out flat; the drawing bends that onto the donut (the dough, the drips, the still sprinkles, the clown's running and the
 // hoppers' arcs are drawing only). Each change of way is recorded with its tick; the finished game is kept as a record and sent to the
 // CCN Cloud, which replays it tick by tick.
@@ -13,6 +17,7 @@ import { timeLeft } from '../../kit/rounds.js';
 import { showRounds, showMine } from '../../kit/play-common.js';
 import { el, footer, cloudStatus, offlineReady } from '../../kit/ui.js';
 import { play, soundSwitch } from '../../kit/sound.js';
+import { GLTFLoader } from '../../kit/three/addons/loaders/GLTFLoader.js';
 
 const $ = (id) => document.getElementById(id);
 const describe = (p) => `level ${p.level}`;
@@ -44,10 +49,10 @@ function place(obj, x, y, h, hx = 1, hy = 0) {
 
 let clown = null, fx = null; const live = new Map(), world = new THREE.Group(), decor = new THREE.Group(), stars = new THREE.Group();
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, ...o });
-const SPRINKLE_COLOURS = [0xff4f8b, 0x3b82f6, 0xfacc15, 0x22c55e, 0xffffff, 0xa855f7, 0xfa8f2b, 0x06b6d4];
+const SPRINKLE_COLOURS = [0xff1f5a, 0x1f5bff, 0xffd400, 0x00c853, 0xffffff, 0x9d1fff, 0xff7a00, 0x00c2e0];
 
 function buildDonut() {
-  const dough = new THREE.Mesh(new THREE.TorusGeometry(RR, rr, 64, 220), mat(0xd9985a, { roughness: 0.85 }));
+  const dough = new THREE.Mesh(new THREE.TorusGeometry(RR, rr, 64, 220), mat(0xd97a2b, { roughness: 0.8 }));
   dough.rotation.x = -Math.PI / 2; world.add(dough);
   // the glaze: a skin a little above the dough over the top, its edge dripping in waves (drawing only)
   const NU = 360, NT = 40, pos = [], idx = [];
@@ -60,12 +65,12 @@ function buildDonut() {
   }
   for (let i = 0; i < NU; i++) for (let j = 0; j < NT; j++) { const a = i * (NT + 1) + j, b = a + NT + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
   const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gg.setIndex(idx); gg.computeVertexNormals();
-  const glaze = new THREE.Mesh(gg, new THREE.MeshPhysicalMaterial({ color: 0xff8cc6, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.15, side: THREE.DoubleSide }));
+  const glaze = new THREE.Mesh(gg, new THREE.MeshPhysicalMaterial({ color: 0xff3fa4, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.15, side: THREE.DoubleSide }));
   world.add(glaze);
   // the plate
-  const plate = new THREE.Mesh(new THREE.CylinderGeometry(RR + rr + 1.4, RR + rr + 0.9, 0.18, 96), mat(0xf7f4ef, { roughness: 0.35 }));
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(RR + rr + 1.4, RR + rr + 0.9, 0.18, 96), mat(0x1746d6, { roughness: 0.3 }));
   plate.position.y = -rr - 0.1; world.add(plate);
-  const table = new THREE.Mesh(new THREE.CircleGeometry(40, 64), mat(0xc9a27a, { roughness: 0.9 }));
+  const table = new THREE.Mesh(new THREE.CircleGeometry(40, 64), mat(0x9a3412, { roughness: 0.85 }));
   table.rotation.x = -Math.PI / 2; table.position.y = -rr - 0.2; world.add(table);
 }
 
@@ -151,34 +156,131 @@ function buildClown() {
   return c;
 }
 
-/** A living sprinkle: a fat capsule standing up, with eyes; crawlers in many colours, hoppers yellow with a spring. */
+/** A membrane texture for the living sprinkles: a bright body with darker granules inside and lighter flecks (drawing only). */
+function membrane(hex) {
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const d = cv.getContext('2d'), c = new THREE.Color(hex);
+  d.fillStyle = `#${c.getHexString()}`; d.fillRect(0, 0, 128, 64);
+  const dark = c.clone().multiplyScalar(0.5), light = c.clone().lerp(new THREE.Color(0xffffff), 0.5), r = new Rng((hex >>> 0) || 1);
+  d.globalAlpha = 0.6;
+  for (let i = 0; i < 40; i++) { d.fillStyle = `#${(i % 3 ? dark : light).getHexString()}`; d.beginPath(); d.ellipse(r.below(128), 14 + r.below(36), 2 + r.below(6), 1 + r.below(3), r.below(314) / 100, 0, 7); d.fill(); }
+  d.globalAlpha = 1; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const LIVE_COLOURS = [0xff1744, 0x2979ff, 0x00e676, 0xd500f9, 0xff9100, 0x00e5ff];
+/** A living sprinkle, like a great bacterium: a glossy rod lying along its way, with four lashing tails (flagella) behind; the crawlers
+ *  in bold colours, the hoppers fatter and shorter, yellow with black hazard bands. No face. */
 function buildLive(p) {
-  const o = new THREE.Group(), colour = p.kind === 'hop' ? 0xfacc15 : SPRINKLE_COLOURS[(p.id * 3) % SPRINKLE_COLOURS.length] === 0xfacc15 ? 0xff4f8b : SPRINKLE_COLOURS[(p.id * 3) % SPRINKLE_COLOURS.length];
-  const bodyMat = mat(colour, { roughness: 0.35, emissive: 0x000000 });
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.2, 4, 14), bodyMat); body.rotation.x = Math.PI / 2; body.position.y = 0.065; o.add(body);
-  const white = mat(0xffffff, { roughness: 0.3 }), black = mat(0x111111);
-  for (const side of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 10), white); eye.position.set(0.03 * side, 0.1, 0.13); o.add(eye);
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 6), black); pupil.position.set(0.03 * side, 0.104, 0.152); o.add(pupil);
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.009, 0.009), black); brow.position.set(0.03 * side, 0.13, 0.135); brow.rotation.z = -0.5 * side; o.add(brow);
+  const o = new THREE.Group(), hop = p.kind === 'hop', colour = hop ? 0xffd600 : LIVE_COLOURS[(p.id * 5) % LIVE_COLOURS.length];
+  const bodyMat = new THREE.MeshPhysicalMaterial({ map: membrane(colour), roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.2, emissive: 0x000000 });
+  const R = hop ? 0.085 : 0.068, L = hop ? 0.2 : 0.34;
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(R, L, 6, 18), bodyMat); body.rotation.x = Math.PI / 2; body.position.y = R; o.add(body);
+  if (hop) for (const z of [-0.07, 0, 0.07]) { const band = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.02, R * 1.02, 0.025, 20, 1, true), mat(0x111111, { roughness: 0.4 })); band.rotation.x = Math.PI / 2; band.position.set(0, R, z); o.add(band); }
+  const tails = [], tailMat = mat(new THREE.Color(colour).multiplyScalar(0.7).getHex(), { roughness: 0.5 });
+  for (let i = 0; i < (hop ? 0 : 4); i++) {
+    const pivot = new THREE.Group(); pivot.position.set(Math.cos(i * 1.57) * R * 0.45, R + Math.sin(i * 1.57) * R * 0.45, -(L / 2 + R * 0.7)); o.add(pivot);
+    let parent = pivot; const segs = [];
+    for (let k = 0; k < 4; k++) {
+      const seg = new THREE.Group(); seg.position.z = k ? -0.045 : 0; parent.add(seg);
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.05, 6), tailMat); m.rotation.x = Math.PI / 2; m.position.z = -0.022; seg.add(m);
+      segs.push(seg); parent = seg;
+    }
+    tails.push(segs);
   }
-  if (p.kind === 'hop') { const spring = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.009, 6, 16), mat(0x9ca3af, { metalness: 0.7, roughness: 0.3 })); spring.rotation.x = Math.PI / 2; spring.position.y = 0.03; o.add(spring); }
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.085, 0.105, 28), new THREE.MeshBasicMaterial({ color: p.kind === 'hop' ? 0xff7a00 : 0xe11d2a, transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(L * 0.62, L * 0.62 + 0.024, 32), new THREE.MeshBasicMaterial({ color: hop ? 0xff6d00 : 0xff1744, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.006; o.add(ring);
-  const fuse = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffef7a })); fuse.position.set(0, 0.075, -0.17); fuse.visible = false; o.add(fuse);
-  o.userData = { body, bodyMat, fuse, ring, colour, px: p.x, py: p.y, born: performance.now(), slot: (p.id * 2.39996) % (Math.PI * 2) };
+  const fuse = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff176 })); fuse.position.set(0, R * 2 + 0.01, 0); fuse.visible = false; o.add(fuse);
+  o.userData = { body, bodyMat, fuse, ring, tails, colour, px: p.x, py: p.y, slot: (p.id * 2.39996) % (Math.PI * 2), phase: p.id * 1.7 };
   world.add(o); return o;
+}
+
+// ---------- the humanoid clown: the X Bot, dressed by a shader and by things fixed to its bones ----------
+const C = { blue: 0x0b3dff, red: 0xff0a2a, yellow: 0xffe600, white: 0xffffff, face: 0xfffaf2, shoe: 0xe0001b, green: 0x00c853, wig: 0xff3d00 };
+/** The costume, painted from where each point of the skin is in the model's rest pose (metres, a T-pose): a white face, white gloves
+ *  and cuffs, a harlequin suit (blue with yellow dots on his right, red with white dots on his left), white ruffles at the ankles, red shoes. */
+function costume() {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0 });
+  m.onBeforeCompile = (sh) => {
+    for (const [k, v] of Object.entries({ cBlue: C.blue, cRed: C.red, cYellow: C.yellow, cWhite: C.white, cFace: C.face, cShoe: C.shoe })) sh.uniforms[k] = { value: new THREE.Color(v) };
+    sh.vertexShader = 'varying vec3 vRest;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRest = position;');
+    sh.fragmentShader = 'varying vec3 vRest;\nuniform vec3 cBlue, cRed, cYellow, cWhite, cFace, cShoe;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 q = vRest; float ax = abs(q.x); vec3 col;
+      if (q.y > 1.465) col = cFace;
+      else if (ax > 0.655) col = cWhite;
+      else if (ax > 0.6 && q.y > 1.3) col = cWhite;
+      else if (q.y < 0.105) col = cShoe;
+      else if (q.y < 0.15) col = cWhite;
+      else { bool left = q.x > 0.0; vec3 f = fract(q * 13.0) - 0.5; col = length(f) < 0.27 ? (left ? cWhite : cYellow) : (left ? cRed : cBlue); }
+      diffuseColor.rgb = col;`);
+  };
+  return m;
+}
+function loadHumanClown() {
+  new GLTFLoader().load('../../kit/models/xbot.glb', (gltf) => {
+    const m = gltf.scene, H = 0.46, k = H / 1.806, holder = new THREE.Group();
+    m.scale.setScalar(k); holder.add(m);
+    m.traverse((o) => { if (o.isMesh) { o.material = costume(); o.frustumCulled = false; } });
+    holder.updateMatrixWorld(true);
+    const bone = (n) => m.getObjectByName('mixamorig' + n) || m.getObjectByName('mixamorig:' + n);
+    /** a thing made at its rest-pose place (x, y, z, in metres), then fixed to a bone so that it moves with him */
+    const fix = (geo, colour, b, x, y, z, o = {}) => {
+      const mesh = new THREE.Mesh(geo, o.mat || mat(colour, { roughness: o.rough ?? 0.4 }));
+      mesh.position.set(x * k, y * k, z * k); if (o.rot) mesh.rotation.set(...o.rot); if (o.scale) mesh.scale.set(...o.scale);
+      holder.add(mesh); mesh.updateMatrixWorld(true); bone(b).attach(mesh); return mesh;
+    };
+    const S = (r, w = 18, h = 14) => new THREE.SphereGeometry(r * k, w, h);
+    // the face: a red bulb nose, eyes, blue arched brows and diamonds, pink cheeks, a wide red painted smile
+    fix(S(0.032, 24, 18), C.red, 'Head', 0, 1.655, 0.142, { rough: 0.2 });
+    for (const sx of [-1, 1]) {
+      fix(S(0.017), C.white, 'Head', 0.036 * sx, 1.697, 0.112, { scale: [1, 1.15, 0.6] });
+      fix(S(0.0085), 0x111111, 'Head', 0.036 * sx, 1.697, 0.122);
+      fix(new THREE.TorusGeometry(0.022 * k, 0.004 * k, 6, 16, Math.PI), C.blue, 'Head', 0.036 * sx, 1.722, 0.112, { rot: [-0.35, 0, 0] });
+      fix(new THREE.OctahedronGeometry(0.011 * k), C.blue, 'Head', 0.036 * sx, 1.676, 0.118, { scale: [0.5, 1.4, 0.3] });
+      fix(S(0.02), 0xff5c8a, 'Head', 0.062 * sx, 1.635, 0.098, { scale: [1, 0.8, 0.35], rot: [0, 0.6 * sx, 0] });
+    }
+    fix(new THREE.TorusGeometry(0.045 * k, 0.012 * k, 10, 28, Math.PI), C.red, 'Head', 0, 1.615, 0.112, { rot: [0.55, 0, Math.PI], scale: [1, 1, 0.5] });
+    fix(new THREE.TorusGeometry(0.045 * k, 0.003 * k, 6, 24, Math.PI * 0.9), 0x111111, 'Head', 0, 1.613, 0.121, { rot: [0.55, 0, Math.PI] });
+    // the wig: bright orange curls over the ears and round the back, the crown bald; a little black hat with a red band and a daisy
+    for (let i = 0; i < 26; i++) {
+      const a = Math.PI * (0.18 + 0.64 * (i % 13) / 12) * (i < 13 ? 1 : -1), r = 0.1 + 0.012 * (i % 3);
+      fix(S(0.03 + 0.008 * (i % 2), 12, 10), C.wig, 'Head', Math.sin(a) * r, 1.665 + 0.035 * ((i * 7) % 3) / 2, -Math.cos(a) * r * 0.95 + 0.02, { rough: 0.85 });
+    }
+    const hatMat = mat(0x111111, { roughness: 0.5 });
+    fix(new THREE.CylinderGeometry(0.085 * k, 0.085 * k, 0.012 * k, 24), 0, 'Head', 0.02, 1.795, -0.005, { mat: hatMat, rot: [0, 0, -0.3] });
+    fix(new THREE.CylinderGeometry(0.052 * k, 0.058 * k, 0.09 * k, 24), 0, 'Head', 0.033, 1.84, -0.005, { mat: hatMat, rot: [0, 0, -0.3] });
+    fix(new THREE.CylinderGeometry(0.059 * k, 0.059 * k, 0.02 * k, 24), C.red, 'Head', 0.028, 1.808, -0.005, { rot: [0, 0, -0.3] });
+    fix(S(0.022), C.white, 'Head', 0.06, 1.815, 0.04, { scale: [1, 1, 0.4] }); fix(S(0.012), C.yellow, 'Head', 0.06, 1.815, 0.047);
+    // the pleated ruff, two rows, red and white by turns; pompom buttons; puffed cuffs at the wrists and ruffles at the ankles; long red shoes
+    for (let row = 0; row < 2; row++) for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2 + row * 0.16, r = 0.125 - row * 0.03;
+      fix(S(0.034 - row * 0.008, 10, 8), (i + row) % 2 ? C.white : C.red, row ? 'Neck' : 'Spine2', Math.sin(a) * r, 1.49 + row * 0.03, Math.cos(a) * r * 0.85 - 0.015, { scale: [1, 0.55, 1] });
+    }
+    [[1.3, 0.16, C.yellow, 'Spine2'], [1.2, 0.12, C.green, 'Spine1'], [1.08, 0.14, C.red, 'Spine']].forEach(([y, z, c, b]) => fix(S(0.026, 12, 10), c, b, 0, y, z, { rough: 0.9 }));
+    for (const [sx, side] of [[1, 'Left'], [-1, 'Right']]) {
+      fix(new THREE.TorusGeometry(0.05 * k, 0.02 * k, 8, 18), C.white, side + 'Hand', 0.645 * sx, 1.438, -0.05, { rot: [0, Math.PI / 2, 0] });
+      fix(new THREE.TorusGeometry(0.075 * k, 0.022 * k, 8, 18), C.white, side + 'Leg', 0.082 * sx, 0.16, 0.0, { rot: [Math.PI / 2, 0, 0] });
+      fix(S(0.1, 22, 16), C.shoe, side + 'Foot', 0.082 * sx, 0.055, 0.12, { scale: [0.75, 0.5, 2.1], rough: 0.2 });
+    }
+    const mixer = new THREE.AnimationMixer(m), acts = {};
+    for (const clip of gltf.animations) acts[clip.name] = mixer.clipAction(clip);
+    holder.userData = { model: true, mixer, acts, now: null };
+    world.remove(clown); clown = holder; world.add(clown); clownAct('idle'); draw(0);
+  }, undefined, () => {});
+}
+/** Plays one of his clips, fading from the last one. */
+function clownAct(name, fade = 0.25) {
+  const u = clown.userData; if (!u.model || u.now === name || !u.acts[name]) return;
+  const next = u.acts[name]; next.enabled = true; next.setEffectiveWeight(1); next.reset().play();
+  if (u.now && u.acts[u.now]) next.crossFadeFrom(u.acts[u.now], fade, true);
+  u.now = name;
 }
 
 if (st.ok) {
   const sky = document.createElement('canvas'); sky.width = 2; sky.height = 256;
   const c = sky.getContext('2d'), grad = c.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, '#ffc9de'); grad.addColorStop(0.55, '#ffe3c4'); grad.addColorStop(1, '#fff6e8');
+  grad.addColorStop(0, '#2b6cff'); grad.addColorStop(0.6, '#7fb2ff'); grad.addColorStop(1, '#ffd0e4');
   c.fillStyle = grad; c.fillRect(0, 0, 2, 256);
-  st.scene.background = new THREE.CanvasTexture(sky); st.scene.fog = new THREE.Fog(0xffe3c4, 6, 20);
-  st.renderer.toneMapping = THREE.ACESFilmicToneMapping; st.renderer.toneMappingExposure = 1.05;
+  st.scene.background = new THREE.CanvasTexture(sky); st.scene.fog = new THREE.Fog(0xb8d2ff, 9, 26);
   st.scene.add(world, decor, stars);
-  buildDonut(); buildDecor(); clown = buildClown(); world.add(clown);
+  buildDonut(); buildDecor(); clown = buildClown(); world.add(clown); loadHumanClown();
   for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.018), new THREE.MeshBasicMaterial({ color: 0xffe14d })); stars.add(s); }
   stars.visible = false;
   const fxRoom = new THREE.Group(); fxRoom.scale.setScalar(FX); st.scene.add(fxRoom); fx = bursts(fxRoom);   // the kit's pieces, at the donut's scale
@@ -187,7 +289,10 @@ if (st.ok) {
 // ---------- a game ----------
 const clock = new TickClock(F.TICKS_PER_SECOND, tick, draw);
 const input = { drag: null, keys: { up: 0, down: 0, left: 0, right: 0 } };
-const cam = { y: 0, ready: false };
+/** The free camera: it follows the clown; yaw turns it round him (0 behind him, looking ahead round the ring), pitch tilts it
+ *  (0.2 low, 1.45 nearly overhead), dist draws it in or out. Running is relative to the way the camera looks. */
+const CAM0 = { yaw: 0, pitch: 0.95, dist: 2.6 }, cam = { ...CAM0, ready: false, at: null, up: null };
+const clampCam = () => { cam.pitch = Math.max(0.2, Math.min(1.45, cam.pitch)); cam.dist = Math.max(0.9, Math.min(6, cam.dist)); };
 
 function clearLive() { for (const o of live.values()) world.remove(o); live.clear(); }
 function newGame({ round = null, seed = null, params = null } = {}) {
@@ -197,7 +302,7 @@ function newGame({ round = null, seed = null, params = null } = {}) {
   if (params) $('level').value = String(params.level);
   $('play-h').textContent = round ? `Round ${round.id}` : `Free play · level ${g.params.level}`;
   $('go').textContent = '▶ Start'; $('end').disabled = true; $('result').replaceChildren();
-  if (st.ok) { clearLive(); fx.clear(); clown.rotation.set(0, 0, 0); cam.ready = false; }
+  if (st.ok) { clearLive(); fx.clear(); clown.rotation.set(0, 0, 0); cam.ready = false; g.hit = 0; g.fall = 0; }
   hud(); draw(0);
 }
 function run() { if (g.done) newGame({ params: g.params }); if (clock.running) return; g.started = true; $('end').disabled = false; $('go').textContent = '⏸ Pause'; clock.start(); }
@@ -209,7 +314,7 @@ function wanted() {
   let ax = 0, ay = 0;                                       // ax: right on the screen, ay: up on the screen
   if (input.drag) { const { dx, dy } = input.drag; if (Math.hypot(dx, dy) < 14) return 0; ax = dx; ay = -dy; }
   else { const k = input.keys; ax = k.right - k.left; ay = k.up - k.down; if (!ax && !ay) return 0; }
-  const a = Math.atan2(ax, ay), k = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;   // 0 is straight up, turning to the right
+  const a = Math.atan2(ax, ay) + cam.yaw, k = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;   // 0 is ahead round the ring, turning to the right
   return k + 1;
 }
 
@@ -224,8 +329,8 @@ function tick() {
     if (e.type === 'wake') play('tick', 0.3);
     else if (e.type === 'leap') play('whoosh', 0.3);
     else if (e.type === 'crash') { play('pop', 0.8); boom(e.x, e.y, [0xff4f8b, 0x3b82f6, 0xfacc15], 6); note(s.crashes > 1 ? `Pop! ×${s.crashes}` : 'Pop!'); }
-    else if (e.type === 'stick') { play('hit', 0.7); note('Stuck! Fuse burning'); }
-    else if (e.type === 'blast') { play('crash'); boom(e.x, e.y, [0xffb020, 0xff3b1f, 0xffffff, 0x22c55e, 0xa855f7], 10, 4); g.flash = 1; note(s.lives > 0 ? `Boom! ${s.lives} ${s.lives === 1 ? 'life' : 'lives'} left` : 'Boom!'); }
+    else if (e.type === 'stick') { play('hit', 0.7); g.hit = 0.5; note('Stuck! Fuse burning'); }
+    else if (e.type === 'blast') { play('crash'); g.hit = 0.8; boom(e.x, e.y, [0xffb020, 0xff3b1f, 0xffffff, 0x22c55e, 0xa855f7], 10, 4); g.flash = 1; note(s.lives > 0 ? `Boom! ${s.lives} ${s.lives === 1 ? 'life' : 'lives'} left` : 'Boom!'); }
   }
   if (s.sprinkles.some((p) => p.state === 'stuck' && p.fuse % 8 === 0)) play('tick', 0.9);
   hud();
@@ -244,14 +349,26 @@ function draw(alpha) {
   const mx = F.wrapD(s.x - g.prev.x), my = s.y - g.prev.y;
   const cx = g.prev.x + mx * a, cy = g.prev.y + my * a, moving = (mx !== 0 || my !== 0) && clock.running;
   if (moving) { g.facing = [-mx, my]; g.run += dt * 11; }
-  // the clown: running legs and arms, a bob, dizzy stars, a fall at the end
-  const u = clown.userData, swing = moving ? Math.sin(g.run) : 0;
-  u.legs[0].rotation.x = swing * 0.8; u.legs[1].rotation.x = -swing * 0.8; u.arms[0].rotation.x = -swing * 0.9; u.arms[1].rotation.x = swing * 0.9;
-  place(clown, cx, cy, LIFT + (moving ? Math.abs(Math.cos(g.run)) * 0.02 : 0), g.facing[0], g.facing[1]);
-  if (s.over && !s.solved) { clown.rotateX(-Math.PI / 2 * Math.min(1, (g.fall = (g.fall || 0) + dt * 2))); clown.translateY(0.05); } else g.fall = 0;
-  if (s.over && s.solved) { u.arms[0].rotation.x = u.arms[1].rotation.x = Math.PI * 0.9; u.head.rotation.y = Math.sin(now / 200) * 0.3; } else u.head.rotation.y = 0;
+  // the clown: his clips (idle, run), a stagger when struck, his fall at the end, a spin of joy; or, standing in, the simple clown's limbs
+  const u = clown.userData;
+  g.hit = Math.max(0, (g.hit || 0) - dt);
+  if (u.model) {
+    clownAct(moving && !s.over ? 'run' : 'idle');
+    u.mixer.update(clock.running || s.over ? dt : 0);
+    place(clown, cx, cy, LIFT, g.facing[0], g.facing[1]);
+    if (g.hit > 0) clown.rotateX(-Math.sin(g.hit * 12) * 0.25 * g.hit);
+    if (s.over && !s.solved) { g.fall = Math.min(1, (g.fall || 0) + dt * 1.6); clown.rotateX(-Math.PI / 2 * g.fall * g.fall); }
+    else if (s.over && s.solved) { g.fall = 0; clown.rotateY((now / 300) % (Math.PI * 2)); clown.translateY(Math.abs(Math.sin(now / 160)) * 0.04); }
+    else g.fall = 0;
+  } else {
+    const swing = moving ? Math.sin(g.run) : 0;
+    u.legs[0].rotation.x = swing * 0.8; u.legs[1].rotation.x = -swing * 0.8; u.arms[0].rotation.x = -swing * 0.9; u.arms[1].rotation.x = swing * 0.9;
+    place(clown, cx, cy, LIFT + (moving ? Math.abs(Math.cos(g.run)) * 0.02 : 0), g.facing[0], g.facing[1]);
+    if (s.over && !s.solved) { clown.rotateX(-Math.PI / 2 * Math.min(1, (g.fall = (g.fall || 0) + dt * 2))); clown.translateY(0.05); } else g.fall = 0;
+    if (s.over && s.solved) { u.arms[0].rotation.x = u.arms[1].rotation.x = Math.PI * 0.9; u.head.rotation.y = Math.sin(now / 200) * 0.3; } else u.head.rotation.y = 0;
+  }
   stars.visible = s.dizzy > 0 && !s.over;
-  if (stars.visible) { const f = frame(cx, cy, 0.44, F1); stars.children.forEach((m, i) => { const t = now / 300 + (i / 5) * Math.PI * 2; m.position.copy(f.p).addScaledVector(f.ahead, Math.cos(t) * 0.09).addScaledVector(f.right, Math.sin(t) * 0.09); m.rotation.y += dt * 6; }); }
+  if (stars.visible) { const f = frame(cx, cy, 0.5, F1); stars.children.forEach((m, i) => { const t = now / 300 + (i / 5) * Math.PI * 2; m.position.copy(f.p).addScaledVector(f.ahead, Math.cos(t) * 0.09).addScaledVector(f.right, Math.sin(t) * 0.09); m.rotation.y += dt * 6; }); }
   clown.visible = !(s.dizzy > 0 && !s.over && Math.floor(now / 90) % 2 === 0) || s.dizzy < 10;
   // the living sprinkles
   const seen = new Set();
@@ -260,10 +377,10 @@ function draw(alpha) {
     let o = live.get(p.id); if (!o) { o = buildLive(p); live.set(p.id, o); }
     const d = o.userData;
     if (p.state === 'stuck') {
-      o.scale.setScalar(0.6);
+      o.scale.setScalar(0.45);
       const f = frame(cx, cy, 0, F1), k = d.slot;
-      place(o, cx, cy, 0.12 + 0.06 * Math.sin(k * 3));
-      o.position.addScaledVector(f.ahead, Math.cos(k) * -0.075).addScaledVector(f.right, Math.sin(k) * 0.075);
+      place(o, cx, cy, 0.16 + 0.1 * ((Math.sin(k * 3) + 1) / 2), Math.cos(k), Math.sin(k));
+      o.position.addScaledVector(f.ahead, Math.cos(k) * -0.06).addScaledVector(f.right, Math.sin(k) * 0.06);
       const hot = 1 - p.fuse / F.FUSE, blink = Math.floor(now / (200 - 160 * hot)) % 2 === 0;
       d.ring.visible = false; d.bodyMat.emissive.setHex(blink ? 0xff0000 : 0x000000); d.bodyMat.emissiveIntensity = 0.4 + hot; d.fuse.visible = true; d.fuse.scale.setScalar(1 + hot + Math.random() * 0.5);
       continue;
@@ -275,16 +392,20 @@ function draw(alpha) {
     if (p.state === 'rest') sc = 1 + 0.12 * Math.sin(now / 60) * (p.t < 12 ? 1 : 0.2);
     place(o, px, py, h, -F.wrapD(cx - px), cy - py);
     if (p.state === 'wake') o.rotateZ(Math.sin(now / 45 + p.id) * 0.35);
-    if (p.state === 'crawl') o.rotateZ(Math.sin(now / 90 + p.id) * 0.18);
-    o.scale.set(sc, p.state === 'rest' ? 2 - sc : sc, sc);
+    const beat = p.state === 'crawl' ? 1 + 0.06 * Math.sin(now / 70 + d.phase) : 1;
+    o.scale.set(sc / Math.sqrt(beat), p.state === 'rest' ? 2 - sc : sc / Math.sqrt(beat), sc * beat);
+    d.tails.forEach((segs, i) => segs.forEach((seg, j) => { seg.rotation.y = Math.sin(now / 55 - j * 0.9 + i * 1.3 + d.phase) * 0.5; seg.rotation.x = Math.cos(now / 80 - j * 0.7 + i) * 0.2; }));
     d.bodyMat.emissive.setHex(0x000000); d.fuse.visible = false; d.ring.visible = p.state !== 'wake' || p.t < F.WAKE / 2;
   }
   for (const [id, o] of live) if (!seen.has(id)) { world.remove(o); live.delete(id); }
   // the camera: behind and above the clown, looking ahead along the ring; it keeps nearer the glaze's middle than he does
-  cam.y += (cy * 0.9 - cam.y) * (cam.ready ? Math.min(1, dt * 3) : 1); cam.ready = true;
-  const back = frame(cx + 11000, cam.y, 2.4, F1), look = frame(cx - 1800, cam.y * 0.6 + cy * 0.4, 0, F2);
-  st.camera.position.copy(back.p); st.camera.up.copy(back.n); st.camera.lookAt(look.p);
-  g.flash = Math.max(0, g.flash - dt * 2); st.renderer.toneMappingExposure = 1.05 + g.flash * 0.9;
+  const cf = frame(cx, cy, 0.2, F1), view = cf.ahead.clone().multiplyScalar(Math.cos(cam.yaw)).addScaledVector(cf.right, Math.sin(cam.yaw));
+  const want = cf.p.clone().addScaledVector(view, -cam.dist * Math.cos(cam.pitch)).addScaledVector(cf.n, cam.dist * Math.sin(cam.pitch));
+  const ease = cam.ready ? Math.min(1, dt * 6) : 1;
+  if (cam.ready) { cam.at.lerp(cf.p, ease); cam.up.lerp(cf.n, ease).normalize(); st.camera.position.lerp(want, ease); }
+  else { cam.at = cf.p.clone(); cam.up = cf.n.clone(); st.camera.position.copy(want); cam.ready = true; }
+  st.camera.up.copy(cam.up); st.camera.lookAt(cam.at);
+  g.flash = Math.max(0, g.flash - dt * 2); st.renderer.toneMappingExposure = 1 + g.flash * 0.9;
   fx.update(dt); st.resize(); st.render();
 }
 
@@ -325,17 +446,37 @@ function showStick() {
   stick.hidden = false; stick.style.left = `${d.x0 - r.left}px`; stick.style.top = `${d.y0 - r.top}px`;
   stick.style.setProperty('--kx', `${d.dx * k}px`); stick.style.setProperty('--ky', `${d.dy * k}px`);
 }
-cv.addEventListener('pointerdown', (e) => { input.drag = { x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 }; try { cv.setPointerCapture(e.pointerId); } catch {} showStick(); begin(); e.preventDefault(); });
-cv.addEventListener('pointermove', (e) => { if (input.drag) { input.drag.dx = e.clientX - input.drag.x0; input.drag.dy = e.clientY - input.drag.y0; showStick(); } });
-const release = () => { input.drag = null; showStick(); };
+const pts = new Map();          // the pointers on the canvas: the first runs; a second (or the right mouse button) turns and tilts the view
+let look = null;
+const lookStart = () => { const [p1, p2] = [...pts.values()]; look = p2 ? { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2, d: Math.hypot(p1.x - p2.x, p1.y - p2.y) } : { x: p1.x, y: p1.y, d: 0 }; };
+cv.addEventListener('contextmenu', (e) => e.preventDefault());
+cv.addEventListener('pointerdown', (e) => {
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { cv.setPointerCapture(e.pointerId); } catch {}
+  if (e.button === 2 || pts.size > 1) { input.drag = null; showStick(); lookStart(); }
+  else { input.drag = { x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 }; showStick(); begin(); }
+  e.preventDefault();
+});
+cv.addEventListener('pointermove', (e) => {
+  const p = pts.get(e.pointerId); if (!p) return; p.x = e.clientX; p.y = e.clientY;
+  if (look) {
+    const [p1, p2] = [...pts.values()], mx = p2 ? (p1.x + p2.x) / 2 : p1.x, my = p2 ? (p1.y + p2.y) / 2 : p1.y, d = p2 ? Math.hypot(p1.x - p2.x, p1.y - p2.y) : 0;
+    cam.yaw += (mx - look.x) * 0.008; cam.pitch += (my - look.y) * 0.006; if (look.d > 0 && d > 0) cam.dist *= look.d / d;
+    clampCam(); look = { x: mx, y: my, d }; if (!clock.running) draw(0);
+  } else if (input.drag) { input.drag.dx = e.clientX - input.drag.x0; input.drag.dy = e.clientY - input.drag.y0; showStick(); }
+});
+const release = (e) => { if (e) pts.delete(e.pointerId); if (!pts.size) look = null; else if (look) lookStart(); input.drag = null; showStick(); };
 cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
+cv.addEventListener('wheel', (e) => { cam.dist *= e.deltaY > 0 ? 1.1 : 1 / 1.1; clampCam(); if (!clock.running) draw(0); e.preventDefault(); }, { passive: false });
+$('view').addEventListener('click', () => { Object.assign(cam, CAM0); if (!clock.running) draw(0); });
+const VIEW_KEYS = { q: () => (cam.yaw -= 0.12), e: () => (cam.yaw += 0.12), r: () => (cam.pitch += 0.08), f: () => (cam.pitch -= 0.08), z: () => (cam.dist /= 1.1), x: () => (cam.dist *= 1.1), c: () => Object.assign(cam, CAM0) };
 const KEYS = { ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right' };
 addEventListener('keydown', (e) => {
   if (e.target.closest && e.target.closest('input, select, dialog, button, a')) return;
+  const vk = VIEW_KEYS[e.key.toLowerCase()]; if (vk) { vk(); clampCam(); if (!clock.running) draw(0); e.preventDefault(); return; }
   if (e.key in KEYS) { input.keys[KEYS[e.key]] = 1; begin(); e.preventDefault(); } else if (e.key === ' ') { clock.running ? pause() : run(); e.preventDefault(); }
 });
 addEventListener('keyup', (e) => { if (e.key in KEYS) input.keys[KEYS[e.key]] = 0; });
-addEventListener('blur', () => { release(); for (const k in input.keys) input.keys[k] = 0; });
+addEventListener('blur', () => { pts.clear(); look = null; release(); for (const k in input.keys) input.keys[k] = 0; });
 for (let l = 1; l <= 20; l++) $('level').append(el('option', { value: l }, `Level ${l}`));
 $('level').addEventListener('change', () => newGame());
 $('go').addEventListener('click', () => (clock.running ? pause() : run()));

@@ -6,10 +6,11 @@
 import * as THREE from './three/three.module.min.js';
 export { THREE };
 
-/** CCN colours, as numbers for three.js. `pieces` are six colours told apart by sight, also with colour-blindness. */
+/** CCN colours, as numbers for three.js. `pieces` are six bold colours told apart by sight, also with colour-blindness
+ *  (orange, teal, violet, yellow, blue, pink: the same families as before, at full strength, 29 November 2026). */
 export const PALETTE = {
   ink: 0x17202b, orange: 0xfa8f2b, paper: 0xfffaf4, soft: 0xf1e9df, bad: 0xff0000,
-  pieces: [0xfa8f2b, 0x0f9d8f, 0x7c5cd6, 0xf2c14e, 0x3b82f6, 0xe8577a],
+  pieces: [0xff7a00, 0x00b8a3, 0x7a2cff, 0xffc400, 0x1f6bff, 0xff2e7a],
 };
 
 /**
@@ -23,12 +24,15 @@ export function stage(canvas, { fov = 45, background = PALETTE.paper, aspect = 3
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' }); }
   catch { return { ok: false, render() {}, resize() {} }; }
   renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  // bold colours: light that shapes things (a strong sun, a dimmer sky light) rather than flat light that whitens them, and the
+  // Khronos neutral tone mapping, which keeps hues and their strength where bright light would otherwise wash them out
+  renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(background);
   scene.fog = new THREE.Fog(background, 14, 40);
   const camera = new THREE.PerspectiveCamera(fov, aspect, 0.1, 200);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xe6d6c2, 1.6));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(4, 10, 6); scene.add(sun);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 1.0));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(4, 10, 6); scene.add(sun);
   const resize = () => {
     const w = Math.max(200, Math.round(canvas.clientWidth || 360)), h = Math.round(w / aspect);
     if (canvas.width !== Math.round(w * renderer.getPixelRatio())) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }

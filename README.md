@@ -1,6 +1,6 @@
 # CCN Casual Games
 
-*Updated 29 November 2026, 07:30 (Europe/Dublin).*
+*Updated 29 November 2026, 15:20 (Europe/Dublin).*
 
 CCN's own versions of well-known mobile and browser games, 2D and 3D, played in the browser and installable on phones as a web app, with every internal operation in the CCN Cloud. For games from other studios, only how a game plays is followed; the art, names and characters are CCN's own. Traditional games free of anyone's rights are made in full.
 
