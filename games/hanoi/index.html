@@ -40,8 +40,9 @@
       <span class="chip" id="moves">Moves: 0</span>
       <span class="chip" id="best">Fewest possible: 0</span>
     </div>
-    <p class="muted small" id="how">Tap a peg to lift its top disc, then tap the peg to put it on. A disc may never rest on a smaller one. Bring every disc to the right-hand peg. Keys: 1, 2, 3, or ← → and Space.</p>
+    <p class="muted small" id="how">Tap a peg to lift its top disc, then tap another peg to put it there. A disc may never rest on a smaller one. Bring every disc to the right-hand peg. Keys: 1, 2, 3, or ← → and Space.</p>
     <svg id="board" viewBox="0 0 600 300" role="application" aria-label="The three pegs" tabindex="0"></svg>
+    <p id="step" aria-live="polite"></p>
     <div class="row">
       <button class="quiet" id="restart">Start again</button>
       <button class="quiet" id="hint">Hint from the CCN Cloud</button>

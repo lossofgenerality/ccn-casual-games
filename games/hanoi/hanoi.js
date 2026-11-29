@@ -36,6 +36,7 @@ function draw() {
   b.append(svg('rect', { class: 'base', x: 20, y: 270, width: 560, height: 12, rx: 6 }));
   PEG_X.forEach((x, peg) => {
     if (peg === game.cursor) b.append(svg('rect', { class: 'cursor', x: x - 95, y: 40, width: 190, height: 242, rx: 14 }));
+    if (game.lifted !== null && peg !== game.lifted && H.isLegal(game.pos, game.lifted, peg)) b.append(svg('rect', { class: 'target', x: x - 95, y: 40, width: 190, height: 242, rx: 14 }));
     b.append(svg('rect', { class: 'peg', x: x - 5, y: 60, width: 10, height: 212, rx: 5 }));
     const t = svg('text', { class: 'label', x, y: 300 - 4, 'text-anchor': 'middle' }); t.textContent = peg === H.TARGET ? `${peg + 1} · goal` : String(peg + 1);
     b.append(t);
@@ -60,6 +61,10 @@ function draw() {
     b.append(hit);
   });
   b.classList.toggle('won', game.done);
+  // the next step, in words
+  const liftedDisc = game.lifted === null ? 0 : H.topDisc(game.pos, game.lifted);
+  $('step').textContent = game.done ? '' : game.lifted === null ? 'Tap a peg to lift its top disc.'
+    : `Disc ${liftedDisc} is lifted: tap a lit peg to put it there, or the same peg to put it back.`;
   $('moves').textContent = `Moves: ${game.moves.length}`;
   $('best').textContent = `Fewest possible: ${H.optimalMoves(H.startPosition(game.params.discs, game.params.start, game.seed))}`;
 }

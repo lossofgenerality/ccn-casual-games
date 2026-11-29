@@ -7,3 +7,6 @@
 #board div.big { background: #6d28d9; color: #fff; font-size: clamp(12px, 4.5vw, 26px); }
 #board div.new { animation: pop 0.18s ease; } @keyframes pop { from { transform: scale(0.6); } to { transform: scale(1); } }
 .hud { gap: 8px; } .hud h2 { margin-right: auto; } .score { font: 700 2rem var(--head); }
+#pad { display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(3, 56px); gap: 6px; margin: 8px 0; }
+#pad button { justify-content: center; font-size: 1.3rem; background: var(--soft); }
+#board { touch-action: none; }

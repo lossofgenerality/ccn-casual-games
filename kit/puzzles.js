@@ -2,6 +2,7 @@
 // An entry is a seed (Mines) or an object holding the seed and what the device needs to play (Sudoku: givens; Nonograms: clues).
 // © Computational Classnotes · CC BY-NC-SA 4.0
 import { callKernel } from './kernel.js';
+import { STARTER } from './starter.js';
 
 const key = (game, params) => `ccng.pack.${game}.${JSON.stringify(params)}`;
 function read(game, params) { try { return JSON.parse(localStorage.getItem(key(game, params)) || '[]'); } catch { return []; } }
@@ -32,5 +33,14 @@ export function take(game, params) {
   const have = read(game, params);
   const s = have.shift();
   write(game, params, have);
-  return s ?? null;
+  return s ?? starter(game, params);
+}
+
+/** When the pack is empty: the next puzzle of the starter pack (kit/starter.js), in turn, or null if there is none. */
+let turn = 0;
+function starter(game, params) {
+  const list = (STARTER[game] || {})[JSON.stringify(params)] || [];
+  if (!list.length) return null;
+  let i = turn; try { i = Number(localStorage.getItem('ccng.starter') || 0); localStorage.setItem('ccng.starter', String(i + 1)); } catch { turn++; }
+  return list[i % list.length];
 }

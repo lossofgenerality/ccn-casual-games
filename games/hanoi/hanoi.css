@@ -12,3 +12,5 @@
 #board.won { border-color: var(--ok); }
 .hud { gap: 8px; } .hud h2 { margin-right: auto; }
 .score { font: 700 2rem var(--head); }
+#board .target { fill: var(--ok); opacity: 0.16; }
+#step { margin: 0 0 8px; font-weight: 600; min-height: 1.4em; }

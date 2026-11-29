@@ -56,13 +56,16 @@ async function finish() {
 
 const KEYS = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3 };
 addEventListener('keydown', (e) => { if (e.key in KEYS && !e.target.closest('input, select, dialog')) { move(KEYS[e.key]); e.preventDefault(); } });
+// Dragging, with a finger or the mouse (pointer events cover both); a drag shorter than 24 pixels is ignored.
 let t0 = null;
-$('board').addEventListener('touchstart', (e) => { t0 = [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
-$('board').addEventListener('touchend', (e) => {
-  if (!t0) return; const dx = e.changedTouches[0].clientX - t0[0], dy = e.changedTouches[0].clientY - t0[1]; t0 = null;
+$('board').addEventListener('pointerdown', (e) => { t0 = [e.clientX, e.clientY]; try { $('board').setPointerCapture(e.pointerId); } catch {} $('board').focus({ preventScroll: true }); });
+$('board').addEventListener('pointerup', (e) => {
+  if (!t0) return; const dx = e.clientX - t0[0], dy = e.clientY - t0[1]; t0 = null;
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
   move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));
 });
+$('board').addEventListener('pointercancel', () => { t0 = null; });
+document.querySelectorAll('#pad button').forEach((b) => b.addEventListener('click', () => move(Number(b.dataset.d))));
 $('new-game').addEventListener('click', () => start());
 $('hand-in').addEventListener('click', finish);
 footer(); offlineReady('../../');

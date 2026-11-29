@@ -84,7 +84,7 @@ async function finish() {
 
 function showPack() {
   const n = packSize('sudoku', { level: $('level').value });
-  $('pack').textContent = n ? `${n} puzzle${n > 1 ? 's' : ''} kept on this device for offline play` : 'No puzzle kept on this device yet';
+  $('pack').textContent = n ? `${n} puzzle${n > 1 ? 's' : ''} kept on this device for offline play` : 'Starter puzzles, made by the CCN Cloud, until it can be reached';
 }
 
 $('grid').addEventListener('keydown', (e) => {

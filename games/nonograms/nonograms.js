@@ -84,7 +84,7 @@ async function finish() {
 
 function showPack() {
   const n = packSize('nonogram', { size: Number($('size').value) });
-  $('pack').textContent = n ? `${n} picture${n > 1 ? 's' : ''} kept on this device for offline play` : 'No picture kept on this device yet';
+  $('pack').textContent = n ? `${n} picture${n > 1 ? 's' : ''} kept on this device for offline play` : 'Starter pictures, made by the CCN Cloud, until it can be reached';
 }
 function mode(cross) {
   g.cross_mode = cross;
