@@ -371,6 +371,16 @@ Where each game plays them: Ring Tower (fire, hit, break, crash, win); Sky Stack
 
 1. **`showRounds(game, box, describe, onPlay, name)`**, **`playRound(id, box, onPlay)`**, **`askToRegister()`**, **`showMine(game, box, describe)`**.
 
+## 9f. `kit/update.js`: the Update button
+
+1. **What it is for** (ccn-hoshino-and-colleagues, `common/app-delivery.md`, 7): an installed app on a phone is usually resumed, not restarted, so it can run an old release for days; the button fetches the newest release at any time, without uninstalling. `footer()` (`kit/ui.js`) calls `installUpdate()`, so every page that has the footer has the button; Hill Walk calls it itself.
+2. **`installUpdate()`:** puts a button `#ccn-update`, labelled **Update**, at the end of the page's `.ccng-top` header (or fixed at the top right of a page without one); checks for a new release now, whenever the page is brought back to the screen, and every 30 minutes.
+3. **`reinstall()`**, on a click: on a `file:` page it explains that a web address is needed; while `busy()` it asks the player to pause or finish first; it fetches the page with `?ccng-net=<time>` past every cache (`sw.js` lets such requests through to the network), and **offline changes nothing** (*No connection: the app was not changed*); online it deletes the caches whose names begin `ccng-` (`CACHE_PREFIX`), unregisters the site's service worker, fetches again (`cache: 'reload'`) every file of the site the page has loaded, the page itself and `sw.js`, and reloads with `?reinstall=<time>`, which the module removes from the address bar as the new page starts.
+4. **Kept:** local storage and IndexedDB (the player, the key, settings, kept games); only the app's files are replaced.
+5. **`busy()`:** true while any `TickClock` (`kit/k3d.js`) is running (`globalThis.__ccngRunning`) or `flush()` (`kit/queue.js`) is sending games (`globalThis.__ccngSending`).
+6. **`checkForUpdate()`:** fetches the site's `sw.js` past every cache and compares its `BUILD` with `APP_BUILD`; when they differ the button reads **Update now** (class `ccng-update-new`, orange) and the service worker is asked to update. Never reloads by itself. Returns whether a newer build is there.
+7. **`buildDate(build)`:** a stamp `2026.11.29-1432` as *29 November 2026, 14:32 UTC*; the footer shows the release, the build and that date.
+
 ## 10. Tests
 
 1. **`node tests/hanoi-rules.test.mjs`:** the JavaScript rules against search, and the 43 recorded games.

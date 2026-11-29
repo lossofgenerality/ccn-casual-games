@@ -35,6 +35,10 @@
   #jumpBtn { bottom: calc(36px + env(safe-area-inset-bottom)); }
   #walkBtn { bottom: calc(124px + env(safe-area-inset-bottom)); width: 58px; height: 58px; right: calc(37px + env(safe-area-inset-right)); background: rgba(29,39,51,.7); font-size: 12px; }
   #walkBtn.on { background: rgba(29,39,51,.95); }
+  /* the Update button (kit/update.js) */
+  .ccng-update { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); z-index: 50; min-height: 36px; padding: 6px 14px; border-radius: 9px; border: 2px solid #ffd3a8; background: rgba(29,39,51,.85); color: #fff; font: 700 14px system-ui, sans-serif; cursor: pointer; }
+  .ccng-update.ccng-update-new { background: #fa8f2b; color: #17202b; border-color: #fa8f2b; }
+  .ccng-update-say { position: fixed; left: 50%; transform: translateX(-50%); top: 60px; z-index: 60; margin: 0; padding: 8px 14px; border-radius: 10px; background: #17202b; color: #fff; font: 600 14px system-ui, sans-serif; }
 </style>
 <script type="importmap">
 { "imports": { "three": "../../kit/three/three.module.min.js", "three/addons/": "../../kit/three/addons/" } }
@@ -69,6 +73,8 @@
 </div>
 
 <script type="module">
+import { installUpdate } from '../../kit/update.js';
+installUpdate();   // the Update button (kit/update.js; common/app-delivery.md, 7)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 

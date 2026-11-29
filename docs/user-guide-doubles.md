@@ -34,5 +34,12 @@ As for every CCN game (the Tower of Hanoi guide, section 5). In a round, everyon
 
 ![Doubles on a computer](screenshots/desktop-doubles-over.png){width=90%}
 
+## 6. Updating the app
+
+1. **The Update button** is always at the top right of every page. It fetches the newest release of CCN Casual Games at once, without uninstalling: offline it changes nothing and says so; online it replaces the app's files and reloads the page.
+2. **What is kept:** your nickname and key, your settings, and your games kept on this device and waiting to be sent.
+3. **While a game is running** (its clock ticking) or games are being sent, it asks you to pause or finish first.
+4. **Update now:** the app also looks for a new release when it is opened or brought back to the screen, and every half hour; when one is ready the button turns orange and reads *Update now*. It never reloads by itself. The build and the date of the release you have are at the foot of every page.
+
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0

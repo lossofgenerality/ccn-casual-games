@@ -57,6 +57,10 @@ export async function listRecords() {
  * @returns {Promise<{sent:number, waiting:number, unreachable:boolean}>}
  */
 export async function flush() {
+  globalThis.__ccngSending = (globalThis.__ccngSending || 0) + 1;   // work in progress, for the Update button (kit/update.js)
+  try { return await flushNow(); } finally { globalThis.__ccngSending -= 1; }
+}
+async function flushNow() {
   const p = getPlayer();
   const waiting = (await listRecords()).filter((e) => e.status === 'waiting').reverse();
   let sent = 0;

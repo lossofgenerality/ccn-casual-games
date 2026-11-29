@@ -1,6 +1,6 @@
 # CCN Casual Games
 
-*Updated 29 November 2026, 15:20 (Europe/Dublin).*
+*Updated 29 November 2026, 14:35 (Europe/Dublin).*
 
 CCN's own versions of well-known mobile and browser games, 2D and 3D, played in the browser and installable on phones as a web app, with every internal operation in the CCN Cloud. For games from other studios, only how a game plays is followed; the art, names and characters are CCN's own. Traditional games free of anyone's rights are made in full.
 
@@ -11,6 +11,7 @@ CCN's own versions of well-known mobile and browser games, 2D and 3D, played in 
 3. **Documents** (each also as `.pdf`):
    3.1. [`docs/user-guide-hanoi.md`](docs/user-guide-hanoi.md), [`docs/user-guide-fluidmaze.md`](docs/user-guide-fluidmaze.md), [`docs/user-guide-kirakirahop.md`](docs/user-guide-kirakirahop.md), [`docs/user-guide-life.md`](docs/user-guide-life.md), [`docs/user-guide-mines.md`](docs/user-guide-mines.md), [`docs/user-guide-sudoku.md`](docs/user-guide-sudoku.md), [`docs/user-guide-nonograms.md`](docs/user-guide-nonograms.md), [`docs/user-guide-doubles.md`](docs/user-guide-doubles.md), [`docs/user-guide-snake.md`](docs/user-guide-snake.md), [`docs/user-guide-tangram.md`](docs/user-guide-tangram.md), [`docs/user-guide-ringtower.md`](docs/user-guide-ringtower.md), [`docs/user-guide-skystack.md`](docs/user-guide-skystack.md), [`docs/user-guide-spiraldrop.md`](docs/user-guide-spiraldrop.md), [`docs/user-guide-neonslope.md`](docs/user-guide-neonslope.md), [`docs/user-guide-tiltmaze.md`](docs/user-guide-tiltmaze.md), [`docs/user-guide-skyflyer.md`](docs/user-guide-skyflyer.md), [`docs/user-guide-blockbreaker.md`](docs/user-guide-blockbreaker.md), [`docs/user-guide-crumple.md`](docs/user-guide-crumple.md), [`docs/user-guide-clownrun.md`](docs/user-guide-clownrun.md): for players;\
    3.1a. [`docs/story-clownrun.md`](docs/story-clownrun.md): *The Last Engagement of Mr Bartholomew Pip*, the story of Clown Run;\
+   3.1b. [`docs/mobile.md`](docs/mobile.md): installing on phones, tablets and computers, and the **Update** button on every page;\
    3.2. [`docs/organisers-guide.md`](docs/organisers-guide.md): for the owner and the finalist judges;\
    3.3. [`docs/api.md`](docs/api.md): every call of the kernel and of the pages;\
    3.4. [`docs/competitions.md`](docs/competitions.md): the approved design of rankings and competitions;\

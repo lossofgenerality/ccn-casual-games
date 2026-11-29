@@ -55,5 +55,7 @@
 
 | `b292f0e` | Spiral Drop |
 
+21. **The Update button** (29 November 2026, 14:35; `kit/update.js`, `docs/mobile.md`): on every page, in the header, always there; reinstalls the app inside itself on the player's click (offline it changes nothing; the player's data is kept; never during a running game); looks for a new release by itself and then reads *Update now*; the footer shows the build and its date. By the rule of ccn-hoshino-and-colleagues, `common/app-delivery.md`, 7.
+
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0

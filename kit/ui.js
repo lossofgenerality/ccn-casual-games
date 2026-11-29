@@ -1,5 +1,6 @@
 // CCN Casual Games Kit · the parts every page shares: the footer, the CCN Cloud status, installing, the service worker
 // © Computational Classnotes · CC BY-NC-SA 4.0
+import { installUpdate, buildDate } from './update.js';
 import { RELEASE, APP_BUILD } from './version.js';
 import { cloudConnected } from './kernel.js';
 import { flush } from './queue.js';
@@ -19,10 +20,11 @@ export function el(tag, attrs = {}, ...kids) {
 /** The footer: release, build, credits and copyright. */
 export function footer(root) {
   const f = el('footer', { class: 'ccng-footer' },
-    el('p', {}, `${RELEASE} · build ${APP_BUILD}`),
+    el('p', {}, `${RELEASE} · build ${APP_BUILD} · updated ${buildDate()}`),
     el('p', {}, 'By Dara O Shayda and Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory'),
     el('p', {}, '© Computational Classnotes · CC BY-NC-SA 4.0'));
   (root || document.body).append(f);
+  installUpdate();   // the Update button, in the header of every page (kit/update.js)
 }
 
 /**
@@ -55,6 +57,6 @@ export function installButton(button) {
 
 /** Registers the service worker, which keeps the pages for offline play. `base` is the path to the site's root. */
 export function offlineReady(base = './') {
-  try { if ('serviceWorker' in navigator) navigator.serviceWorker.register(base + 'sw.js', { scope: base }).catch(() => {}); }
+  try { if ('serviceWorker' in navigator) navigator.serviceWorker.register(base + 'sw.js', { scope: base, updateViaCache: 'none' }).catch(() => {}); }
   catch { /* a sandboxed frame forbids service workers: the page still plays, without offline */ }
 }

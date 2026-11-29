@@ -45,3 +45,10 @@ code.recovery { display: block; font-size: 0.95rem; word-spacing: 4px; backgroun
 
 /* Bold colours (29 November 2026): every game's picture, 2D or 3D, drawn more saturated and with more contrast. */
 main canvas { filter: saturate(1.6) contrast(1.1); }
+/* the Update button (kit/update.js): always in the header; "Update now" when a new release is waiting */
+.ccng-update { margin-left: auto; min-height: 36px; padding: 6px 14px; border-radius: 9px; border: 2px solid #ffd3a8; background: transparent; color: #fff; font: 700 0.9rem var(--head); cursor: pointer; }
+.ccng-update:hover, .ccng-update:focus-visible { background: rgba(255, 211, 168, 0.15); }
+.ccng-update.ccng-update-new { background: var(--orange); color: var(--ink); border-color: var(--orange); }
+.ccng-update.ccng-update-float { position: fixed; top: 10px; right: 10px; z-index: 50; background: var(--ink); }
+.ccng-update-say { position: fixed; left: 50%; transform: translateX(-50%); top: 64px; z-index: 60; margin: 0; padding: 8px 14px; border-radius: 10px; background: var(--ink); color: #fff; font: 600 0.9rem var(--font); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+@media (max-width: 420px) { .ccng-update { padding: 4px 10px; font-size: 0.8rem; min-height: 32px; } }

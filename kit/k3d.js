@@ -49,6 +49,7 @@ export class TickClock {
   constructor(tps, onTick, onDraw) { this.ms = 1000 / tps; this.onTick = onTick; this.onDraw = onDraw; this.running = false; this.acc = 0; this.last = 0; this.raf = 0; }
   start() {
     if (this.running) return; this.running = true; this.acc = 0; this.last = performance.now();
+    globalThis.__ccngRunning = (globalThis.__ccngRunning || 0) + 1;   // work in progress, for the Update button (kit/update.js)
     const frame = () => {
       if (!this.running) return;
       const now = performance.now();               // the same clock as start(), whatever time the frame is stamped with
@@ -59,7 +60,7 @@ export class TickClock {
     };
     this.raf = requestAnimationFrame(frame);
   }
-  stop() { this.running = false; cancelAnimationFrame(this.raf); }
+  stop() { if (this.running) globalThis.__ccngRunning = Math.max(0, (globalThis.__ccngRunning || 1) - 1); this.running = false; cancelAnimationFrame(this.raf); }
 }
 
 /**
