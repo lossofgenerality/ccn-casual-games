@@ -2,7 +2,7 @@
 
 Made by `tools/audit_player_safety.mjs` on 2026-11-29; it runs again on every change to the repository (GitHub Action `player-safety`). Anyone can run it: `node tools/audit_player_safety.mjs`.
 
-**Result: passed** · 25 pages and 66 scripts read.
+**Result: passed** · 26 pages and 67 scripts read.
 
 
 ## 1. What the browser is told to allow (every page)

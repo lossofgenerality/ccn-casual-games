@@ -22,7 +22,7 @@ const LOCAL = process.argv[2] === '--local';
 const SITE = (LOCAL ? 'http://ccng.localhost/' : process.argv[2] || 'https://lossofgenerality.github.io/ccn-casual-games/').replace(/\/?$/, '/');
 const ROOT = new URL('..', import.meta.url).pathname;
 const pages = [''];
-for (const top of ['games', 'studio', 'labs']) {
+for (const top of ['games', 'studio', 'labs', 'learn']) {
   const walk = (d) => { for (const n of readdirSync(d)) { const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (n === 'index.html') pages.push(relative(ROOT, d) + '/'); } };
   try { walk(join(ROOT, top)); } catch { /* not here */ }
 }

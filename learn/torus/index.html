@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://www.wolframcloud.com; manifest-src 'self'; worker-src 'self'">
+<title>The donut and the bacterium · Learn · CCN Casual Games</title>
+<meta name="theme-color" content="#17202b">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../kit/ccng.css">
+<link rel="stylesheet" href="torus.css">
+</head>
+<body>
+<header class="ccng-top">
+  <a class="tile" href="../../" aria-label="CCN Casual Games, home">CCN</a>
+  <div class="title">The donut and the bacterium<small>Learn · from Clown Run</small></div>
+</header>
+<main class="learn">
+  <h1>The donut is a torus</h1>
+  <p class="lede">In <a href="../../games/clownrun/">Clown Run</a> the clown runs on a giant donut. Mathematicians call its shape a <strong>torus</strong>. This page starts where anyone can start and climbs, one level at a time, to the mathematics of a first year at university; stop wherever you like. The window below is live: turn it with a finger or the mouse, and change the donut with the sliders.</p>
+  <p class="levels"><span class="lv lv1">Level 1 · from about 12</span> <span class="lv lv2">Level 2 · from about 14</span> <span class="lv lv3">Level 3 · from about 16</span> <span class="lv lv4">Level 4 · first year at university</span> <span class="lv lvc">Computing and biology</span></p>
+
+  <section class="card window" id="torus-card">
+    <div class="win">
+      <canvas id="torus3d" aria-label="A torus, in 3D: drag to turn it, pinch or scroll to come closer"></canvas>
+      <div class="flat">
+        <canvas id="flat" width="220" height="220" aria-label="The torus cut open and laid flat: tap to move the point"></canvas>
+        <p class="small muted">Cut open and laid flat: the arrows show which edges are glued together. Tap to move the point.</p>
+      </div>
+    </div>
+    <div class="controls">
+      <label>R, the big radius <input type="range" id="R" min="0.3" max="4" step="0.05" value="3"> <output id="Rv">3.00</output></label>
+      <label>r, the small radius <input type="range" id="r" min="0.2" max="3" step="0.05" value="1.25"> <output id="rv">1.25</output></label>
+      <label>θ, the long way round <input type="range" id="th" min="0" max="360" step="1" value="30"> <output id="thv">30°</output></label>
+      <label>φ, the short way round <input type="range" id="ph" min="0" max="360" step="1" value="60"> <output id="phv">60°</output></label>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="grid" checked> grid</label>
+        <label class="chk"><input type="checkbox" id="vecs" checked> arrows at the point</label>
+        <label class="chk"><input type="checkbox" id="curv"> colour by curvature</label>
+        <label class="chk"><input type="checkbox" id="band"> the clown's world</label>
+        <button class="quiet" id="game">The game's donut</button>
+      </div>
+      <dl class="readout" id="readout"></dl>
+    </div>
+  </section>
+
+  <section class="level" id="l1">
+    <h2><span class="lv lv1">Level 1</span> A circle spun round a circle</h2>
+    <ol>
+      <li><strong>How to make one.</strong> Draw a small circle. Now spin it around a line that does not touch it, like a hoop rolling round a pole far away. The surface it sweeps out is a torus: the skin of a donut, a rubber ring or a bagel.</li>
+      <li><strong>Two sizes describe it.</strong> The <em>big radius R</em> is how far the middle of the dough is from the middle of the hole. The <em>small radius r</em> is how fat the dough is. In the window, move the two sliders and watch. The game's donut has R = 3 and r = 1.25 (in the game's own units).</li>
+      <li><strong>Two ways round.</strong> On a ball, every way round is the same. On a torus there are two different ones: the <em>long way</em>, round the hole (the angle θ, "theta"), and the <em>short way</em>, through the hole and over the top (the angle φ, "phi"). Move the θ and φ sliders: the point walks the long way and the short way.</li>
+      <li><strong>The clown never falls off.</strong> When he runs all the way round the long way, he comes back to where he started. Try it in the flat picture: the left and right edges are glued together, so a point leaving one side comes back in on the other, as in many old video games. Glue the top and bottom too, and the flat square curls up into a torus.</li>
+      <li><strong>Try it with paper.</strong> Take a rectangle of paper. Tape the long edges together: a tube. Now bend the tube round to tape its two ends together. (Paper will crumple; a rubber sheet would not.) That is a torus, and that is exactly the square in the window.</li>
+    </ol>
+  </section>
+
+  <section class="level" id="l2">
+    <h2><span class="lv lv2">Level 2</span> Angles, area and volume</h2>
+    <ol>
+      <li><strong>A point on a circle.</strong> On a circle of radius r, the point at angle φ is at (r cos φ, r sin φ). The small circle of the torus is such a circle.</li>
+      <li><strong>The volume (Pappus's rule).</strong> Spin a flat shape round an axis: the volume swept is its area times the distance its centre travels. The small circle has area πr², and its centre travels 2πR. So the volume is <span class="m">V = πr² × 2πR = 2π²Rr²</span>. For the game's donut, V = 2π² × 3 × 1.25² ≈ 92.5 cubic units.</li>
+      <li><strong>The area of the skin</strong> works the same way: the small circle's length, 2πr, times the 2πR its centre travels: <span class="m">A = 4π²Rr</span>. The game's donut: A ≈ 148.0 square units, which is all the glaze the clown could ever run on (he keeps to the band over the top: tick "the clown's world").</li>
+      <li><strong>Check with the window:</strong> the readout under the sliders works out V and A as you move R and r. Double R: both double. Double r: the area doubles, but the volume goes up four times. Why?</li>
+    </ol>
+  </section>
+
+  <section class="level" id="l3">
+    <h2><span class="lv lv3">Level 3</span> Equations, normals and the game's coordinates</h2>
+    <ol>
+      <li><strong>The parametric equations.</strong> Spin the point (R + r cos φ, r sin φ) round the vertical axis by θ:
+        <div class="m block">x = (R + r cos φ) cos θ,&nbsp;&nbsp; y = (R + r cos φ) sin θ,&nbsp;&nbsp; z = r sin φ,&nbsp;&nbsp; 0 ≤ θ, φ &lt; 2π.</div></li>
+      <li><strong>One equation for all its points.</strong> A point (x, y, z) is on the torus exactly when its distance from the axis, √(x² + y²), less R, and its height z, make a right triangle with hypotenuse r:
+        <div class="m block">(√(x² + y²) − R)² + z² = r².</div></li>
+      <li><strong>Three kinds.</strong> When R &gt; r the torus has a hole: a <em>ring torus</em>. When R = r the hole closes to a point: a <em>horn torus</em>. When R &lt; r the dough passes through itself: a <em>spindle torus</em>. Slide R below r in the window to see it.</li>
+      <li><strong>The arrows at the point.</strong> Moving θ a little moves the point along the orange arrow; moving φ, along the green one. These are the derivatives ∂X/∂θ and ∂X/∂φ of the position X(θ, φ). Their cross product, made one unit long, is the blue arrow, the <em>normal</em>: straight out of the glaze. The clown stands along it, and gravity in his world pulls against it.</li>
+      <li><strong>The game's own coordinates.</strong> The rules know nothing of angles: the clown is at whole numbers (x, y), x from 0 to 180 000 round the ring and y from −16 000 (inner edge) to 16 000 (outer edge). Only the drawing turns them into angles: θ = 2πx / 180 000 and φ = 90° − 80° × y / 16 000. (Whole numbers make every game replay exactly the same on every computer: the CCN Cloud replays your moves to check your score.) Running past x = 179 999 brings him back to 0: arithmetic <em>modulo</em> 180 000, the long way round of Level 1.</li>
+    </ol>
+  </section>
+
+  <section class="level" id="l4">
+    <h2><span class="lv lv4">Level 4</span> Metric, curvature and Gauss–Bonnet</h2>
+    <ol>
+      <li><strong>The first fundamental form.</strong> With X(θ, φ) as above, E = X<sub>θ</sub>·X<sub>θ</sub> = (R + r cos φ)², F = X<sub>θ</sub>·X<sub>φ</sub> = 0, G = X<sub>φ</sub>·X<sub>φ</sub> = r². So <span class="m">ds² = (R + r cos φ)² dθ² + r² dφ²</span>: the coordinate lines meet at right angles everywhere (F = 0), and the circles of the long way are longer outside (cos φ &gt; 0) than inside.</li>
+      <li><strong>Area by integration.</strong> dA = √(EG − F²) dθ dφ = r (R + r cos φ) dθ dφ, and ∫₀^2π∫₀^2π r (R + r cos φ) dθ dφ = 4π²Rr: Level 2's answer, now from first principles (the cos φ term integrates to nothing).</li>
+      <li><strong>Gaussian curvature.</strong> From the second fundamental form (with the unit normal N, L = X<sub>θθ</sub>·N, M = X<sub>θφ</sub>·N, N₂ = X<sub>φφ</sub>·N), K = (L N₂ − M²) / (EG − F²), which here is
+        <div class="m block">K = cos φ / ( r (R + r cos φ) ).</div>
+        Outside (cos φ &gt; 0) the glaze curves the same way in every direction, like a ball: K &gt; 0. Inside, round the hole, it is a saddle: K &lt; 0. On the top and bottom circles, K = 0. Tick "colour by curvature": red is positive, blue negative, white zero; the readout gives K at the point.</li>
+      <li><strong>Gauss–Bonnet.</strong> ∫∫ K dA = ∫∫ cos φ dθ dφ = 0. For any closed surface, ∫∫ K dA = 2πχ, where χ is the Euler characteristic; so the torus has χ = 0, genus 1 (one hole), however it is stretched. Every positive bit of curvature outside is exactly paid for by negative curvature inside.</li>
+      <li><strong>The flat torus.</strong> The square with opposite edges glued has K = 0 everywhere; it is a torus too, the same topologically, different metrically. It cannot sit in ordinary 3D space without bending (it can in 4D: the Clifford torus). The game's world, x modulo W across y in a closed interval, is a band: S¹ × [−Y, Y], an annulus, laid over the top of the embedded torus.</li>
+      <li><strong>Checked in the Wolfram Language</strong> (the same steps, done symbolically):
+<pre><code>X[th_, ph_] := {(R + r Cos[ph]) Cos[th], (R + r Cos[ph]) Sin[th], r Sin[ph]};
+Xt = D[X[th, ph], th]; Xp = D[X[th, ph], ph];
+{EE, FF, GG} = Simplify[{Xt.Xt, Xt.Xp, Xp.Xp}];
+dA = Simplify[Sqrt[EE GG - FF^2], R > r > 0];
+n = Simplify[Cross[Xt, Xp]/dA, R > r > 0];
+K = Simplify[(D[X[th, ph], th, th].n D[X[th, ph], ph, ph].n - (D[X[th, ph], th, ph].n)^2)/(EE GG - FF^2), R > r > 0]
+  (* Cos[ph]/(r R + r^2 Cos[ph]) *)
+Integrate[dA, {th, 0, 2 Pi}, {ph, 0, 2 Pi}, Assumptions -> R > r > 0]     (* 4 Pi^2 r R *)
+Integrate[K dA, {th, 0, 2 Pi}, {ph, 0, 2 Pi}, Assumptions -> R > r > 0]   (* 0 *)</code></pre></li>
+    </ol>
+  </section>
+
+  <h1>The bacterium's tail</h1>
+  <section class="card window" id="bug-card">
+    <canvas id="bug3d" aria-label="A living sprinkle with its four tails, in 3D: drag to turn"></canvas>
+    <div class="controls">
+      <div class="row">
+        <label class="chk"><input type="radio" name="mode" value="game" checked> the game's lashing wave</label>
+        <label class="chk"><input type="radio" name="mode" value="real"> a real bacterium: a turning corkscrew</label>
+      </div>
+      <label>Speed <input type="range" id="speed" min="0.05" max="2" step="0.05" value="1"> <output id="speedv">×1</output></label>
+    </div>
+  </section>
+
+  <section class="level" id="bio">
+    <h2><span class="lv lvc">Biology</span> The flagellum</h2>
+    <ol>
+      <li><strong>The name.</strong> The tails of the living sprinkles are <em>flagella</em> (one: a <em>flagellum</em>), Latin for "a little whip", from <em>flagrum</em>, a whip.</li>
+      <li><strong>What it does.</strong> Many bacteria swim with them. In <em>Escherichia coli</em> each flagellum is a long, thin, stiff helix (about 10 µm long, several times the length of the cell, and 20 nm thick), joined by a flexible hook (a universal joint) to a motor in the cell's wall. The motor turns the helix like a corkscrew, at up to about 300 turns a second, and the turning helix pushes the cell along.</li>
+      <li><strong>Runs and tumbles.</strong> When the motors turn one way, the flagella bundle together behind the cell and it swims straight: a <em>run</em>. When some turn the other way, the bundle flies apart and the cell tumbles, pointing somewhere new. Tumbling less often when things are getting better (more food) steers the cell up the gradient: <em>chemotaxis</em>.</li>
+      <li><strong>The game cheats, a little.</strong> The game's tails <em>bend</em>, a wave running from root to tip, as a sperm cell's tail does (that kind of flagellum, in cells like ours, bends; it does not turn). A bacterium's flagellum does not bend at all: it is rigid and it <em>turns</em>; the wave you seem to see running along it is only the helix turning. Switch the window between the two and compare.</li>
+    </ol>
+  </section>
+
+  <section class="level" id="code">
+    <h2><span class="lv lvc">Computing</span> How the tail is animated, in JavaScript and in the Wolfram Language</h2>
+    <ol>
+      <li><strong>A chain of four segments.</strong> Each tail is four short rods, each hung from the end of the one before (in three.js, each is a child of the previous one, so turning one turns all those after it). Each frame, every segment is turned by a sine of the time, a little later than the one before it: the lag (0.9 per segment) is what makes a wave run down the tail, root to tip. The four tails of a sprinkle are out of step (1.3 apart), and each sprinkle has its own phase.</li>
+      <li><strong>The game's JavaScript</strong> (<code>games/clownrun/clownrun.js</code>; <code>now</code> is the time in milliseconds):
+<pre><code>// segment j of tail i: a turn about the vertical (a lash from side to side)
+// and a smaller one about the horizontal, each a sine of the time, lagging down the chain
+d.tails.forEach((segs, i) =&gt; segs.forEach((seg, j) =&gt; {
+  seg.rotation.y = Math.sin(now / 55 - j * 0.9 + i * 1.3 + d.phase) * 0.5;
+  seg.rotation.x = Math.cos(now / 80 - j * 0.7 + i) * 0.2;
+}));</code></pre></li>
+      <li><strong>The same in the Wolfram Language:</strong> the chain written out as a product of matrices, a move along the tail and the two turns for each segment, giving the joints' positions:
+<pre><code>flagellum[t_, i_, phase_ : 0] := Module[{m = IdentityMatrix[4], pts = {{0., 0., 0.}}},
+  Do[
+   m = m . If[j &gt; 0, TranslationTransform[{0, 0, -0.045}]["TransformationMatrix"], IdentityMatrix[4]] .
+     RotationTransform[0.2 Cos[t/80 - 0.7 j + i], {1, 0, 0}]["TransformationMatrix"] .
+     RotationTransform[0.5 Sin[t/55 - 0.9 j + 1.3 i + phase], {0, 1, 0}]["TransformationMatrix"];
+   AppendTo[pts, (m . {0, 0, -0.045, 1})[[;; 3]]], {j, 0, 3}];
+  pts]
+
+Animate[Graphics3D[Table[{Hue[i/4], Tube[flagellum[t, i, 1.7], 0.007]}, {i, 0, 3}],
+  PlotRange -&gt; {{-0.2, 0.2}, {-0.2, 0.2}, {-0.2, 0.02}}], {t, 0, 2000}]</code></pre></li>
+      <li><strong>The two agree.</strong> Tail 1 of a sprinkle with phase 1.7, at t = 1000 ms: the joints, from three.js (the game's own scene graph) and from the Wolfram Language (version 15.0), are the same to six decimal places:
+        <table class="small"><tr><th>Joint</th><th>three.js</th><th>Wolfram Language</th></tr>
+          <tr><td>1</td><td>(−0.015933, 0.004996, −0.041787)</td><td>(−0.015933, 0.004996, −0.041787)</td></tr>
+          <tr><td>2</td><td>(−0.049687, 0.016010, −0.069434)</td><td>(−0.049687, 0.016010, −0.069434)</td></tr>
+          <tr><td>3</td><td>(−0.088740, 0.031844, −0.085217)</td><td>(−0.088740, 0.031844, −0.085217)</td></tr>
+          <tr><td>4</td><td>(−0.122691, 0.052717, −0.106114)</td><td>(−0.122691, 0.052717, −0.106114)</td></tr></table></li>
+      <li><strong>A real bacterium's tail</strong> is simpler to write: a rigid helix, and the motor turns the whole of it. In this page's window, the JavaScript builds the helix once and turns it (<code>tail.rotation.z += omega * dt</code>); in the Wolfram Language the helix at time t is
+<pre><code>helixTail[t_, w_ : 2 Pi] := Graphics3D[{Orange, Tube[Table[{0.2 Cos[2 Pi s - w t], 0.2 Sin[2 Pi s - w t], -s}, {s, 0, 3, 0.02}], 0.04]}]
+Animate[helixTail[t], {t, 0, 1}]</code></pre>
+        Turning the helix by an angle ωt is the same as sliding the wave along it by ωt / 2π turns: that is the travelling wave the eye sees.</li>
+    </ol>
+  </section>
+
+  <section class="small muted refs">
+    <h2>Read more</h2>
+    <ol>
+      <li>N. C. Darnton, L. Turner, S. Rojevsky, H. C. Berg, "On torque and tumbling in swimming <em>Escherichia coli</em>", <em>J. Bacteriol.</em> 189 (2007): <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC1855780">PMC1855780</a>.</li>
+      <li>Y. Sowa, R. M. Berry, "Bacterial flagellar motor", <em>Q. Rev. Biophys.</em> 41 (2008).</li>
+      <li>S. Nakamura, T. Minamino, "Flagella-driven motility of bacteria", <em>Biomolecules</em> 9 (2019): <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6680979">PMC6680979</a>.</li>
+      <li>The mathematics of Level 4: any first course in the differential geometry of curves and surfaces (the torus is the standard example of the Gauss–Bonnet theorem).</li>
+    </ol>
+  </section>
+</main>
+<script type="module" src="torus.js"></script>
+</body>
+</html>
