@@ -29,6 +29,10 @@
 5. **By hand, in any browser:** open the developer tools, the Network tab, and play: every request goes to `lossofgenerality.github.io` or `www.wolframcloud.com`. The Application tab shows what is kept, and no cookies.
 6. **Blacklight**, The Markup's free, independent privacy inspector (themarkup.org/blacklight): enter the site's address; it visits the site in its own browser and reports ad trackers, third-party cookies, key logging, session recording and fingerprinting.
 
+## 3a. Each player's own report: 🛡 Report
+
+Every page has a **🛡 Report** button in its header (the owner, 29 November 2026, 22:47; for players with an account, and for now for everyone). It opens this visit's report, made on the device and never sent: (1) the network: every server reached, what for, the bytes sent and received, and each call to the CCN Cloud with what it carried; (2) the device: every write to the browser's storage (the keys, the finished games kept in IndexedDB) and all the site keeps, by the browser's own count; (3) permissions: any asking for the camera, microphone, location or notifications (none); (4) **the release check**: the files the page received, fingerprinted on the device (SHA-256) and compared with the release manifest, whose Merkle root is the one for the ledger. The report can be kept as a file (JSON) or cleared. (`kit/session-audit.js`; the code audit names it as the one file that may name the camera and location functions, because it wraps them to show any use.)
+
 ## 4. Third parties who could assure it
 
 1. **Anyone, now:** the checks in section 3 are public and need no permission; a teacher, a parent, a school's IT staff, a journalist.

@@ -1,5 +1,6 @@
 // CCN Casual Games Kit · the parts every page shares: the footer, the CCN Cloud status, installing, the service worker
 // © Computational Classnotes · CC BY-NC-SA 4.0
+import { installSessionReport } from './session-audit.js';   // first: it notes every write to storage from here on
 import { installUpdate, buildDate } from './update.js';
 import { installPlayMode } from './playmode.js';
 import { installCommonKeys } from './controls.js';
@@ -30,6 +31,7 @@ export function footer(root) {
   installUpdate();   // the Update button, in the header of every page (kit/update.js)
   installPlayMode(); // full-screen play, on every game page (kit/playmode.js)
   installCommonKeys(); // P pauses and goes on, in every game (kit/controls.js)
+  installSessionReport(); // 🛡 Report: this session's security report, in the header (kit/session-audit.js)
 }
 
 /**

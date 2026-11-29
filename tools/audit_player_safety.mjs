@@ -62,12 +62,15 @@ const RULES = [
   [/userAgentData|navigator\.plugins|getBattery|deviceMemory|hardwareConcurrency|getClientRects\(\)\.length/, 'fingerprinting'],
   [/new\s+Notification\b|Notification\.requestPermission/, 'notifications'], [/showOpenFilePicker|showSaveFilePicker|showDirectoryPicker|requestFileSystem|webkitRequestFileSystem/, 'access to the device\'s files and folders'], [/\bimportScripts\s*\(\s*['"`]https?:/, 'scripts from elsewhere'],
 ];
+// the one exception, named and explained: this session's report wraps these functions so that any use of them is shown to the
+// player (kit/session-audit.js, "Permissions"); it never calls them itself. Nothing else may name them.
+const WATCHERS = { 'kit/session-audit.js': ['the camera or the microphone', 'location'] };
 const SENSORS = [[/deviceorientation|DeviceOrientationEvent/, 'tilt of the device (for a game\'s steering; read on the device only)'], [/vibrate\(/, 'vibration']];
 const hosts = new Map(), sensors = new Map();
 for (const f of js) {
   if (vendored(f)) continue;
   const code = stripComments(readFileSync(f, 'utf8')), r = rel(f);
-  for (const [re, what] of RULES) if (re.test(code)) fail(r, `uses ${what}`);
+  for (const [re, what] of RULES) if (re.test(code) && !(WATCHERS[r] || []).includes(what)) fail(r, `uses ${what}`);
   for (const [re, what] of SENSORS) if (re.test(code)) sensors.set(r, what);
   for (const m of code.matchAll(/['"`]https?:\/\/([^/'"`\s]+)/g)) { const h = m[1]; if (!hosts.has(h)) hosts.set(h, new Set()); hosts.get(h).add(r); }
 }
@@ -110,7 +113,7 @@ Every page carries a Content Security Policy: the browser runs only the site's o
 
 ## 2. What no script does
 
-No cookies, no beacons, no other kinds of connection, no eval, no camera, no microphone, no location, no reading of the clipboard, no fingerprinting, no notifications, no address of any other server.${notes.length ? `\n\nDevice sensors used for play (read on the device, never sent): ${notes.join('; ')}.` : ''}
+No cookies, no beacons, no other kinds of connection, no eval, no camera, no microphone, no location, no reading of the clipboard, no fingerprinting, no notifications, no access to files or folders, no address of any other server. (One named exception: \`kit/session-audit.js\`, the player's session report, wraps the camera, microphone and location functions so that any use of them would be shown to the player; it never calls them.)${notes.length ? `\n\nDevice sensors used for play (read on the device, never sent): ${notes.join('; ')}.` : ''}
 
 ## 3. The libraries kept in the site
 

@@ -4,6 +4,7 @@
 // © Computational Classnotes · CC BY-NC-SA 4.0
 import { callKernel } from './kernel.js';
 import { getPlayer } from './player.js';
+import { noteKept } from './session-audit.js';
 
 const DB = 'ccng'; const STORE = 'records';
 
@@ -43,6 +44,7 @@ export function newRecordId() {
 export async function enqueue(record) {
   const entry = { recordId: record.recordId, record, status: 'waiting', result: null, error: null, keptAt: new Date().toISOString() };
   await tx('readwrite', (s) => s.put(entry));
+  noteKept(`a finished game of ${record.game || 'a game'}, waiting to be checked`, JSON.stringify(record).length);
   return entry;
 }
 

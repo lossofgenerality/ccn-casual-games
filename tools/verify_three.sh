@@ -14,7 +14,7 @@ E="$W/eb/node_modules/.bin/esbuild"
 cd package
 "$E" build/three.module.js --bundle --minify --format=esm --outfile="$W/three.module.min.js" --log-level=error
 "$E" examples/jsm/loaders/GLTFLoader.js --bundle --minify --format=esm --alias:three=./three.module.min.js --external:./three.module.min.js --outfile="$W/GLTFLoader.min.js" --log-level=error
-cp examples/jsm/loaders/GLTFLoader.js examples/jsm/utils/BufferGeometryUtils.js examples/jsm/utils/SkeletonUtils.js LICENSE "$W/"
+cp examples/jsm/loaders/GLTFLoader.js examples/jsm/utils/BufferGeometryUtils.js examples/jsm/utils/SkeletonUtils.js examples/jsm/exporters/GLTFExporter.js LICENSE "$W/"
 ok=0
 same() { if cmp -s "$1" "$2"; then echo "same  $2"; else echo "DIFFERENT  $2"; ok=1; fi; }
 same "$W/three.module.min.js" "$HERE/kit/three/three.module.min.js"
@@ -22,6 +22,7 @@ same "$W/GLTFLoader.min.js" "$HERE/kit/three/GLTFLoader.min.js"
 same "$W/GLTFLoader.js" "$HERE/kit/three/addons/loaders/GLTFLoader.js"
 same "$W/BufferGeometryUtils.js" "$HERE/kit/three/addons/utils/BufferGeometryUtils.js"
 same "$W/SkeletonUtils.js" "$HERE/kit/three/addons/utils/SkeletonUtils.js"
+same "$W/GLTFExporter.js" "$HERE/kit/three/addons/exporters/GLTFExporter.js"
 same "$W/LICENSE" "$HERE/kit/three/LICENSE"
 rm -rf "$W"
 exit $ok

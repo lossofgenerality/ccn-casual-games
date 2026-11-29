@@ -75,3 +75,18 @@ html.ccng-play #result:empty { display: none; }
 html.ccng-play .ccng-play-exit { display: block; position: fixed; top: max(6px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); z-index: 45;
   display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 2px 14px 2px 10px; border-radius: 22px; border: 2px solid #fff; background: var(--ink); color: #fff; font: 700 0.9rem var(--head); cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
 
+
+/* this session's report (kit/session-audit.js) */
+.ccng-report { margin-left: auto; min-height: 36px; padding: 6px 12px; border-radius: 9px; border: 2px solid #9be7b0; background: transparent; color: #fff; font: 700 0.9rem var(--head); cursor: pointer; }
+.ccng-report + .ccng-update { margin-left: 8px; }
+.ccng-report:hover, .ccng-report:focus-visible { background: rgba(155, 231, 176, 0.15); }
+.ccng-report.ccng-report-float { position: fixed; top: 10px; right: 96px; z-index: 50; background: var(--ink); }
+.ccng-report-dialog { width: min(96vw, 860px); max-width: min(96vw, 860px); max-height: 90vh; padding: 0; border: 0; border-radius: 14px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4); }
+.ccng-report-dialog::backdrop { background: rgba(23, 32, 43, 0.55); }
+.ccng-report-box { padding: 16px 18px; overflow: auto; max-height: 90vh; box-sizing: border-box; }
+.ccng-report-box h2 { margin-top: 0; }
+.ccng-report-box .good { color: #0a7d3b; font-weight: 700; } .ccng-report-box .bad { color: #c0262d; font-weight: 700; }
+.ccng-report-table { border-collapse: collapse; width: 100%; font-size: 0.82rem; margin: 6px 0 10px; display: block; overflow-x: auto; }
+.ccng-report-table th, .ccng-report-table td { border: 1px solid rgba(23, 32, 43, 0.15); padding: 3px 6px; text-align: left; vertical-align: top; }
+.ccng-report-table th { background: rgba(23, 32, 43, 0.06); }
+html.ccng-play .ccng-report { display: none; }

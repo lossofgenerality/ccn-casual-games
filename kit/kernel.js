@@ -3,6 +3,7 @@
 // Every mode is documented in docs/api.md.
 // © Computational Classnotes · CC BY-NC-SA 4.0
 import { KERNEL_URL, KERNEL_TIMEOUT_MS } from './config.js';
+import { noteCloud } from './session-audit.js';   // this session's report: every call, with its bytes (kit/session-audit.js)
 
 /**
  * Calls one mode of GamesKernel.
@@ -17,11 +18,15 @@ export async function callKernel(mode, data = {}, key = '') {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), KERNEL_TIMEOUT_MS);
   try {
+    const sent = body.toString().length;
     const res = await fetch(KERNEL_URL, { method: 'POST', body, signal: ctl.signal });
+    const text = await res.text();
+    noteCloud(mode, sent, text.length, res.ok ? 'answered' : `refused (${res.status})`);
     if (!res.ok) return { ok: false, unreachable: true, error: `the CCN Cloud answered ${res.status}` };
-    const reply = await res.json();
+    const reply = JSON.parse(text);
     return typeof reply === 'object' && reply !== null && 'ok' in reply ? reply : { ok: false, error: 'an unexpected reply' };
   } catch (e) {
+    noteCloud(mode, body.toString().length, 0, navigator.onLine ? 'not reached' : 'offline');
     return { ok: false, unreachable: true, error: navigator.onLine ? 'the CCN Cloud could not be reached' : 'offline' };
   } finally {
     clearTimeout(timer);
