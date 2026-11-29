@@ -716,7 +716,7 @@ function drive(s, car) {
 function race(s) {
   const T = s.track, W = s.W, n = T.n;
   for (const car of s.cars) {
-    if (car.ctrl.parked) continue;
+    if (car.ctrl.parked) { if (s.tick === TICKS_PER_SECOND) car.energy0 = car.energy; continue; }   // a wreck's own settling is not damage done
     const c = W.seg[car.node(3, 0, 1)];
     if (car.segPrev > 0.75 * n && c < 0.25 * n) car.lap++;
     else if (car.segPrev < 0.25 * n && c > 0.75 * n) car.lap--;
@@ -757,7 +757,7 @@ export const score = (s) => {
   if (!s.track) { const d = damage(s); return d.kJ + 300 * d.parts + 400 * d.wheels; }
   // a race: the damage done to the other cars, the place, and 800 for every rival wrecked
   let e = 0, parts = 0, wheels = 0, wrecked = 0;
-  for (const c of s.cars) if (c.ci !== 0) { e += c.energy; parts += c.partsOff; wheels += c.wheelsOff; if (c.dead && c.ctrl.ai) wrecked++; }
+  for (const c of s.cars) if (c.ci !== 0) { e += c.energy - (s.tick >= TICKS_PER_SECOND ? c.energy0 || 0 : c.energy); parts += c.partsOff; wheels += c.wheelsOff; if (c.dead && c.ctrl.ai) wrecked++; }
   const me = s.cars[0], place = me.place ? PLACE_BONUS[me.place - 1] || 0 : 0;
   return Math.floor(e / 1000) + 300 * parts + 400 * wheels + 800 * wrecked + place;
 };
