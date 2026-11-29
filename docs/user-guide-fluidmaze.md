@@ -17,7 +17,7 @@
 1. **Tilting:** drag on the box; the further you drag from where you touched, the steeper the tilt, in that direction. Let go to level the box. On a computer, the arrow keys (or W, A, S, D) tilt it fully while held; two keys together tilt it corner-wise.
 2. **Start** begins (so does the first touch); **Pause**, the Space key, or leaving the page, pauses. **Finish** stops and keeps the game as it stands. The game also ends when all the water is drained, or when the time runs out.
 3. **Drained** shows how much has gone down the drain; it turns green at nine tenths.
-4. **Sound:** running water, louder as more of it moves, and a gurgle as it goes down the drain. The **♪ Sound** button turns it off and on.
+4. **Sound:** none for now; it is being reworked.
 5. **3D** needs WebGL; on a device without it the page says so.
 
 ![Fluid Maze on an iPhone](screenshots/iphone-fluidmaze-play.png){width=32%} ![On a Pixel](screenshots/pixel-fluidmaze-play.png){width=32%} ![The game ended](screenshots/iphone-fluidmaze-over.png){width=32%}

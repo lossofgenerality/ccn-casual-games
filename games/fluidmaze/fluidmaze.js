@@ -12,7 +12,6 @@ import { enqueue, flush, newRecordId } from '../../kit/queue.js';
 import { timeLeft } from '../../kit/rounds.js';
 import { showRounds, showMine } from '../../kit/play-common.js';
 import { el, footer, cloudStatus, offlineReady } from '../../kit/ui.js';
-import { play, loop, soundSwitch } from '../../kit/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const describe = (p) => `level ${p.level}`;
@@ -80,11 +79,10 @@ const lean = [0, 0];      // the way the water was last pulled, for where the la
 
 // ---------- a game ----------
 const clock = new TickClock(P.TICKS_PER_SECOND, tick, draw);
-const pour = loop('water');
 const input = { drag: null, keys: { up: 0, down: 0, left: 0, right: 0 } };
 
 function newGame({ round = null, seed = null, params = null } = {}) {
-  clock.stop(); pour.set(0);
+  clock.stop();
   g.round = round; g.params = params || { level: Number($('level').value) }; g.seed = seed || freshSeed();
   g.s = P.start(g.params, g.seed); g.moves = []; g.done = false; g.started = false; g.tilt = [0, 0]; g.enough = false;
   g.cur = new Array(g.s.water + 1).fill(-1); placeAll(); g.prev = g.cur.slice();
@@ -94,7 +92,7 @@ function newGame({ round = null, seed = null, params = null } = {}) {
   build(); hud(); draw(0);
 }
 function run() { if (g.done) newGame({ params: g.params }); if (clock.running) return; g.started = true; $('end').disabled = false; $('go').textContent = '⏸ Pause'; clock.start(); }
-function pause() { pour.set(0); clock.stop(); $('go').textContent = '▶ Go on'; draw(0); }
+function pause() { clock.stop(); $('go').textContent = '▶ Go on'; draw(0); }
 function note(text) { const n = $('note'); n.textContent = text; n.classList.add('show'); requestAnimationFrame(() => setTimeout(() => n.classList.remove('show'), 900)); }
 
 /** The tilt wanted now, from the drag or the keys, in steps of 10, each -100 to 100. */
@@ -108,15 +106,10 @@ function tick() {
   const s = g.s, w = wanted();
   let tilt = null;
   if (w[0] !== g.tilt[0] || w[1] !== g.tilt[1]) { tilt = w; g.tilt = w; g.moves.push([s.tick + 1, w[0], w[1]]); }
-  const was = s.drained;
   P.step(s, tilt);
   [g.prev, g.cur] = [g.cur, g.prev]; locate(g.cur);
-  pour.set(s.over ? 0 : Math.min(1, s.moved / Math.max(12, 0.35 * s.left)));
-  if (s.drained > was) {
-    play('gurgle', Math.min(1, (s.drained - was) / 4));
-  }
-  if (!g.enough && P.enough(s)) { g.enough = true; play('chime', 5); if (s.left) note('Nine tenths! Finish now for the time bonus'); }
-  if (s.event === 'empty') { play('win'); note('All drained!'); }
+  if (!g.enough && P.enough(s)) { g.enough = true; if (s.left) note('Nine tenths! Finish now for the time bonus'); }
+  if (s.event === 'empty') note('All drained!');
   hud();
   if (s.over) finish();
 }
@@ -158,9 +151,8 @@ function hud() {
 
 async function finish() {
   if (g.done) return;
-  clock.stop(); pour.set(0); g.done = true; $('go').textContent = '▶ Play again'; $('end').disabled = true;
+  clock.stop(); g.done = true; $('go').textContent = '▶ Play again'; $('end').disabled = true;
   const s = g.s;
-  if (s.event !== 'empty') play(P.enough(s) ? 'win' : 'lose');
   const record = { format: 'ccng-record-1', game: P.GAME, rules: RELEASE, round: g.round ? g.round.id : null, seed: g.seed, params: g.params, moves: g.moves, ticks: s.tick };
   const res = P.replay(record);
   const p = getPlayer();
@@ -196,6 +188,6 @@ $('go').addEventListener('click', () => (clock.running ? pause() : run()));
 $('end').addEventListener('click', () => { if (g.started && !g.done) finish(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && clock.running) pause(); });
 addEventListener('resize', () => draw(0));
-footer(); offlineReady('../../'); soundSwitch();
+footer(); offlineReady('../../');
 newGame(); showMine(P.GAME, $('mine'), describe);
 cloudStatus($('cloud'), () => { showRounds(P.GAME, $('rounds'), describe, (round) => { newGame({ round, seed: round.seed, params: round.params }); $('play').scrollIntoView({ behavior: 'smooth' }); }, 'Fluid Maze'); showMine(P.GAME, $('mine'), describe); });
