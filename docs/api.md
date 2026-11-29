@@ -1,6 +1,6 @@
 # CCN Casual Games: reference of every call
 
-*CCNG 1.0a1 · updated 28 November 2026, 22:00 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
+*CCNG 1.0a1 · updated 29 November 2026, 00:12 (Europe/Dublin). Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
 
 ## 1. How to read this
 
@@ -141,8 +141,9 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 | `spiralParamsQ`, `spiralStart[params, seed]`, `spiralPartUnder`, `spiralTurnQ` | Spiral Drop: the level, the start, the part under the ball, a turn allowed |
 | `spiralStep[state, turn]`, `spiralScore`, `spiralReplay[record]` | Spiral Drop: a tick, the score, the judgement |
 | `gamesGet`, `gamesPut` | the only functions that touch the CCN Cloud (read, and write privately) |
-| `gamesKernelDeploy[]` | deploys the API at `GamesKernel`, public for execution |
-| `ffGamesKernelSave[]` | the release: saves the functions to `AI/freeform/ff/gameskernel/` and deploys |
+| `gamesAccountQ`, `gamesAccountOf`, `gamesWrongAccount` | the account guard: true only for `https://www.wolframcloud.com/obj/ccn/`; where a name resolves now; the refusal |
+| `gamesKernelDeploy[]` | deploys the API at `GamesKernel`, public for execution; refuses unless signed in to `ccn` |
+| `ffGamesKernelSave[]` | the release: saves the functions to `AI/freeform/ff/gameskernel/` and deploys; refuses unless signed in to `ccn` |
 
 ## 3. `kit/rng.js`: the generator
 
@@ -281,7 +282,7 @@ curl -s -X POST https://www.wolframcloud.com/obj/ccn/GamesKernel -d mode=hanoiSo
 6. **`node tests/ringtower-rules.test.mjs`:** the guard's edges, and 39 Ring Tower games on every level, by a careful, a patient and a careless test player (`tools/make_ringtower_records.mjs`).
 7. **`node tests/skystack-rules.test.mjs`:** a cut, a perfect drop, a miss and the turn at the end by hand, and 35 Sky Stack games by a careful, a shaky and a careless test player (`tools/make_skystack_records.mjs`).
 8. **`node tests/spiraldrop-rules.test.mjs`:** the part under the ball at its edges, a fall through, a bounce, a red landing, a run and its smash, the base, the turns allowed by hand; and 40 Spiral Drop games on every level by a careful, a slow and a careless test player (`tools/make_spiraldrop_records.mjs`).
-9. **`tests/GamesKernelTests.nb`:** run in a separate `wolframscript` with every cloud function blocked (section 2 of `kernel/README.md`): the kernel's rules on every recorded game and case above and on the generator, the no-guess check, that Sudoku puzzles are solvable by reasoning alone, a Mines round from creation to ranking, a Sudoku round giving its puzzle but never its solution, a Snake round, the same Tangram corners for every piece, turn and flip and the same judgement of every recorded Tangram game (now exact), a Tangram round giving its outline but never its solution, the same judgement of every recorded Ring Tower, Sky Stack and Spiral Drop game, and the tests of every call against a store held in memory: 62 results. Last run 28 November 2026, 21:52: all true.
+9. **`tests/GamesKernelTests.nb`:** run in a separate `wolframscript` with every cloud function blocked (section 2 of `kernel/README.md`): the kernel's rules on every recorded game and case above and on the generator, the no-guess check, that Sudoku puzzles are solvable by reasoning alone, a Mines round from creation to ranking, a Sudoku round giving its puzzle but never its solution, a Snake round, the same Tangram corners for every piece, turn and flip and the same judgement of every recorded Tangram game (now exact), a Tangram round giving its outline but never its solution, the same judgement of every recorded Ring Tower, Sky Stack and Spiral Drop game, the account guard's refusals, that the block held, and the tests of every call against a store held in memory: 64 results. Last run 29 November 2026, 00:09: all true.
 
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0
