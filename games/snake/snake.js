@@ -25,7 +25,7 @@ function newGame({ round = null, seed = null, params = null } = {}) {
   $('go').textContent = '▶ Start'; $('result').replaceChildren(); draw();
 }
 function run() { if (g.done) newGame({ params: g.params }); if (g.timer) return; g.timer = setInterval(tick, TICK_MS); $('go').textContent = '⏸ Pause'; cv.focus({ preventScroll: true }); }
-function stop() { clearInterval(g.timer); g.timer = null; $('go').textContent = '▶ Start'; }
+function stop() { const was = !!g.timer; clearInterval(g.timer); g.timer = null; if (was) $('go').textContent = '▶ Go on'; }   // paused: Go on, as in every CCN game (P presses it, kit/controls.js)
 
 function tick() {
   let turn = null;
@@ -52,7 +52,7 @@ function draw() {
 }
 
 async function finish() {
-  stop(); g.done = true;
+  stop(); g.done = true; $('go').textContent = '▶ Start';
   const record = { format: 'ccng-record-1', game: S.GAME, rules: RELEASE, round: g.round ? g.round.id : null, seed: g.seed, params: g.params, moves: g.moves, ticks: g.s.tick };
   const res = S.replay(record);
   const p = getPlayer();

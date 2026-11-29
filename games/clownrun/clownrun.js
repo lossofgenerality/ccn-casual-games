@@ -2,7 +2,8 @@
 // Adobe Mixamo, as distributed with the three.js examples (kit/models/xbot.glb), dressed here as a clown (painted costume, nose, wig,
 // hat, ruff, shoes); a clown of simple shapes stands in if the model cannot be loaded.
 // The camera follows him and can be turned, tilted and drawn in or out (two fingers, the right mouse button, the wheel, or Q E R F Z X).
-// He jumps with the Jump button, Space or J (a move of its own in the record, F.JUMP); P pauses.
+// He jumps with the Jump button, Space or J, a quick right click (also while the left button is held to run), a mouse's side button,
+// or a quick tap of a second finger (a move of its own in the record, F.JUMP); P pauses.
 // The rules (clownrun-rules.js) run in ticks, 30 a second, on the kit's fixed clock, on the
 // glaze laid out flat; the drawing bends that onto the donut (the dough, the drips, the still sprinkles, the clown's running and the
 // hoppers' arcs are drawing only). Each change of way is recorded with its tick; the finished game is kept as a record and sent to the
@@ -19,6 +20,7 @@ import { showRounds, showMine } from '../../kit/play-common.js';
 import { el, footer, cloudStatus, offlineReady } from '../../kit/ui.js';
 import { play, soundSwitch } from '../../kit/sound.js';
 import { GLTFLoader } from '../../kit/three/addons/loaders/GLTFLoader.js';
+import { actionGestures } from '../../kit/controls.js';
 
 const $ = (id) => document.getElementById(id);
 const describe = (p) => `level ${p.level}`;
@@ -485,23 +487,35 @@ function showStick() {
 }
 const pts = new Map();          // the pointers on the canvas: the first runs; a second (or the right mouse button) turns and tilts the view
 let look = null;
-const lookStart = () => { const [p1, p2] = [...pts.values()]; look = p2 ? { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2, d: Math.hypot(p1.x - p2.x, p1.y - p2.y) } : { x: p1.x, y: p1.y, d: 0 }; };
+const lookStart = () => { const ls = [...pts.values()].filter((q) => q.role === 'look' || pts.size > 1); const [p1, p2] = ls.length ? ls : [...pts.values()];
+  look = p2 ? { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2, d: Math.hypot(p1.x - p2.x, p1.y - p2.y) } : { x: p1.x, y: p1.y, d: 0 }; };
+const jumpNow = () => { if (!g.started) begin(); g.jumpWanted = true; };
+actionGestures(cv, jumpNow);   // a quick right click (also while running with the left), a side button, a second finger's quick tap (kit/controls.js)
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
 cv.addEventListener('pointerdown', (e) => {
-  pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { cv.setPointerCapture(e.pointerId); } catch {}
-  if (e.button === 2 || pts.size > 1) { input.drag = null; showStick(); lookStart(); }
-  else { input.drag = { x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 }; showStick(); begin(); }
+  if (e.button > 2) return;
+  const lookRole = e.button === 2 || pts.size > 0;
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now(), role: lookRole ? 'look' : 'run' });
+  try { cv.setPointerCapture(e.pointerId); } catch {}
+  if (lookRole) lookStart();
+  else { input.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 }; showStick(); begin(); }
   e.preventDefault();
 });
 cv.addEventListener('pointermove', (e) => {
   const p = pts.get(e.pointerId); if (!p) return; p.x = e.clientX; p.y = e.clientY;
-  if (look) {
-    const [p1, p2] = [...pts.values()], mx = p2 ? (p1.x + p2.x) / 2 : p1.x, my = p2 ? (p1.y + p2.y) / 2 : p1.y, d = p2 ? Math.hypot(p1.x - p2.x, p1.y - p2.y) : 0;
+  if (look && (p.role === 'look' || pts.size > 1) && !(input.drag && input.drag.id === e.pointerId && pts.size === 1)) {
+    const ls = [...pts.values()].filter((q) => q.role === 'look'), use = ls.length === 1 && pts.size > 1 ? [...pts.values()] : ls.length ? ls : [p];
+    const [p1, p2] = use, mx = p2 ? (p1.x + p2.x) / 2 : p1.x, my = p2 ? (p1.y + p2.y) / 2 : p1.y, d = p2 ? Math.hypot(p1.x - p2.x, p1.y - p2.y) : 0;
     cam.yaw += (mx - look.x) * 0.008; cam.pitch += (my - look.y) * 0.006; if (look.d > 0 && d > 0) cam.dist *= look.d / d;
     clampCam(); look = { x: mx, y: my, d }; if (!clock.running) draw(0);
-  } else if (input.drag) { input.drag.dx = e.clientX - input.drag.x0; input.drag.dy = e.clientY - input.drag.y0; showStick(); }
+  }
+  if (input.drag && input.drag.id === e.pointerId) { input.drag.dx = e.clientX - input.drag.x0; input.drag.dy = e.clientY - input.drag.y0; showStick(); }
 });
-const release = (e) => { if (e) pts.delete(e.pointerId); if (!pts.size) look = null; else if (look) lookStart(); input.drag = null; showStick(); };
+const release = (e) => {
+  if (e) pts.delete(e.pointerId); else pts.clear();
+  if (!e || (input.drag && input.drag.id === e.pointerId)) { input.drag = null; showStick(); }
+  if (![...pts.values()].some((p) => p.role === 'look') && pts.size < 2) look = null; else lookStart();
+};
 cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
 cv.addEventListener('wheel', (e) => { cam.dist *= e.deltaY > 0 ? 1.1 : 1 / 1.1; clampCam(); if (!clock.running) draw(0); e.preventDefault(); }, { passive: false });
 $('jump').addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (!g.started) begin(); g.jumpWanted = true; });
@@ -513,10 +527,9 @@ addEventListener('keydown', (e) => {
   if (e.target.closest && e.target.closest('input, select, dialog, button, a')) return;
   const vk = VIEW_KEYS[e.key.toLowerCase()]; if (vk) { vk(); clampCam(); if (!clock.running) draw(0); e.preventDefault(); return; }
   if (e.key in KEYS) { input.keys[KEYS[e.key]] = 1; begin(); e.preventDefault(); } else if (e.key === ' ' || e.key === 'j' || e.key === 'J') { if (clock.running) g.jumpWanted = true; else if (e.key === ' ') run(); e.preventDefault(); }
-  else if (e.key === 'p' || e.key === 'P') { clock.running ? pause() : run(); e.preventDefault(); }
 });
 addEventListener('keyup', (e) => { if (e.key in KEYS) input.keys[KEYS[e.key]] = 0; });
-addEventListener('blur', () => { pts.clear(); look = null; release(); for (const k in input.keys) input.keys[k] = 0; });
+addEventListener('blur', () => { pts.clear(); look = null; input.drag = null; showStick(); for (const k in input.keys) input.keys[k] = 0; });
 for (let l = 1; l <= 20; l++) $('level').append(el('option', { value: l }, `Level ${l}`));
 $('level').addEventListener('change', () => newGame());
 $('go').addEventListener('click', () => (clock.running ? pause() : run()));

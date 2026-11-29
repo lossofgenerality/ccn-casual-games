@@ -1,6 +1,6 @@
 # CCN Casual Games: reference of every call
 
-*CCNG 1.0a1 · updated 29 November 2026, 15:20 (Europe/Dublin); 9f, 6a at 15:15; 9g at 17:20. Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
+*CCNG 1.0a1 · updated 29 November 2026, 15:20 (Europe/Dublin); 9f, 6a at 15:15; 9g at 17:20; 9h at 17:55. Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
 
 ## 1. How to read this
 
@@ -395,6 +395,11 @@ Where each game plays them: Ring Tower (fire, hit, break, crash, win); Sky Stack
 1. **`installPlayMode()`** (called by `footer()` in `kit/ui.js`): finds the card that holds the game (`section#play`, or the card round `#stage-wrap`, `#board` or `canvas#scene`), marks it `.ccng-play-card`, puts **⛶ Full screen** in its first row and **↩ Page** in it for leaving; listens for `ccng-run` (sent by `TickClock.start()`), and, on a touch device, for the first click or touch (`pointerup`, after 350 ms) on `#go`, `#start`, `#board`, `#grid`, `#stage-wrap`, a canvas, an SVG or a grid.
 2. **`enterPlayMode()`**: adds `ccng-play` to `<html>` (the look in `kit/ccng.css`), asks for `requestFullscreen` where it exists, and sends `resize`; **`exitPlayMode(byHand)`** presses the card's Pause button if one shows, takes the class away, leaves the browser's full screen, sends `resize` and scrolls to the card; by hand, it does not come back by itself on that page. **`inPlayMode()`** says whether it is on.
 3. **`stage()`** (`kit/k3d.js`) takes the canvas's own height in full-screen play, so the 3D picture fills the screen; otherwise it keeps its aspect.
+
+## 9h. `kit/controls.js`: controls common to every game
+
+1. **`installCommonKeys()`** (called by `footer()`): P, in the capture phase, presses the play card's Pause button, or its Go on, Resume or Run button when paused, and stops the key there; it never presses Start or Run again.
+2. **`actionGestures(el, onAction)`**: on the element (in the capture phase), a quick tap (`QUICK` 260 ms, `SLOP` 10 px) of the right button, the right button pressed and let go while the left is held (it comes as a `pointermove` with `button` 2), a side button (3, 4; their `mouseup` and `auxclick` defaults prevented, so the browser does not go back), or a second touch pointer, each call `onAction()`. It returns `isActionPointer(id)`. Clown Run's jump uses it; its camera keeps the drags.
 
 ## 10. Tests
 

@@ -21,7 +21,7 @@
 ## 2. Playing
 
 1. **Running:** drag on the donut in the way to run (a ring shows where the drag began); the clown runs in one of eight directions and stands when you let go. On a computer, hold the arrow keys (or W, A, S, D), two at once for the diagonals.
-1a. **Jumping:** the round orange **Jump** button at the bottom right of the game, or Space or J. **P** pauses and goes on.
+1a. **Jumping:** the round orange **Jump** button at the bottom right of the game, or Space or J; with the hand on the mouse, a quick right click (also while the left button is held to run) or the mouse's side button; on a phone, a quick tap of a second finger while the first runs. **P** pauses and goes on.
 2. **The view** follows the clown, from behind and above at first, and can be moved freely:\
    2.1. **turn and tilt:** drag with two fingers, or with the right mouse button; or the keys Q and E (turn), R and F (tilt);\
    2.2. **nearer or further:** pinch, the mouse wheel, or Z and X;\

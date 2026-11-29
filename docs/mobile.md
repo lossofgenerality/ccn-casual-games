@@ -31,5 +31,17 @@
 
 ![Clown Run in full-screen play](screenshots/iphone-clownrun-fullscreen.png){width=40%}
 
+## Controls common to every CCN game
+
+1. **Asked for** by the owner on 29 November 2026, 17:28 and 17:29: a jump must be possible while the hand is on the mouse, and "all these need to be common in all CCN games".
+2. **In every game** (from the kit, with no code in the game itself): **Update** (top right), **⛶ Full screen** and **↩ Page**, and **P** to pause and go on, which presses the game's own Pause or Go on button (it never starts a new game). Escape leaves full screen.
+3. **A game's main action** (Clown Run's jump; any later game with an action made while the mouse or a finger steers) comes, besides its own button and key, from `actionGestures` in `kit/controls.js`:
+   3.1. a quick click of the right mouse button, alone or while the left button is held to steer;\
+   3.2. the mouse's side buttons (back and forward), without the browser going back a page;\
+   3.3. on a touch screen, a quick tap of a second finger while the first steers.\
+   A drag with the right button or with two fingers stays the game's own (Clown Run's camera); only a quick tap (under a quarter of a second, moved under 10 pixels) acts.
+4. **Games whose action is the plain click or tap** (Ring Tower, Sky Stack: a click or tap anywhere on the game) need none of 3: the mouse is never busy elsewhere there.
+5. **Tested** (29 November 2026, headless Chrome): in Clown Run, a quick right click alone, a right click while the left button runs him, a side button and a quick second-finger tap each jump, and a right-button drag turns the camera without jumping; P pauses and goes on in Clown Run, Kirakira Hop, Sky Flyer, Crumple Crossing, Snake and Life. Snake's paused button now reads Go on, as in the other games.
+
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0
