@@ -15,7 +15,7 @@
 1. **`tests/GamesKernelTests.nb`** reads the release cell from `ff_gameskernel.nb` and the recorded games from the same folder, removes the release call, and evaluates the rest; the store is held in memory.
 2. **Its safety, in three layers:** the cloud functions are loaded first, outside any block (loading them inside a block can put the real function back); then every cloud and deleting function is blocked, with the cloud base set to an unreachable address (`https://cloud.invalid/`); and the block is checked after the release statements and at the end (`blockHeld`). No test reaches a save or a deploy: the account guard is tested by its refusals only.
 3. **Run it in a separate `wolframscript`,** never in a shared kernel, as in `noor/ccn-casual-games/work/run-tests.txt`. Hikari reads the account and the cloud objects before and after each run (reading only) and stops if anything changed.
-4. **It prints only** an association of True or False, and counts. Last run 29 November 2026, 01:34: 70 results, all true.
+4. **It prints only** an association of True or False, and counts. Last run 29 November 2026, 14:21 (build 2026.11.29-1430, with Clown Run, Fluid Maze and Kirakira Hop added): 73 checks, all true, and every recorded game of all 19 kinds agreeing with the JavaScript (Fluid Maze's 38 games in 16 seconds).
 
 ## 3. Two cautions learnt on 28 November 2026
 

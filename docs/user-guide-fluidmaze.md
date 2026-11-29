@@ -32,7 +32,7 @@
 
 ## 4. Competitions
 
-As for every CCN game (the Tower of Hanoi guide, section 5). In a round, everyone plays the same level from the same seed: the same maze and the same pool. Fluid Maze rounds begin once the CCN Cloud's replay of the game is in place.
+As for every CCN game (the Tower of Hanoi guide, section 5). In a round, everyone plays the same level from the same seed: the same maze and the same pool. The CCN Cloud's replay of Fluid Maze is in the kernel; rounds can begin once that build is released.
 
 ## 5. On a computer
 
