@@ -18,8 +18,10 @@
 12. **Tilt Maze** (`games/tiltmaze/`): a wooden maze drawn from the seed, holes off the one way through; the marble's footprint never crosses a wall; every change of tilt recorded with its tick and replayed by the CCN Cloud.
 13. **Sky Flyer** (`games/skyflyer/`): a paper plane through 30 rings at sunset, each ring within reach of the last; every change of steering recorded with its tick and replayed by the CCN Cloud.
 14. **Block Breaker 3D** (`games/blockbreaker/`): a symmetric wall drawn from the seed, a paddle of eight parts to aim with, three balls; every change of the paddle's way recorded with its tick and replayed by the CCN Cloud. Its name to be checked by the solicitor with the others.
-15. **The ranking page** and **the organisers' and judges' page** (`ranking.html`, `admin/`).
-16. **The kernel** `kernel/ff_gameskernel.nb` (cell `2d4649c9-5dce-4111-986a-f96fd288a5b1`), and its tests.
+15. **Fluid Maze** (`games/fluidmaze/`): a maze box with a pool of water in one corner; the water is a grid of drops that pours, pools and levels; tilt it into the drain. Every change of tilt recorded with its tick; the CCN Cloud's replay (`fluidReplay`) still to be added to the kernel.
+16. **Sound** (`kit/sound.js`): every sound made in code with Web Audio, with a switch on each game.
+17. **The ranking page** and **the organisers' and judges' page** (`ranking.html`, `admin/`).
+18. **The kernel** `kernel/ff_gameskernel.nb` (cell `2d4649c9-5dce-4111-986a-f96fd288a5b1`), and its tests.
 
 ## 2. State
 

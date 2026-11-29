@@ -62,6 +62,10 @@ const SOUNDS = {
   win: () => { [0, 2, 4, 5].forEach((n, i) => { const f = NOTES[n]; tone('triangle', f, f, 0.22, 0.25, i * 0.11); tone('sine', f * 2, f * 2, 0.18, 0.08, i * 0.11 + 0.01); }); },
   /** The end of a game: down, gently. */
   lose: () => { [4, 2, 0].forEach((n, i) => tone('triangle', NOTES[n] / 2, NOTES[n] / 2.1, 0.28, 0.22, i * 0.16)); },
+  /** A gurgle down a drain: a quick rising bubble, a little different each time. */
+  gurgle: (k = 0.5) => { const f = 180 + 160 * Math.random(); tone('sine', f, f * 2.4, 0.07, 0.18 + 0.15 * k); tone('sine', f * 1.5, f * 3, 0.05, 0.08, 0.04); },
+  /** A drip. */
+  drip: (k = 0.5) => tone('sine', 1300 + 500 * Math.random(), 500, 0.06, 0.12 + 0.1 * k),
   /** A swish for a launch or a serve. */
   swish: () => noise('highpass', 1200, 4000, 0.7, 0.12, 0.18, 0, 0.02),
 };
@@ -74,7 +78,7 @@ export function play(name, arg) {
   try { SOUNDS[name](arg); } catch { /* a device without some audio feature: stay silent */ }
 }
 
-/** A continuous sound (a rolling marble, wind) whose loudness follows a level from 0 to 1. */
+/** A continuous sound (a rolling marble 'roll', 'wind', running water 'water') whose loudness follows a level from 0 to 1. */
 export function loop(kind = 'roll') {
   let src = null, fl = null, g = null;
   return {
@@ -82,12 +86,13 @@ export function loop(kind = 'roll') {
       if (!on || !audio() || ctx.state !== 'running') { if (g) g.gain.setTargetAtTime(0, ctx.currentTime, 0.05); return; }
       if (!src) {
         src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true; fl = ctx.createBiquadFilter(); g = ctx.createGain(); g.gain.value = 0;
-        fl.type = kind === 'wind' ? 'bandpass' : 'lowpass'; fl.frequency.value = kind === 'wind' ? 700 : 260; fl.Q.value = kind === 'wind' ? 0.6 : 1.2;
+        fl.type = kind === 'roll' ? 'lowpass' : 'bandpass'; fl.frequency.value = kind === 'roll' ? 260 : 700; fl.Q.value = kind === 'wind' ? 0.6 : kind === 'water' ? 2.5 : 1.2;
         src.connect(fl).connect(g).connect(master); src.start();
       }
       const v = Math.max(0, Math.min(1, level));
-      g.gain.setTargetAtTime((kind === 'wind' ? 0.08 : 0.35) * v, ctx.currentTime, 0.06);
-      fl.frequency.setTargetAtTime((kind === 'wind' ? 500 : 160) + (kind === 'wind' ? 900 : 380) * v, ctx.currentTime, 0.08);
+      const K = { roll: [0.35, 160, 380], wind: [0.08, 500, 900], water: [0.3, 450, 900] }[kind] || [0.2, 400, 600];
+      g.gain.setTargetAtTime(K[0] * v, ctx.currentTime, 0.06);
+      fl.frequency.setTargetAtTime(K[1] + K[2] * v * (kind === 'water' ? 0.7 + 0.6 * Math.random() : 1), ctx.currentTime, kind === 'water' ? 0.03 : 0.08);
     },
     stop() { if (g) g.gain.setTargetAtTime(0, ctx.currentTime, 0.05); },
   };

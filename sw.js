@@ -2,7 +2,7 @@
 // The CCN Cloud is never cached: its calls always go to the network.
 // The cache's name carries the build, so a new build replaces the old pages (tools/stamp_build.py stamps it).
 // © Computational Classnotes · CC BY-NC-SA 4.0
-const BUILD = '2026.11.29-0154';
+const BUILD = '2026.11.29-0237';
 const CACHE = 'ccng-' + BUILD;
 const SHELL = [
   './', 'index.html', 'ranking.html', 'manifest.webmanifest',
@@ -20,6 +20,7 @@ const SHELL = [
   'games/skystack/', 'games/skystack/index.html', 'games/skystack/skystack.css', 'games/skystack/skystack.js', 'games/skystack/skystack-rules.js',
   'games/spiraldrop/', 'games/spiraldrop/index.html', 'games/spiraldrop/spiraldrop.css', 'games/spiraldrop/spiraldrop.js', 'games/spiraldrop/spiraldrop-rules.js',
   'games/neonslope/', 'games/neonslope/index.html', 'games/neonslope/neonslope.css', 'games/neonslope/neonslope.js', 'games/neonslope/neonslope-rules.js',
+  'games/fluidmaze/', 'games/fluidmaze/index.html', 'games/fluidmaze/fluidmaze.css', 'games/fluidmaze/fluidmaze.js', 'games/fluidmaze/fluidmaze-rules.js',
   'games/tiltmaze/', 'games/tiltmaze/index.html', 'games/tiltmaze/tiltmaze.css', 'games/tiltmaze/tiltmaze.js', 'games/tiltmaze/tiltmaze-rules.js',
   'games/skyflyer/', 'games/skyflyer/index.html', 'games/skyflyer/skyflyer.css', 'games/skyflyer/skyflyer.js', 'games/skyflyer/skyflyer-rules.js',
   'games/blockbreaker/', 'games/blockbreaker/index.html', 'games/blockbreaker/blockbreaker.css', 'games/blockbreaker/blockbreaker.js', 'games/blockbreaker/blockbreaker-rules.js',
