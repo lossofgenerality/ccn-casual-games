@@ -1,4 +1,4 @@
-// CCN Casual Games Kit · the sample characters of the Character Studio: CCN's own, made from kit/character-spec.js descriptions.
+// CCN Casual Games Kit · the sample characters of the Humanoid Laboratory: CCN's own, made from kit/character-spec.js descriptions.
 // Each is a starting point to be changed; "From scratch" is the plain figure with every value at its default.
 // © Computational Classnotes · CC BY-NC-SA 4.0
 import { blank, normalise } from './character-spec.js';

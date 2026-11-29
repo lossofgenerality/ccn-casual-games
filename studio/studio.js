@@ -1,4 +1,4 @@
-// CCN Casual Games · Character Studio: humanoid characters made from a sample or from scratch, in 3D, with a 2D sheet and sprites.
+// CCN Casual Games · Humanoid Laboratory: humanoid characters made from a sample or from scratch, in 3D, with a 2D sheet and sprites.
 // The character is a description (kit/character-spec.js); kit/character.js makes it into the rigged figure, here and in the games.
 // Everything runs on the device; characters are kept in local storage, in files, or in a link. Nothing is sent anywhere.
 // © Computational Classnotes · CC BY-NC-SA 4.0
@@ -286,7 +286,7 @@ function sheet() {
   });
   g.strokeStyle = '#ff2e7a'; g.lineWidth = 3; const ty = ground - tall * px; g.setLineDash([10, 8]); g.beginPath(); g.moveTo(0, ty); g.lineTo(out.width, ty); g.stroke(); g.setLineDash([]);
   g.fillStyle = '#17202b'; g.font = '700 30px system-ui, sans-serif'; g.fillText(`${spec.name} · ${(tall * 100).toFixed(0)} cm`, 24, H + 118);
-  g.font = '400 18px system-ui, sans-serif'; g.fillStyle = '#5b6573'; g.fillText('CCN Casual Games · Character Studio · © Computational Classnotes · CC BY-NC-SA 4.0', 24, H + 144);
+  g.font = '400 18px system-ui, sans-serif'; g.fillStyle = '#5b6573'; g.fillText('CCN Casual Games · Humanoid Laboratory · © Computational Classnotes · CC BY-NC-SA 4.0', 24, H + 144);
   return out;
 }
 function sprites() {

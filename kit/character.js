@@ -301,6 +301,15 @@ export function makeCharacter(gltf, spec, { style = 'standard' } = {}) {
     root.scale.setScalar(b.height);
   }
   function toRest() { skel.bones.forEach((bone, i) => { bone.position.copy(rest[i].p); bone.quaternion.copy(rest[i].q); bone.scale.copy(rest[i].s); }); }
+  // The mixer writes a bone's value only when the clip's value has changed since its last write; so the bones are put back to
+  // what the clip last gave before each run of the mixer, and the proportions and the pose are applied afresh on top every frame.
+  // (Without this, the head's scale was multiplied again on each frame the clip left it unchanged: the head throbbed.)
+  const base = skel.bones.map((b, i) => ({ p: rest[i].p.clone(), q: rest[i].q.clone(), s: rest[i].s.clone() }));
+  function runMixer(dt) {
+    skel.bones.forEach((bone, i) => { bone.position.copy(base[i].p); bone.quaternion.copy(base[i].q); bone.scale.copy(base[i].s); });
+    mixer.update(dt);
+    skel.bones.forEach((bone, i) => { base[i].p.copy(bone.position); base[i].q.copy(bone.quaternion); base[i].s.copy(bone.scale); });
+  }
 
   const api = {
     root, bones, mixer, actions: acts,
@@ -318,7 +327,7 @@ export function makeCharacter(gltf, spec, { style = 'standard' } = {}) {
     get style() { return styleNow; },
     /** Plays a clip by name ('tpose' stops all clips), fading from the last one. */
     setMotion(name, fade = 0.3) {
-      if (name === 'tpose' || !acts[name]) { mixer.stopAllAction(); current = null; return; }
+      if (name === 'tpose' || !acts[name]) { mixer.stopAllAction(); current = null; toRest(); base.forEach((b, i) => { b.p.copy(rest[i].p); b.q.copy(rest[i].q); b.s.copy(rest[i].s); }); return; }
       const next = acts[name]; if (current === next) return;
       next.enabled = true; next.setEffectiveWeight(1); next.paused = false; next.reset().play();
       if (current) next.crossFadeFrom(current, fade, true);
@@ -328,9 +337,9 @@ export function makeCharacter(gltf, spec, { style = 'standard' } = {}) {
     setPaused(p) { if (current) current.paused = p; },
     get paused() { return !!current?.paused; },
     /** Moves the clip to a time (seconds; for the sprite sheet). */
-    seek(t) { if (!current) return; current.time = t % current.getClip().duration; mixer.update(0); },
+    seek(t) { if (!current) return; current.time = t % current.getClip().duration; runMixer(0); },
     clipLength() { return current ? current.getClip().duration : 0; },
-    update(dt) { if (current) mixer.update(current.paused ? 0 : dt); else toRest(); shape(); },
+    update(dt) { if (current) runMixer(current.paused ? 0 : dt); else toRest(); shape(); },
     /** The figure's height now, in metres (root scale included). */
     height() { return BASE_HEIGHT * cur.body.height * (1 + (cur.body.legs - 1) * 0.49 + (cur.body.torso - 1) * 0.199 + (cur.body.neck - 1) * 0.053 + (cur.body.head - 1) * 0.116); },
     dispose() { clearThings(); for (const m of Object.values(materials)) m.dispose(); mixer.stopAllAction(); root.removeFromParent(); },

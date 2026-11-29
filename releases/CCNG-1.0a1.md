@@ -56,7 +56,7 @@
 | `b292f0e` | Spiral Drop |
 
 21. **The Update button** (29 November 2026, 14:35; `kit/update.js`, `docs/mobile.md`): on every page, in the header, always there; reinstalls the app inside itself on the player's click (offline it changes nothing; the player's data is kept; never during a running game); looks for a new release by itself and then reads *Update now*; the footer shows the build and its date. By the rule of ccn-hoshino-and-colleagues, `common/app-delivery.md`, 7. At 15:15: the version string, build number and date said when a new release is found and after every update (owner's word, 15:07).
-22. **The Character Studio** (29 November 2026, 15:31; `studio/`, `kit/character-spec.js`, `kit/character-samples.js`, `kit/character.js`, `docs/user-guide-studio.md`, `tests/character-spec.test.mjs`): humanoid characters from ten samples or from scratch on the rigged X Bot, in 3D with a 2D sheet and sprite sheets; on the home page under *Make*, and offline; no call to the CCN Cloud.
+22. **The Humanoid Laboratory** (first named the Character Studio; 29 November 2026, 15:31, renamed 16:50; `studio/`, `kit/character-spec.js`, `kit/character-samples.js`, `kit/character.js`, `docs/user-guide-studio.md`, `tests/character-spec.test.mjs`): humanoid characters from ten samples or from scratch on the rigged X Bot, in 3D with a 2D sheet and sprite sheets; on the home page under *Make*, and offline; no call to the CCN Cloud.
 
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0

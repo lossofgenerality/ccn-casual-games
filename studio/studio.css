@@ -1,4 +1,4 @@
-/* CCN Casual Games · Character Studio · © Computational Classnotes · CC BY-NC-SA 4.0 */
+/* CCN Casual Games · Humanoid Laboratory · © Computational Classnotes · CC BY-NC-SA 4.0 */
 [hidden] { display: none !important; }
 main.studio { max-width: 1280px; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); gap: 0 16px; align-items: start; }
 main.studio > section:last-child { grid-column: 2; }

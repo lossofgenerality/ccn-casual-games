@@ -1,17 +1,17 @@
-# Character Studio: user guide
+# Humanoid Laboratory: user guide
 
-*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 15:30 (Europe/Dublin)*
+*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 16:50 (Europe/Dublin)*
 
 > By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)
 > AI System Programming Laboratory
 
-Installing on phones, tablets and computers, and the **Update** button, are in [`mobile.md`](mobile.md). The studio is part of the same installable app as the games, at https://lossofgenerality.github.io/ccn-casual-games/studio/, and works offline.
+Installing on phones, tablets and computers, and the **Update** button, are in [`mobile.md`](mobile.md). The laboratory is part of the same installable app as the games, at https://lossofgenerality.github.io/ccn-casual-games/studio/, and works offline.
 
 ## 1. What it is
 
-1. **The Character Studio makes humanoid characters** for CCN's games: from one of ten samples, or from scratch.
+1. **The Humanoid Laboratory makes humanoid characters** for CCN's games: from one of ten samples, or from scratch.
 2. **Every character is one real human figure, with its own rig:** a 67-bone skeleton (hips, a three-part spine, neck, head, shoulders, arms, hands with every finger, legs, feet and toes) and seven motion-captured clips (idle, walk, run, a nod, a shake of the head, a sad pose and a sneak). The figure is the X Bot, from Adobe Mixamo (section 7).
-3. **The studio changes the figure without changing its file,** in four ways:\
+3. **The laboratory changes the figure without changing its file,** in four ways:\
    3.1. **lengths and widths on the bones:** legs, arms, torso and neck longer or shorter, shoulders and hips wider or narrower, the head larger or smaller, the whole figure taller or shorter; each stretched segment of the skin follows its bone, so no joint opens;\
    3.2. **thickness in the skin's rest pose:** chest and waist, belly, arms and legs, swollen or slimmed smoothly, bending with the joints;\
    3.3. **clothes and face painted on the skin:** top, sleeves, pattern, length (a coat to the knee), belt, trousers, shorts or skirt, shoes, gloves, the hair's colour over the crown, brows, mouth and make-up;\
@@ -27,7 +27,7 @@ Installing on phones, tablets and computers, and the **Update** button, are in [
 2. **Under the stage:** **Flat colours (2D look)** draws in flat bands of light, as a cartoon (it applies to the 3D view, the sheet and the sprites); **Show the skeleton** draws the bones over the figure.
 3. **Undo** and **Redo** (Ctrl+Z, Ctrl+Shift+Z) go back and forth through every change; a run of moves of one slider is one step.
 4. **On the right, the character,** in sections that open and close (section 3).
-5. **Colours as in the games:** the site draws every game's picture with stronger colour and contrast, so the studio shows, and the 2D pictures it makes carry, the same bold colours the character will have in a game.
+5. **Colours as in the games:** the site draws every game's picture with stronger colour and contrast, so the laboratory shows, and the 2D pictures it makes carry, the same bold colours the character will have in a game.
 
 ## 3. Making a character
 
@@ -48,10 +48,10 @@ Installing on phones, tablets and computers, and the **Update** button, are in [
 
 ## 4. Keeping, opening and sharing
 
-1. **The character in hand is kept by itself** on the device, and comes back when the studio is opened again.
+1. **The character in hand is kept by itself** on the device, and comes back when the laboratory is opened again.
 2. **💾 Keep on this device:** adds it, by name, to the list below (up to 60; a character of the same name is replaced). **Open** brings one back; **Remove** asks first, and takes it from this device only.
-3. **⬇ File (.ccnchar.json):** saves the description as a file; **⬆ Open a file** opens one. A file of another kind, or of a newer version than the studio reads, is refused with the reason.
-4. **🔗 Copy a link to this character:** a link holding the whole description; whoever opens it sees the character in the studio. Nothing is sent anywhere: the description is in the link itself.
+3. **⬇ File (.ccnchar.json):** saves the description as a file; **⬆ Open a file** opens one. A file of another kind, or of a newer version than the laboratory reads, is refused with the reason.
+4. **🔗 Copy a link to this character:** a link holding the whole description; whoever opens it sees the character in the laboratory. Nothing is sent anywhere: the description is in the link itself.
 5. **The 2D pictures:** **⬇ PNG** saves the sheet or the sprites as a picture; for the sprites, **⬇ Frames (JSON)** saves their particulars (section 6.3).
 6. **Nothing exports the 3D figure itself** (section 7).
 
@@ -59,7 +59,7 @@ Installing on phones, tablets and computers, and the **Update** button, are in [
 
 1. The stage comes first, the sections under it; every control is large enough for a finger.
 2. On the stage: one finger turns round the character, two fingers pinch to zoom and move up and down.
-3. The studio needs 3D (WebGL); on a device without it the page says so.
+3. The laboratory needs 3D (WebGL); on a device without it the page says so.
 
 ## 6. For game makers: the description and the builder
 
@@ -97,7 +97,7 @@ hero.apply(otherSpec);                            // change it at any time
 
 ## 7. The figure and its licence
 
-1. **X Bot,** character and animations from **Adobe Mixamo**, as distributed with the three.js examples (`kit/models/xbot.glb`, `kit/models/README.md`). Mixamo's terms allow its use, royalty-free, inside a project such as these games, but not its redistribution as a standalone asset. For that reason the studio exports descriptions and 2D pictures, never the 3D figure.
+1. **X Bot,** character and animations from **Adobe Mixamo**, as distributed with the three.js examples (`kit/models/xbot.glb`, `kit/models/README.md`). Mixamo's terms allow its use, royalty-free, inside a project such as these games, but not its redistribution as a standalone asset. For that reason the laboratory exports descriptions and 2D pictures, never the 3D figure.
 2. three.js r186, MIT licence.
 
 ---

@@ -1,6 +1,6 @@
 // CCN Casual Games Kit · the character description (no three.js here, so it is tested on its own and shared by every game).
 // A character is a small JSON object: what the body's proportions are, how it is dressed, its face, hair and accessories, and an
-// optional pose. Every game that shows a humanoid builds it from this description with kit/character.js; the Character Studio
+// optional pose. Every game that shows a humanoid builds it from this description with kit/character.js; the Humanoid Laboratory
 // (labs/character/) is where descriptions are made. The base figure (the rigged mesh) is never part of the description.
 // normalise() is the one gate: whatever comes in (an old file, a hand-written one, a damaged one) leaves as a complete, valid
 // description, with every number clamped to its range and every choice one of its listed values.
