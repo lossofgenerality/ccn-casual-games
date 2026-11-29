@@ -35,6 +35,7 @@
 | [B20](B20-humanoid-before-release.md) | 29 November 2026, 15:15 | Humanoid Laboratory: six faults caught before the first push | fixed, before release | `ba7ca45` |
 | [B21](B21-humanoid-throbbing-head.md) | 29 November 2026, 16:46 | Humanoid Laboratory: the throbbing head | fixed | `749708f` |
 | [B22](B22-shells-before-release.md) | 29 November 2026, 22:15 | Humanoid Laboratory, the shells: six faults caught before the push | fixed, before release | the shells' commit |
+| [B23](B23-crumple-wasd-dead.md) | 29 November 2026, 22:53 | Crumple Crossing: WASD not working | fixed | the fix's commit |
 
 ---
 By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)

@@ -643,13 +643,21 @@ for (const [id, side] of [['left-btn', 'left'], ['right-btn', 'right'], ['up-btn
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 const KEYS = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down', ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' };
+// the driving keys, by the letter or by the key's place (so ZQSD on a French keyboard drives as WASD); they work whatever has the
+// focus but a text box: a button or a menu that has it lets it go (an arrow key would otherwise change the menu, and the game)
+const CODES = { KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' };
+const driveKey = (e) => KEYS[e.key] || CODES[e.code];
 addEventListener('keydown', (e) => {
-  if (e.target.closest && e.target.closest('input, select, dialog, button, a')) return;
-  if (e.key in KEYS) { input.keys[KEYS[e.key]] = 1; begin(); e.preventDefault(); }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target, typing = t.closest && t.closest('input, textarea, [contenteditable], dialog');
+  if (typing) return;
+  const k = driveKey(e);
+  if ((k || e.key === ' ' || e.key === 'c' || e.key === 'C') && t.closest && t.closest('select, button, a')) { t.blur(); if (st.ok) st.renderer.domElement.focus({ preventScroll: true }); }
+  if (k) { input.keys[k] = 1; begin(); e.preventDefault(); }
   else if (e.key === ' ') { clock.running ? pause() : run(); e.preventDefault(); }
   else if (e.key === 'c' || e.key === 'C') { if (look.yaw || look.pitch || look.zoom !== 1) lookReset(); else g.camMode = ((g.camMode || 0) + 1) % CAMS.length; draw(0); }
 });
-addEventListener('keyup', (e) => { if (e.key in KEYS) input.keys[KEYS[e.key]] = 0; });
+addEventListener('keyup', (e) => { const k = driveKey(e); if (k) input.keys[k] = 0; });
 addEventListener('blur', () => { for (const k in input.keys) input.keys[k] = 0; for (const k in input.btn) input.btn[k] = 0; });
 $('cam').addEventListener('click', () => { lookReset(); g.camMode = ((g.camMode || 0) + 1) % CAMS.length; draw(0); });
 // the free camera: one finger or the mouse swings it, two fingers pinch, the wheel zooms, a double-click or double-tap resets
@@ -657,7 +665,7 @@ if (st.ok) {
   const cv = st.renderer.domElement, pts = new Map(); let pinch = 0, lastTap = 0;
   cv.style.touchAction = 'none'; cv.style.cursor = 'grab';
   cv.addEventListener('pointerdown', (e) => {
-    pts.set(e.pointerId, [e.clientX, e.clientY]); try { cv.setPointerCapture(e.pointerId); } catch {} cv.style.cursor = 'grabbing';
+    pts.set(e.pointerId, [e.clientX, e.clientY]); try { cv.setPointerCapture(e.pointerId); } catch {} cv.style.cursor = 'grabbing'; cv.focus({ preventScroll: true });
     if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); }
     if (e.pointerType !== 'mouse') { const t = performance.now(); if (t - lastTap < 300) { lookReset(); draw(0); } lastTap = t; }
     e.preventDefault();
