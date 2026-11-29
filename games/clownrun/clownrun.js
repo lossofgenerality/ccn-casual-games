@@ -203,8 +203,8 @@ function costume() {
     sh.vertexShader = 'varying vec3 vRest;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRest = position;');
     sh.fragmentShader = 'varying vec3 vRest;\nuniform vec3 cBlue, cRed, cYellow, cWhite, cFace, cShoe, cSkin, cPink;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       vec3 q = vRest; float ax = abs(q.x); vec3 col; float paintGlow = 0.0;
-      if (q.y > 1.465) {
-        // the head: white greasepaint over the face, the bald crown and the back in skin
+      if (q.y > 1.465 && ax < (q.y > 1.55 ? 0.11 : 0.068)) {
+        // the head and neck (not the shoulders): white greasepaint over the face, the bald crown and the back in skin
         float paint = smoothstep(-0.035, -0.005, q.z) * (1.0 - smoothstep(1.76, 1.785, q.y)); col = mix(cSkin, cFace, paint); paintGlow = 0.18 * paint;
         if (q.z > 0.04) {
           // the painted smile: a wide red U across the cheeks, thickest in the middle, with a black line for the mouth
