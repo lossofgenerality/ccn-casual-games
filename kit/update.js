@@ -9,14 +9,20 @@
 //   4. It never cuts work in progress: while a game is running (its clock ticking) or games are being sent to the CCN Cloud, it
 //      asks the player to finish (or pause) first.
 //   5. It also looks for a new release by itself when the page is opened or brought back to the screen, and every half hour: when
-//      sw.js on the site carries another build than this page's, the button becomes "Update now". It never reloads by itself.
+//      the site's kit/version.js carries another build than this page's, the button becomes "Update now". It never reloads by itself.
+//   6. The version is always said (owner, 29 November 2026, 15:07): when a new release is found, a notice and the button's title give
+//      its version string, build number and date; after an update, a notice gives the version string, build number and date now
+//      running, and the build it replaced (or that it was already the newest).
 // © Computational Classnotes · CC BY-NC-SA 4.0
-import { APP_BUILD } from './version.js';
+import { APP_BUILD, RELEASE } from './version.js';
 
 export const CACHE_PREFIX = 'ccng-';
 const SITE = new URL('../', import.meta.url).href;   // the site's root: kit/ sits just below it
 
+const FROM_KEY = 'ccng-update-from';
+let justUpdated = null;                  // after an update: the release and build that were running before it
 if (/[?&]reinstall=/.test(location.search)) {
+  try { justUpdated = JSON.parse(sessionStorage.getItem(FROM_KEY) || 'null') || {}; sessionStorage.removeItem(FROM_KEY); } catch { justUpdated = {}; }
   const q = new URLSearchParams(location.search); q.delete('reinstall');
   history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
 }
@@ -30,13 +36,17 @@ export function buildDate(build = APP_BUILD) {
   const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   return `${Number(m[3])} ${months[Number(m[2]) - 1]} ${m[1]}, ${m[4]}:${m[5]} UTC`;
 }
+/** "CCNG 1.0a1 · build 2026.11.29-1508 · 29 November 2026, 15:08 UTC" */
+export const versionLine = (release = RELEASE, build = APP_BUILD) => `${release} · build ${build} · ${buildDate(build)}`;
+/** The same on two lines, for the notices: the version string and build, then the date. */
+const versionLines = (release = RELEASE, build = APP_BUILD) => `${release} · build ${build}\n${buildDate(build)}`;
 
 let sayEl = null, button = null;
 /** The status line: a small notice under the header, for a few seconds. */
-function say(text, keep = false) {
+function say(text, keep = false, ms = 5000) {
   if (!sayEl) { sayEl = document.createElement('p'); sayEl.className = 'ccng-update-say'; sayEl.setAttribute('role', 'status'); sayEl.setAttribute('aria-live', 'polite'); document.body.append(sayEl); }
   sayEl.textContent = text; sayEl.hidden = false;
-  clearTimeout(say.t); if (!keep) say.t = setTimeout(() => { sayEl.hidden = true; }, 5000);
+  clearTimeout(say.t); if (!keep) say.t = setTimeout(() => { sayEl.hidden = true; }, ms);
 }
 
 /** Reinstalls the app inside itself (2 to 4 above). */
@@ -51,18 +61,28 @@ export async function reinstall() {
   try { for (const k of await caches.keys()) if (k.startsWith(CACHE_PREFIX)) await caches.delete(k); } catch { /* no caches here */ }
   try { const regs = await navigator.serviceWorker?.getRegistrations?.(); for (const r of regs || []) if (r.scope.startsWith(SITE)) await r.unregister(); } catch { /* none */ }
   await Promise.all(own.map((u) => fetch(u, { cache: 'reload' }).catch(() => {})));
+  try { sessionStorage.setItem(FROM_KEY, JSON.stringify({ release: RELEASE, build: APP_BUILD })); } catch { /* private mode */ }
   const q = new URLSearchParams(location.search); q.set('reinstall', String(Date.now()));
   location.replace(location.pathname + '?' + q + location.hash);
 }
 
-/** Looks for a newer release (5 above): the build in the site's sw.js against this page's. */
+/** Looks for a newer release (5, 6 above): the site's kit/version.js (its version string and build) against this page's. */
+let told = null;
 export async function checkForUpdate() {
   if (location.protocol === 'file:' || !navigator.onLine) return false;
   try {
-    const t = await (await fetch(SITE + 'sw.js?ccng-net=' + Date.now(), { cache: 'no-store' })).text();
-    const m = /const BUILD = '([^']+)'/.exec(t);
-    const newer = !!m && m[1] !== APP_BUILD;
-    if (button) { button.textContent = newer ? 'Update now' : 'Update'; button.classList.toggle('ccng-update-new', newer); button.title = newer ? `A new release (build ${m[1]}) is ready: click to install it` : 'Fetch the newest release of the app'; }
+    let release = null, build = null;
+    try {
+      const v = await (await fetch(SITE + 'kit/version.js?ccng-net=' + Date.now(), { cache: 'no-store' })).text();
+      release = /RELEASE = '([^']+)'/.exec(v)?.[1] || null; build = /APP_BUILD = '([^']+)'/.exec(v)?.[1] || null;
+    } catch { /* fall back to sw.js */ }
+    if (!build) build = /const BUILD = '([^']+)'/.exec(await (await fetch(SITE + 'sw.js?ccng-net=' + Date.now(), { cache: 'no-store' })).text())?.[1] || null;
+    const newer = !!build && build !== APP_BUILD, line = newer ? versionLine(release || RELEASE, build) : '';
+    if (button) {
+      button.textContent = newer ? 'Update now' : 'Update'; button.classList.toggle('ccng-update-new', newer);
+      button.title = newer ? `A new release is ready: ${line}. Running now: ${versionLine()}. Click to install it.` : `Running ${versionLine()}. Click to fetch the newest release.`;
+    }
+    if (newer && told !== build && !justUpdated) { told = build; say(`A new release is ready\n${versionLines(release || RELEASE, build)}\nTap Update now to install it.`, false, 9000); }
     try { (await navigator.serviceWorker?.getRegistration?.(SITE))?.update().catch(() => {}); } catch { /* none */ }
     return newer;
   } catch { return false; }
@@ -73,9 +93,13 @@ export function installUpdate() {
   if (button || typeof document === 'undefined') return;
   button = document.createElement('button');
   button.id = 'ccn-update'; button.type = 'button'; button.className = 'ccng-update'; button.textContent = 'Update';
-  button.title = 'Fetch the newest release of the app'; button.addEventListener('click', reinstall);
+  button.title = `Running ${versionLine()}. Click to fetch the newest release.`; button.addEventListener('click', reinstall);
   const head = document.querySelector('.ccng-top');
   if (head) head.append(button); else { button.classList.add('ccng-update-float'); document.body.append(button); }
+  if (justUpdated) {
+    const was = justUpdated.build, same = !was || was === APP_BUILD;
+    say(`Updated\n${versionLines()}\n${same ? 'Already the newest' : `Was ${justUpdated.release || RELEASE} · build ${was}`}`, false, 10000);
+  }
   checkForUpdate();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); });
   setInterval(checkForUpdate, 30 * 60 * 1000);
