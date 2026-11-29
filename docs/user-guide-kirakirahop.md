@@ -1,6 +1,6 @@
 # Kirakira Hop: user guide
 
-*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 23:35 (Europe/Dublin)*
+*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 23:06 (Europe/Dublin)*
 
 > By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)
 > AI System Programming Laboratory
