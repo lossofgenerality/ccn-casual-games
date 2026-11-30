@@ -1,6 +1,6 @@
 # B28 · A VRM's head ornament buried in black in the game
 
-*CCN Casual Games · found 30 November 2026, 05:15 · fixed 30 November 2026, 05:27 · fixed*
+*CCN Casual Games · found 30 November 2026, 05:15 · fixed 30 November 2026, 05:18 · fixed*
 
 1. **Where:** a VRM as the player's character in Clown Run (`kit/my-character.js`, `kit/character-vrm.js`).
 2. **What was seen:** the owner's VRoid character's lightning-bolt hair ornament was drawn right in the Humanoid Laboratory, but in Clown Run it sat in a black band; the character's outlines were heavy too. The owner's two screenshots, laboratory and game.
