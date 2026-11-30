@@ -213,8 +213,6 @@ function shellMaterial(orig, style, n, body, hide = false) {
     ccA: { value: Array.from({ length: n }, () => new THREE.Vector3()) }, ccU: { value: Array.from({ length: n }, () => new THREE.Vector3(0, 1, 0)) },
     ccF: { value: new Array(n).fill(1) }, ccL: { value: new Array(n).fill(1) }, ccN: { value: new Array(n).fill(0) }, ccX: { value: new Array(n).fill(1) },
     cTone: { value: new THREE.Color(1, 1, 1) },
-    // the boxes (in the skin's rest space, |x| for the sides) under which the shell's skin is hidden by an outfit's parts
-    hMin: { value: Array.from({ length: 6 }, () => new THREE.Vector3(9, 9, 9)) }, hMax: { value: Array.from({ length: 6 }, () => new THREE.Vector3(-9, -9, -9)) },
   };
   const m = style === 'toon'
     ? new THREE.MeshToonMaterial({ map: orig.map, normalMap: orig.normalMap, color: orig.color, gradientMap: toonRamp(), transparent: orig.transparent, alphaTest: orig.alphaTest, side: orig.side })
@@ -226,9 +224,12 @@ function shellMaterial(orig, style, n, body, hide = false) {
   { vec3 c = diffuseColor.rgb; float sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)); float lum = dot(c, vec3(0.3, 0.59, 0.11));
     float skin = smoothstep(0.05, 0.12, sat) * smoothstep(0.06, 0.16, lum);
     diffuseColor.rgb = mix(c, clamp(c * cTone, 0.0, 1.0), skin); }`);
-    if (hide) sh.fragmentShader = 'varying vec3 vRest; uniform vec3 hMin[6]; uniform vec3 hMax[6];\n' + sh.fragmentShader.replace('void main() {', `void main() {
-  { vec3 q = vec3(abs(vRest.x), vRest.y, vRest.z);
-    for (int i = 0; i < 6; i++) if (all(greaterThanEqual(q, hMin[i])) && all(lessThanEqual(q, hMax[i]))) discard; }`);
+    // the skin under an outfit's cloth is not drawn: each vertex carries ccHide (1 under the cloth, 0 in the open), and the
+    // fragments past halfway are dropped, so the edge runs between the vertices, along the cloth's own rim
+    if (hide) {
+      sh.vertexShader = 'attribute float ccHide; varying float vHide;\n' + sh.vertexShader.replace('void main() {', 'void main() {\n  vHide = ccHide;');
+      sh.fragmentShader = 'varying float vHide;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n  if (vHide > 0.5) discard;');
+    }
   };
   m.customProgramCacheKey = () => 'ccn-shell-' + style + '-' + n + (body ? '-body' : '') + (hide ? '-hide' : '');
   m.userData.U = U;
@@ -250,6 +251,45 @@ const thingMat = (style, colour, o = {}) => style === 'toon'
  *            bones: Object<string,THREE.Bone>, spec: object, height():number, dispose():void }}
  *   root stands on y = 0, facing +z. update(dt) must be called every frame (it runs the clip and then the proportions and pose).
  */
+/** Which of the skin's vertices lie under the cloth (1) or in the open (0), in the rest pose: from each vertex a short line along
+ *  its normal, from 6 cm inside the skin to 7 cm out (the shells are in places fuller than the cloth made for them), is tested against the cloth's triangles (kept in a grid of 4 cm cells);
+ *  then a hole of a vertex or two, open but nearly ringed by covered ones (an armpit, a crease), is closed. */
+function underCloth(skin, cloths) {
+  const P = skin.attributes.position, N = skin.attributes.normal, nv = P.count, C = 0.04, IN = 0.06, OUT = 0.07;
+  const tri = []; for (const g of cloths) { const q = g.attributes.position, ix = g.index;
+    const at = (k) => (ix ? ix.getX(k) : k), cnt = ix ? ix.count : q.count;
+    for (let k = 0; k < cnt; k += 3) for (const j of [at(k), at(k + 1), at(k + 2)]) tri.push(q.getX(j), q.getY(j), q.getZ(j)); }
+  const T = new Float32Array(tri), nt = T.length / 9, grid = new Map(), key = (x, y, z) => x + ',' + y + ',' + z;
+  for (let t = 0; t < nt; t++) {
+    const o = t * 9, lo = [0, 1, 2].map((a) => Math.floor(Math.min(T[o + a], T[o + 3 + a], T[o + 6 + a]) / C)), hi = [0, 1, 2].map((a) => Math.floor(Math.max(T[o + a], T[o + 3 + a], T[o + 6 + a]) / C));
+    for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) { const k = key(x, y, z); (grid.get(k) || grid.set(k, []).get(k)).push(t); }
+  }
+  const out = new Float32Array(nv), seen = new Set();
+  for (let i = 0; i < nv; i++) {
+    const ox = P.getX(i) - N.getX(i) * IN, oy = P.getY(i) - N.getY(i) * IN, oz = P.getZ(i) - N.getZ(i) * IN, dx = N.getX(i), dy = N.getY(i), dz = N.getZ(i), L = IN + OUT;
+    const ex = ox + dx * L, ey = oy + dy * L, ez = oz + dz * L; seen.clear(); let hit = false;
+    for (let x = Math.floor(Math.min(ox, ex) / C); x <= Math.floor(Math.max(ox, ex) / C) && !hit; x++)
+      for (let y = Math.floor(Math.min(oy, ey) / C); y <= Math.floor(Math.max(oy, ey) / C) && !hit; y++)
+        for (let z = Math.floor(Math.min(oz, ez) / C); z <= Math.floor(Math.max(oz, ez) / C) && !hit; z++)
+          for (const t of grid.get(key(x, y, z)) || []) { if (seen.has(t)) continue; seen.add(t);
+            const o = t * 9, e1x = T[o + 3] - T[o], e1y = T[o + 4] - T[o + 1], e1z = T[o + 5] - T[o + 2], e2x = T[o + 6] - T[o], e2y = T[o + 7] - T[o + 1], e2z = T[o + 8] - T[o + 2];
+            const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, det = e1x * px + e1y * py + e1z * pz;
+            if (Math.abs(det) < 1e-12) continue; const f = 1 / det, sx = ox - T[o], sy = oy - T[o + 1], sz = oz - T[o + 2];
+            const u = f * (sx * px + sy * py + sz * pz); if (u < 0 || u > 1) continue;
+            const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = f * (dx * qx + dy * qy + dz * qz); if (v < 0 || u + v > 1) continue;
+            const d = f * (e2x * qx + e2y * qy + e2z * qz); if (d >= 0 && d <= L) { hit = true; break; } }
+    out[i] = hit ? 1 : 0;
+  }
+  // close small holes: vertices at the same place (the texture's seams) agree, and an open vertex ringed by covered ones is covered
+  const ix = skin.index, nb = Array.from({ length: nv }, () => []);
+  if (ix) for (let k = 0; k < ix.count; k += 3) { const a = ix.getX(k), b = ix.getX(k + 1), c = ix.getX(k + 2); nb[a].push(b, c); nb[b].push(a, c); nb[c].push(a, b); }
+  const same = new Map(); for (let i = 0; i < nv; i++) { const k = P.getX(i).toFixed(4) + ',' + P.getY(i).toFixed(4) + ',' + P.getZ(i).toFixed(4); (same.get(k) || same.set(k, []).get(k)).push(i); }
+  for (const g of same.values()) if (g.length > 1) { const m = Math.max(...g.map((i) => out[i])); for (const i of g) out[i] = m; for (const i of g) for (const j of g) if (i !== j) nb[i].push(...nb[j]); }
+  for (let pass = 0; pass < 2; pass++) { const add = [];
+    for (let i = 0; i < nv; i++) if (!out[i] && nb[i].length) { let c = 0; for (const j of nb[i]) c += out[j]; if (c / nb[i].length > 0.75) add.push(i); }
+    for (const i of add) out[i] = 1; }
+  return out;
+}
 export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
   if (asset && asset.scene) asset = { name: 'xbot', conf: BASES.xbot, gltf: asset, clips: Object.fromEntries(asset.animations.map((c) => [c.name, c])), height: BASE_HEIGHT };
   const { conf, gltf } = asset, painted = conf.painted;
@@ -258,6 +298,10 @@ export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
   const meshes = []; model.traverse((o) => { if (o.isSkinnedMesh) { meshes.push(o); o.frustumCulled = false; } });
   meshes.sort((a, b) => b.geometry.attributes.position.count - a.geometry.attributes.position.count);
   const bodyMesh = meshes[0], skel = bodyMesh.skeleton, n = skel.bones.length;
+  if (!painted) {   // the shell's body gets its own geometry (the clone shares the asset's) to carry ccHide, which outfits set
+    bodyMesh.geometry = bodyMesh.geometry.clone();
+    bodyMesh.geometry.setAttribute('ccHide', new THREE.BufferAttribute(new Float32Array(bodyMesh.geometry.attributes.position.count), 1));
+  }
   const originals = new Map(meshes.map((m) => [m, m.material]));
   // the bones by role (Hips, Spine, Head, LeftArm …), whatever the rig calls them
   const byName = {}; for (const b of skel.bones) byName[b.name.replace(/^mixamorig:?/, '')] = b;
@@ -327,13 +371,13 @@ export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
   }
 
   // ---- 5. outfits on a shell: each worn part is bound to the shell's own bones (by name), keeping the part's own bind, so it moves,
-  // animates and takes the sculpting with the body; the shell's skin under it is hidden (boxes measured from the parts, a little
-  // widened, sides by |x|; the arms' box starts beyond the shoulders, so the chest is not hidden by sleeves alone).
-  let worn = [], hide = [], dressing = Promise.resolve(), wearKey = '';
-  const FAR_MIN = new THREE.Vector3(9, 9, 9), FAR_MAX = new THREE.Vector3(-9, -9, -9);
+  // animates and takes the sculpting with the body; the shell's skin under it is hidden: a skin vertex is under the cloth when a
+  // short line out of the skin along its normal meets one of the parts' triangles (B26: boxes cut the neck above the collar).
+  let worn = [], hide = null, dressing = Promise.resolve(), wearKey = '';
   const gender = asset.name === 'shell-male' ? 'male' : 'female';
-  const SLOT_PAD = { body: 0.025, arms: 0.025, legs: 0.025, feet: 0.02 };
-  function undress() { for (const m of worn) { m.removeFromParent(); materials.get(m)?.dispose(); materials.delete(m); m.geometry.dispose(); } worn = []; hide = []; }
+  const COVERS = new Set(['body', 'arms', 'legs', 'feet']);     // the slots whose cloth hides the skin (not the hood, nor the pauldron)
+  function setHide(h) { hide = h; const a = bodyMesh.geometry.attributes.ccHide; if (!a) return; a.array.fill(0); if (h) a.array.set(h); a.needsUpdate = true; }
+  function undress() { for (const m of worn) { m.removeFromParent(); materials.get(m)?.dispose(); materials.delete(m); m.geometry.dispose(); } worn = []; setHide(null); }
   function dress(s) {
     if (painted) return dressing;
     const key = JSON.stringify(s.wear); if (key === wearKey) return dressing; wearKey = key;
@@ -343,7 +387,7 @@ export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
         .then(([g, map, normalMap, skinMap]) => ({ slot, g, map, normalMap, skinMap })); }))
       .then((parts) => {
         if (wearKey !== key) return;                // changed again meanwhile
-        undress();
+        undress(); const cloth = [];
         for (const { slot, g, map, normalMap, skinMap } of parts) {
           g.scene.traverse((o) => {
             if (!o.isSkinnedMesh || SLOT_OF(o.name) !== slot && SLOT_OF(o.parent?.name || '') !== slot) return;
@@ -355,17 +399,10 @@ export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
             const m = new THREE.SkinnedMesh(o.geometry.clone(), mat); m.name = o.name; m.frustumCulled = false; m.userData.skin = skinPart; m.userData.slot = slot;
             bodyMesh.parent.add(m); m.bind(sk, bodyMesh.bindMatrix);
             originals.set(m, mat); worn.push(m); materialFor(m);
-            if (SLOT_PAD[slot] !== undefined) {
-              m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox.clone().expandByScalar(SLOT_PAD[slot]);
-              const box = { min: new THREE.Vector3(Math.max(0, slot === 'arms' ? 0.2 : b.min.x), b.min.y, b.min.z), max: new THREE.Vector3(Math.max(-b.min.x, b.max.x), b.max.y, b.max.z) };
-              // The top's box stops just under the collar's rim, not above it: the padding upward hid a band of neck
-              // between the collar and the chin, and the head looked cut off (B26).
-              if (slot === 'body') { box.min.x = 0; box.max.y = m.geometry.boundingBox.max.y - 0.01; }
-              hide.push(box);
-            }
+            if (COVERS.has(slot) && !skinPart) cloth.push(m.geometry);
           });
         }
-        hide = hide.slice(0, 6);
+        setHide(cloth.length ? underCloth(bodyMesh.geometry, cloth) : null);
         paint(cur);
       });
     return dressing;
@@ -525,7 +562,6 @@ export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
       for (const [name, f] of Object.entries(GIRTH)) { const i = ix(name); if (i >= 0) U.ccF.value[i] = f(s.body); }
       for (const [name, f] of Object.entries(SEGMENT)) { const i = ix(name); if (i >= 0) U.ccL.value[i] = f(s.body); }
       for (const [name, f] of Object.entries(WIDTH)) { const i = ix(name); if (i >= 0) U.ccX.value[i] = f(s.body); }
-      if (mesh === bodyMesh) for (let k = 0; k < 6; k++) { U.hMin.value[k].copy(hide[k]?.min ?? FAR_MIN); U.hMax.value[k].copy(hide[k]?.max ?? FAR_MAX); }
       return;
     }
     U.cSkin.value.set(C.skin); U.cEyes.value.set(C.eyes); U.cBrows.value.set(C.brows); U.cLips.value.set(C.lips); U.cHair.value.set(C.hair);
@@ -640,11 +676,10 @@ export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
         const m2 = new THREE.SkinnedMesh(live.geometry, live.material); m2.name = live.name;
         meshes2[0].parent.add(m2); m2.bind(sk, live.bindMatrix); pairs.push([live, m2]);
       }
-      // the shell's skin under the outfit is left out of the file (its triangles inside the hidden boxes)
-      if (hide.length) {
-        const g0 = meshes2[0].geometry = meshes2[0].geometry.clone(), P0 = g0.attributes.position, idx0 = g0.index;
-        const inside = (i) => { const x = Math.abs(P0.getX(i)), y = P0.getY(i), z = P0.getZ(i); return hide.some((h) => x >= h.min.x && x <= h.max.x && y >= h.min.y && y <= h.max.y && z >= h.min.z && z <= h.max.z); };
-        const keep = []; for (let t = 0; t < idx0.count; t += 3) { const a = idx0.getX(t), b2 = idx0.getX(t + 1), c = idx0.getX(t + 2); if (!(inside(a) && inside(b2) && inside(c))) keep.push(a, b2, c); }
+      // the shell's skin under the outfit is left out of the file (the triangles mostly under the cloth, as the shader draws them)
+      if (hide) {
+        const g0 = meshes2[0].geometry = meshes2[0].geometry.clone(), idx0 = g0.index; g0.deleteAttribute('ccHide');
+        const keep = []; for (let t = 0; t < idx0.count; t += 3) { const a = idx0.getX(t), b2 = idx0.getX(t + 1), c = idx0.getX(t + 2); if (hide[a] + hide[b2] + hide[c] < 2) keep.push(a, b2, c); }
         g0.setIndex(keep);
       }
       // the rest skeleton with the lengths and the head's size
@@ -657,7 +692,7 @@ export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
       const v = new THREE.Vector3(), w = new THREE.Vector3(), nrm = new THREE.Vector3(), r = new THREE.Vector3(), d = new THREE.Vector3();
       for (const [live, m2] of pairs) {
         const U = materials.get(live).userData.U;
-        const g = m2.geometry = (m2 === meshes2[0] && hide.length) ? m2.geometry : m2.geometry.clone(), P = g.attributes.position, N = g.attributes.normal, I = g.attributes.skinIndex, W = g.attributes.skinWeight;
+        const g = m2.geometry = (m2 === meshes2[0] && hide) ? m2.geometry : m2.geometry.clone(), P = g.attributes.position, N = g.attributes.normal, I = g.attributes.skinIndex, W = g.attributes.skinWeight;
         for (let i = 0; i < P.count; i++) {
           v.fromBufferAttribute(P, i); d.set(0, 0, 0);
           for (let k2 = 0; k2 < 4; k2++) {
