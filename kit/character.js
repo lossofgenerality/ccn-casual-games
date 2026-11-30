@@ -358,7 +358,9 @@ export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
             if (SLOT_PAD[slot] !== undefined) {
               m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox.clone().expandByScalar(SLOT_PAD[slot]);
               const box = { min: new THREE.Vector3(Math.max(0, slot === 'arms' ? 0.2 : b.min.x), b.min.y, b.min.z), max: new THREE.Vector3(Math.max(-b.min.x, b.max.x), b.max.y, b.max.z) };
-              if (slot === 'body') box.min.x = 0;
+              // The top's box stops just under the collar's rim, not above it: the padding upward hid a band of neck
+              // between the collar and the chin, and the head looked cut off (B26).
+              if (slot === 'body') { box.min.x = 0; box.max.y = m.geometry.boundingBox.max.y - 0.01; }
               hide.push(box);
             }
           });

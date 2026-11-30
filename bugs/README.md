@@ -38,6 +38,7 @@
 | [B23](B23-crumple-wasd-dead.md) | 29 November 2026, 22:53 | Crumple Crossing: WASD not working | fixed | `f8cfb50` |
 | [B24](B24-shells-drawn-white.md) | 29 November 2026, 23:01 | Humanoid Laboratory: the shells drawn white | fixed | this fix's commit |
 | [B25](B25-update-notice-stays.md) | 29 November 2026, 23:01 | The update notice stayed on the screen | fixed | this fix's commit |
+| [B26](B26-neck-gone-under-top.md) | 30 November 2026, 03:46 | Humanoid Laboratory: the neck disappeared above the top | fixed | this fix's commit |
 
 ---
 By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)

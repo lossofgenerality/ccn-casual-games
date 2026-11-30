@@ -1,0 +1,795 @@
+{
+ "format": "ccng-release-manifest-1",
+ "build": "2026.11.30-0349",
+ "site": "https://lossofgenerality.github.io/ccn-casual-games/",
+ "root": "8c06f367268538ab9e8720abc1c129500b4c0b52f169269186e75c0df7cfc433",
+ "count": 157,
+ "files": [
+  {
+   "path": "games/blockbreaker/blockbreaker-rules.js",
+   "sha256": "89d3a2cd4e442ece9edd4c54da9654b18734342b7ac6e4942a5b0dfbdd7fa616",
+   "bytes": 7330
+  },
+  {
+   "path": "games/blockbreaker/blockbreaker.css",
+   "sha256": "798f5278c998c6b1bc9d0d1a580e934feef1f01f7d40d7014eb35607a68279e8",
+   "bytes": 958
+  },
+  {
+   "path": "games/blockbreaker/blockbreaker.js",
+   "sha256": "9a3d6f3544b498a0527695f836665790ef89d3d8082e2d464eb5c76420cdb19d",
+   "bytes": 11402
+  },
+  {
+   "path": "games/blockbreaker/index.html",
+   "sha256": "f187773e669f75509ea2eeaefda114a31e49fd7c020ab14a13e131e8829a4796",
+   "bytes": 3485
+  },
+  {
+   "path": "games/clownrun/clownrun-rules.js",
+   "sha256": "c63642b1119a64d2c31d487778d6a85eb9199693b48ce47bacaa5765c0ca2f25",
+   "bytes": 10118
+  },
+  {
+   "path": "games/clownrun/clownrun.css",
+   "sha256": "4d7b91f0cfec9200b378afc1e616c52bd52e0202d3369b437b7ee5175c30c71c",
+   "bytes": 1869
+  },
+  {
+   "path": "games/clownrun/clownrun.js",
+   "sha256": "4729a839cccb85e93d3783b910f1733a2a633198ffa001e3e34d596b1373e047",
+   "bytes": 46404
+  },
+  {
+   "path": "games/clownrun/cover-clown.png",
+   "sha256": "735f6c788f759dac9d252ae9d3460b313da921864209665854935742ee223857",
+   "bytes": 42369
+  },
+  {
+   "path": "games/clownrun/index.html",
+   "sha256": "a9ad6eba90cd57f6eaf4175df0fd505672b78cf058d3ac9d52b962bd7a12829f",
+   "bytes": 4964
+  },
+  {
+   "path": "games/crumple/crumple-rules.js",
+   "sha256": "2de1be3e080622fa7d1e08f4735f2a895d03b153d6dbfe93ea58d37760e5e9c8",
+   "bytes": 53144
+  },
+  {
+   "path": "games/crumple/crumple.css",
+   "sha256": "c3d7294e6b39df58f8a3c0642aa373e70934c336a7262e82dc972ebb7fb1c2f6",
+   "bytes": 1965
+  },
+  {
+   "path": "games/crumple/crumple.js",
+   "sha256": "47a064cecca380507f3c340d46ead7a705431c302b1a7ee12b484297b0a9d76a",
+   "bytes": 56658
+  },
+  {
+   "path": "games/crumple/index.html",
+   "sha256": "7ed49a1c55f1c7c0bb54acb6c2ba8a3427b368932ff7d3a2150ae7e38e8ad412",
+   "bytes": 5412
+  },
+  {
+   "path": "games/crumple/models/LICENSE-gazebo-models.txt",
+   "sha256": "776eee6c1a315c1acca92898edb797a9549c71da0e41dcb0eb6864df6301678e",
+   "bytes": 651
+  },
+  {
+   "path": "games/crumple/models/LICENSE-khronos-car-concept.txt",
+   "sha256": "c8041334a99cb48852b2139253cbde5f8ac87e27f124aed51223e0d5bf0080eb",
+   "bytes": 13034
+  },
+  {
+   "path": "games/crumple/models/bus.glb",
+   "sha256": "377ea9beef46ee7271c3dff5f9a7efa7da5755fc3dbae20ea88f4b7d405c2329",
+   "bytes": 268796
+  },
+  {
+   "path": "games/crumple/models/fire-truck.glb",
+   "sha256": "c309a2374bd4b10862ddd1a8956d736c9443a61038af429c0f3d641d77f19c76",
+   "bytes": 603032
+  },
+  {
+   "path": "games/crumple/models/sports-car.glb",
+   "sha256": "d938692d7cbcc24a9ca20bb795e5d5496319d128d63f566fd4d06b816f18e549",
+   "bytes": 2183060
+  },
+  {
+   "path": "games/crumple/models/suv.glb",
+   "sha256": "857142e210d06ec5cddab11545744139fe5374f8bde71ce71d04f86c2ddec4c3",
+   "bytes": 294204
+  },
+  {
+   "path": "games/crumple/monster.js",
+   "sha256": "f975396bb46de5c630f544b2deac019f0ca3841f32be807299a0c6c144f5856e",
+   "bytes": 12809
+  },
+  {
+   "path": "games/crumple/tracks.js",
+   "sha256": "d9e53615ec93dbef6f393839b7c14932c51737ebb4975ebeb8a1faab0bbe1198",
+   "bytes": 17876
+  },
+  {
+   "path": "games/doubles/doubles-rules.js",
+   "sha256": "7b4fe9ee967b3a1923e2cd18b6e5cd2483416dca5bb738993ca9bca4740dc182",
+   "bytes": 3579
+  },
+  {
+   "path": "games/doubles/doubles.css",
+   "sha256": "02cb5b07ebf10c2c1e2b49543df02684b6a7992845e5640c79be0d64df8629c3",
+   "bytes": 1584
+  },
+  {
+   "path": "games/doubles/doubles.js",
+   "sha256": "5e947b318063f3a4efdfdacdbfaf65c678eb58498c745a1bc04911d0efb0ee5d",
+   "bytes": 4914
+  },
+  {
+   "path": "games/doubles/index.html",
+   "sha256": "a6b7659b4d5e5327700f4ea743031700bf0f08418eb26ac1eda0298ea2220163",
+   "bytes": 3225
+  },
+  {
+   "path": "games/fluidmaze/fluidmaze-rules.js",
+   "sha256": "cda644b2725e40ca1c703d74d809a7387b7839e422150ba9d5724cae7832fa83",
+   "bytes": 12658
+  },
+  {
+   "path": "games/fluidmaze/fluidmaze.css",
+   "sha256": "33641f6a98af6f1327c4a3013cd07654dd02bdbf70dc08732b42663da963372c",
+   "bytes": 949
+  },
+  {
+   "path": "games/fluidmaze/fluidmaze.js",
+   "sha256": "123b379c44b7d9fd6917f86e5950f22e0101339cce04dc2b4198e1b3d213f71b",
+   "bytes": 15359
+  },
+  {
+   "path": "games/fluidmaze/index.html",
+   "sha256": "c01410daf7b49823966402fc8e70f109b03318e9ae836f9444421f7488c01fac",
+   "bytes": 3401
+  },
+  {
+   "path": "games/hanoi/hanoi-rules.js",
+   "sha256": "48aea0565aec94c02943531015ebf457986e5b44855ddd87d76993e51d7f1326",
+   "bytes": 5052
+  },
+  {
+   "path": "games/hanoi/hanoi.css",
+   "sha256": "e49bfb394f738f8a757882d6a90b9e514ab55c8fdf1155c7b8a67d8bb9e8809c",
+   "bytes": 1065
+  },
+  {
+   "path": "games/hanoi/hanoi.js",
+   "sha256": "ecce10c2771983fe51e663c8b46991272083e8ad8495a398cc6f5003220b2090",
+   "bytes": 11502
+  },
+  {
+   "path": "games/hanoi/index.html",
+   "sha256": "1a99f89df1f0d8db00d3bbb4135b34ab64c528d32ca14e847a2a7b3a003ff359",
+   "bytes": 3645
+  },
+  {
+   "path": "games/kirakirahop/creatures3d.js",
+   "sha256": "af056f544df9d983df068209e9a0c806be8ebb73bc076d536761beb2f4b01833",
+   "bytes": 8524
+  },
+  {
+   "path": "games/kirakirahop/index.html",
+   "sha256": "8a74a3a43a166f717539e0cc4ed08389b91ea4f24ec6ecb6675c9397c88da3f7",
+   "bytes": 3524
+  },
+  {
+   "path": "games/kirakirahop/kirakirahop-rules.js",
+   "sha256": "12cc67b4daf51131853599e452d8fae4a865ee9ed21f86e51a9d7b2ef1de6b3e",
+   "bytes": 8236
+  },
+  {
+   "path": "games/kirakirahop/kirakirahop.css",
+   "sha256": "812034a47866f5133e067c88487a12d81abeef8d0aef59f3c448508a2498316b",
+   "bytes": 1766
+  },
+  {
+   "path": "games/kirakirahop/kirakirahop.js",
+   "sha256": "8c1b6b6d7b184711eda4c7f9548c1b74d5122120f850c9d10312598e6e91b6a2",
+   "bytes": 27888
+  },
+  {
+   "path": "games/life/index.html",
+   "sha256": "594886dd412489456ec5c406e684f3f3233e2cfe82206c62fc90550156f4a7f6",
+   "bytes": 2938
+  },
+  {
+   "path": "games/life/life-rules.js",
+   "sha256": "07e38c2b466b76bd3d3eebdeb8e5e64bc4a7dc47d5be911992c6f1e4cf620f64",
+   "bytes": 3440
+  },
+  {
+   "path": "games/life/life.css",
+   "sha256": "cce49dc070483f4cd3ce78a1b758e4f03bb1b805fccb43e2dcf282a7693c130e",
+   "bytes": 423
+  },
+  {
+   "path": "games/life/life.js",
+   "sha256": "0712d74db146d04c7eb74203315d4c63c747a21671bba36b2e883823150e74cb",
+   "bytes": 3990
+  },
+  {
+   "path": "games/mines/index.html",
+   "sha256": "db88233071959330b1aacbeb374864c582eaaf31af0d8547f808c3fcdb4ee5b7",
+   "bytes": 3298
+  },
+  {
+   "path": "games/mines/mines-rules.js",
+   "sha256": "ae92846cc16689925c495ce2959811ffdb8350a42a2a32d7bd26fdf9a3ae65a2",
+   "bytes": 5477
+  },
+  {
+   "path": "games/mines/mines.css",
+   "sha256": "142486b422fc71ba7a34ace70ef0e9006c2436fd2c277cc7b740d03eb267df26",
+   "bytes": 1118
+  },
+  {
+   "path": "games/mines/mines.js",
+   "sha256": "5fb65affe40b09a06eae8a518a8b9a28bbd5e750185f16d8a050d71e63190d15",
+   "bytes": 9810
+  },
+  {
+   "path": "games/neonslope/index.html",
+   "sha256": "40b72839c5658bf8ba37ca3fe4fe2bb517fa7d813c350a7df3beb66398c31534",
+   "bytes": 3291
+  },
+  {
+   "path": "games/neonslope/neonslope-rules.js",
+   "sha256": "238af8484dfdec1ecf0c38f45eb9a049902f58f0888f2e3b4c24ced666b202b9",
+   "bytes": 5831
+  },
+  {
+   "path": "games/neonslope/neonslope.css",
+   "sha256": "4cdc13eeb6df28023f56e694d04084f7e86a5696a0e2c4c857dcd45af8633729",
+   "bytes": 952
+  },
+  {
+   "path": "games/neonslope/neonslope.js",
+   "sha256": "36e49a9f7c9d657a2f24096e37e085ed6094281b9a07784ec626d30c2d644aeb",
+   "bytes": 11925
+  },
+  {
+   "path": "games/nonograms/index.html",
+   "sha256": "e10a7f3a20f72a787fb1f78cd7579efe1e6fd9bbc6f09ee1ec04db489d3ed0c3",
+   "bytes": 3164
+  },
+  {
+   "path": "games/nonograms/nonogram-rules.js",
+   "sha256": "19d4daa37e5816390289c32275efaa2eeae486b1717cb7c74ec8e4c3bc43ef3a",
+   "bytes": 2994
+  },
+  {
+   "path": "games/nonograms/nonograms.css",
+   "sha256": "046bcd9aa2839f191877c687b8b4c256815f1f5ef791c5bad879751f52aa8ced",
+   "bytes": 1256
+  },
+  {
+   "path": "games/nonograms/nonograms.js",
+   "sha256": "ae240cb40919e6100a662f51aed121ec75418d8aa67ba989a319e4feeff07b93",
+   "bytes": 6752
+  },
+  {
+   "path": "games/ringtower/index.html",
+   "sha256": "723009b76da750102b41913d9cd336c28fb5ac2adefca3fe368e104cab225311",
+   "bytes": 3226
+  },
+  {
+   "path": "games/ringtower/ringtower-rules.js",
+   "sha256": "92472b65b21018d6e7ee8ab17cfd9c0817b1019b1c7380cceada24626513da03",
+   "bytes": 4834
+  },
+  {
+   "path": "games/ringtower/ringtower.css",
+   "sha256": "4c6e63ac93c26ebe9d7b1d06f28d2ad3b92487737e514f1149cb61838582dbee",
+   "bytes": 656
+  },
+  {
+   "path": "games/ringtower/ringtower.js",
+   "sha256": "15f583d4dfec0b9aaba56640ed0248548291b862433d66b288b0074034ea1d07",
+   "bytes": 10504
+  },
+  {
+   "path": "games/skyflyer/index.html",
+   "sha256": "efd7b84919e0117b8a11acf48e3de7ed805770661e398937a0a1a236cb461aec",
+   "bytes": 3263
+  },
+  {
+   "path": "games/skyflyer/skyflyer-rules.js",
+   "sha256": "f0214ec6d807224be9c2cb12af46915ecd3fe230a488d4829a1bd728dbb3b1c0",
+   "bytes": 5079
+  },
+  {
+   "path": "games/skyflyer/skyflyer.css",
+   "sha256": "646fc19c81ead2ed41282dd545122d73ac8fe2f7ef1a7a1e5962328163b63f31",
+   "bytes": 960
+  },
+  {
+   "path": "games/skyflyer/skyflyer.js",
+   "sha256": "740578313afb7cf90438138278c6121684efdf6ad6891044797a94b113698d58",
+   "bytes": 12702
+  },
+  {
+   "path": "games/skystack/index.html",
+   "sha256": "a77d6ecc30f8abe017406afb4496ea9009da01e20a929f802b283c15edfe98e9",
+   "bytes": 3191
+  },
+  {
+   "path": "games/skystack/skystack-rules.js",
+   "sha256": "353b3bbfd5a6b653a2e9581810d3f6629417154b10a8132209344f0536bca1a2",
+   "bytes": 4629
+  },
+  {
+   "path": "games/skystack/skystack.css",
+   "sha256": "f804ae090a21afbfaad441910dc3728739be9fd93a484c2b033515baf8290627",
+   "bytes": 900
+  },
+  {
+   "path": "games/skystack/skystack.js",
+   "sha256": "6a129e30ff60d9c954f9a3e0b17643690b570ce5be61cb5a1f76a12ed1912f10",
+   "bytes": 9179
+  },
+  {
+   "path": "games/snake/index.html",
+   "sha256": "2fd15c692ca7fa092c685119421d651ca3feb4ed87b50fd3e961f31f643a4590",
+   "bytes": 3128
+  },
+  {
+   "path": "games/snake/snake-rules.js",
+   "sha256": "4b9ffffb17531080f54c13a454cfc63c294a319ad222a1ec739d7d79bc80617d",
+   "bytes": 3854
+  },
+  {
+   "path": "games/snake/snake.css",
+   "sha256": "7d7f4051ad6bae9d2db8e3e7a2f6ec37971f54a3f92f57a9c1736af00bc74f6f",
+   "bytes": 577
+  },
+  {
+   "path": "games/snake/snake.js",
+   "sha256": "9619d65e257a2652b29306f58e27a53103e283db5256469e1edaba8e76319cba",
+   "bytes": 6185
+  },
+  {
+   "path": "games/spiraldrop/index.html",
+   "sha256": "61006194ff796c1bbaf0c9b5ba838cfebd75b786e6bb19c11a3cc8d6f5774395",
+   "bytes": 3433
+  },
+  {
+   "path": "games/spiraldrop/spiraldrop-rules.js",
+   "sha256": "83448c4edc416a9575dcb5ec920194953704d13980df4cb8e612607945a683cf",
+   "bytes": 5751
+  },
+  {
+   "path": "games/spiraldrop/spiraldrop.css",
+   "sha256": "25c095b79e638c908c629ef99fe8b6a7c3f2450784365e103232bbeaf3d89f6f",
+   "bytes": 901
+  },
+  {
+   "path": "games/spiraldrop/spiraldrop.js",
+   "sha256": "dedbeaf3ab65a0cc8be592b4bce8fbe5501c155bf884fd3a9334a6678a045a07",
+   "bytes": 10988
+  },
+  {
+   "path": "games/sudoku/index.html",
+   "sha256": "d0db70d875b8971e1e990ae91cb0659deb6895d3edc7547275b15bfa90bfc95a",
+   "bytes": 3037
+  },
+  {
+   "path": "games/sudoku/sudoku-rules.js",
+   "sha256": "51f0dc07e113e3ed42dcaca81c77b85d460b886f21a909771c832c28364740d1",
+   "bytes": 3413
+  },
+  {
+   "path": "games/sudoku/sudoku.css",
+   "sha256": "c82dd96f5b66621b77f24b5e2bf2eadb69ae7dba1062ba47ba48f3493e238fee",
+   "bytes": 1453
+  },
+  {
+   "path": "games/sudoku/sudoku.js",
+   "sha256": "da74e85d7ac3c78cb966bf0413529e5eb153f1d38ba1b946d814f47c917b2826",
+   "bytes": 7097
+  },
+  {
+   "path": "games/tangram/index.html",
+   "sha256": "9b06d103f9823dd3d4aeff9acdfc9351c9ab6985ee6d007e9a4874eeed719ae6",
+   "bytes": 3403
+  },
+  {
+   "path": "games/tangram/tangram-rules.js",
+   "sha256": "962e8213bdf72389e9c340fd55563a87a037f5fe25f837a998976fac0e70f43b",
+   "bytes": 7163
+  },
+  {
+   "path": "games/tangram/tangram.css",
+   "sha256": "d41ea824e189ce5b2043a5859a5e2b15ca03369ebffc1c737096919070b9e725",
+   "bytes": 662
+  },
+  {
+   "path": "games/tangram/tangram.js",
+   "sha256": "bf549c94b319c5724794809e0bdda6105c63ba1e2bf1492c3e521fe902610a8d",
+   "bytes": 10549
+  },
+  {
+   "path": "games/tiltmaze/index.html",
+   "sha256": "cc9175ce08302a0ad5ec843883642f24fb5ee0c3f468721e33b3998cd4042038",
+   "bytes": 3156
+  },
+  {
+   "path": "games/tiltmaze/tiltmaze-rules.js",
+   "sha256": "a5be8962b87a47da107f3a732bf79c5221a1a825acc2ceb65bc34d2e8a50a8e9",
+   "bytes": 9136
+  },
+  {
+   "path": "games/tiltmaze/tiltmaze.css",
+   "sha256": "b4ac8653687574d6d783224b909e05e00a86b94ec7bf0ce7932fafb3b3d092ba",
+   "bytes": 899
+  },
+  {
+   "path": "games/tiltmaze/tiltmaze.js",
+   "sha256": "2c86cd4ea919e4c889b4ed14fac1d4cf7aa62d4dab8c1e61e6708dee514758a1",
+   "bytes": 11733
+  },
+  {
+   "path": "games/twistcube/twistcube-rules.js",
+   "sha256": "bea55f582123ebd4c465e7baa6a8d4463168ad9248c6844b0c5043735a38a0b8",
+   "bytes": 5338
+  },
+  {
+   "path": "icons/icon-180.png",
+   "sha256": "8f4e38041e75fb98bd03f8f6886ebf90cb2fdddad5d8f6092a9d368e8de07da5",
+   "bytes": 11021
+  },
+  {
+   "path": "icons/icon-192.png",
+   "sha256": "93730c2b23775503b705434bc20c07cbea538d19943eb780855bd54e19a39ee9",
+   "bytes": 11877
+  },
+  {
+   "path": "icons/icon-512.png",
+   "sha256": "10583537d9762793ead9d68b45b0a44d6ed197f563091d8988a0615506a7842a",
+   "bytes": 18159
+  },
+  {
+   "path": "icons/maskable-512.png",
+   "sha256": "85e2e8f90eac4a5996a8e00e38ef060af1835fab19af629c9a1d27b31c2f0145",
+   "bytes": 26507
+  },
+  {
+   "path": "index.html",
+   "sha256": "9821a6a699dc5e8068aabe2aef4263cabfe594a826c027bafac3c3ac73b4c0af",
+   "bytes": 30533
+  },
+  {
+   "path": "kit/ccng.css",
+   "sha256": "b07852c8a405bb33e970c03f8dc525f16471bf73406605ff2858a2ad1e0e8798",
+   "bytes": 9320
+  },
+  {
+   "path": "kit/character-samples.js",
+   "sha256": "0de5084c604578d134fff9f2af951fabfc47aa166f7f1c86b01c80e7d55ba575",
+   "bytes": 5625
+  },
+  {
+   "path": "kit/character-spec.js",
+   "sha256": "87c3e5fb421f740557d6faa5c5bb7e09e566c4c8cee42dfc03530b7fa97737f7",
+   "bytes": 11041
+  },
+  {
+   "path": "kit/character.js",
+   "sha256": "09413d45f379aa4d28df72231b55bb9db83a4210ecc66eed16d3ba605451e894",
+   "bytes": 58515
+  },
+  {
+   "path": "kit/cloth.js",
+   "sha256": "25a97049210e2572367f40ab110d646c72a244a1f6ed53d7aca4790a6a521268",
+   "bytes": 6901
+  },
+  {
+   "path": "kit/config.js",
+   "sha256": "5b17b44f9d5f9b6292e66aa1b9ca5e2f67d0ae2ea5c1034f88410840938a3532",
+   "bytes": 298
+  },
+  {
+   "path": "kit/controls.js",
+   "sha256": "215e9034b71be959fa6dbbd45ba6ff6299b102719d6565c1f9dcd681aa6afc05",
+   "bytes": 4202
+  },
+  {
+   "path": "kit/home.js",
+   "sha256": "bad24a9f6b06504493683c7af7bd9dd05340a04d6e7abaf3d8c62e4ec80c48cd",
+   "bytes": 1651
+  },
+  {
+   "path": "kit/k3d.js",
+   "sha256": "ec65082981da29b4a50759238eb594d9ac373c3bf224f5122bfa4b8f0b182bac",
+   "bytes": 7222
+  },
+  {
+   "path": "kit/kernel.js",
+   "sha256": "0c8ba9dffdc609c608cf4276453e600189aad93e661f0bcd61cace3a5e64738b",
+   "bytes": 2084
+  },
+  {
+   "path": "kit/models/outfits/female_peasant.glb",
+   "sha256": "e8b5c95de51d3a4ef1492927e3aad88098033d7fae9201bc3cc844750cbac005",
+   "bytes": 679604
+  },
+  {
+   "path": "kit/models/outfits/female_ranger.glb",
+   "sha256": "e3e2f61b82256b65aa5f23e7a319105dbb1a7f9b72f321631b1221f9a839e6ee",
+   "bytes": 1991912
+  },
+  {
+   "path": "kit/models/outfits/male_peasant.glb",
+   "sha256": "8565e41eb37c02b89dc9f76c890ae1c1c4aeb109ba1373587e457bfef416a110",
+   "bytes": 697612
+  },
+  {
+   "path": "kit/models/outfits/male_ranger.glb",
+   "sha256": "c3bae1f6f5818ef6c93eba8462583df17f9df2aa6a1dc893b4e0b4096fb8f542",
+   "bytes": 1776188
+  },
+  {
+   "path": "kit/models/outfits/peasant-1.jpg",
+   "sha256": "3c188a5697952fac7414d58acf5611b3f625b7fad904f55c6d0ccebd8d396ed5",
+   "bytes": 99322
+  },
+  {
+   "path": "kit/models/outfits/peasant-2.jpg",
+   "sha256": "8c58df1857c583a20f5ebbfe0ea4a6b8dea2d9c457904fcde7ebd6ac870f53ce",
+   "bytes": 88932
+  },
+  {
+   "path": "kit/models/outfits/peasant-normal.jpg",
+   "sha256": "6bd704d2e2b02f7ed764747c95843630b72b6b1afaf0286bbb96c8f17106563d",
+   "bytes": 168150
+  },
+  {
+   "path": "kit/models/outfits/ranger-1.jpg",
+   "sha256": "0187ffad5d8114503da69eea3bced8ad19f6d9cc59701c413bf97cf8b62fe48b",
+   "bytes": 125093
+  },
+  {
+   "path": "kit/models/outfits/ranger-3.jpg",
+   "sha256": "bd6af8e2d66e3227119c6f9283b051072e247f79f462853cc3ba74586de0493d",
+   "bytes": 109005
+  },
+  {
+   "path": "kit/models/outfits/ranger-normal.jpg",
+   "sha256": "6e2e0fbc8418720f50e7e4e0e61b0f252e4aea1d10865e0e9fb7249e0786af21",
+   "bytes": 187578
+  },
+  {
+   "path": "kit/models/outfits/regular-female-skin.jpg",
+   "sha256": "3865d5ada88a75e0a96996f6c28987c5af3a25dce221905936bb372768639495",
+   "bytes": 55452
+  },
+  {
+   "path": "kit/models/outfits/regular-male-skin.jpg",
+   "sha256": "11fa531529b170ee15751e33d54fa271bafe271b54984e450767105fa02bb3ec",
+   "bytes": 53268
+  },
+  {
+   "path": "kit/models/shell-female.glb",
+   "sha256": "7ad23dda5bfe7d1a92ac47271c610de2ae00b501cf6be64d3dba0e844e3ee380",
+   "bytes": 1284036
+  },
+  {
+   "path": "kit/models/shell-male.glb",
+   "sha256": "465522f9f35dd316c0bb19be1f879d95b630b79b9fc49d511fe3c898c225d7ce",
+   "bytes": 1017660
+  },
+  {
+   "path": "kit/models/shell-motions.json",
+   "sha256": "7d2c704a27854752b82a24213fe8869fe91904f94a276ce3fb5e852035207805",
+   "bytes": 1488690
+  },
+  {
+   "path": "kit/models/xbot.glb",
+   "sha256": "002f8d269de68e5dce3d25195caf390d1aa359bbfaae3fcf4c8dc78ec36c3ba5",
+   "bytes": 2930032
+  },
+  {
+   "path": "kit/play-common.js",
+   "sha256": "d07d1ca028fb29df53a3db8089ef6b5f3b611e16053852b71a7c5ee9e173657d",
+   "bytes": 3912
+  },
+  {
+   "path": "kit/player.js",
+   "sha256": "9331fc887bbd79a168c1da5647b23f20dec6a0c98543dfded9947cecbc9204ac",
+   "bytes": 2330
+  },
+  {
+   "path": "kit/playmode.js",
+   "sha256": "b9153b326f96941ea7ae0612664e8176d2c6ddfd0b79ea15eca9eb68e1028bd7",
+   "bytes": 5146
+  },
+  {
+   "path": "kit/puzzles.js",
+   "sha256": "b20880a8ab7a95ada5199d61f592dc08c295c1079f38167aa54635efa9939c1d",
+   "bytes": 2303
+  },
+  {
+   "path": "kit/queue.js",
+   "sha256": "648d701390130e04c3962b0bf9aeb043a20f588fc6cf0fbec63cf628c073da09",
+   "bytes": 3526
+  },
+  {
+   "path": "kit/ragdoll.js",
+   "sha256": "e3f1af736666956dcaf55b5ad176f219171d2fd1733b779b3257b84b6be9b0c0",
+   "bytes": 11889
+  },
+  {
+   "path": "kit/ranking.js",
+   "sha256": "e4265218ab17404be691b467b86cc390ea5b47c1e6b9acbb494065f1fd4a9f95",
+   "bytes": 1623
+  },
+  {
+   "path": "kit/rng.js",
+   "sha256": "c17a7ffbb4858b291282f4036cbdacc59c923e4caac1dbbf77dc8872032c7965",
+   "bytes": 1240
+  },
+  {
+   "path": "kit/rounds.js",
+   "sha256": "bb09d1c915712ad4063c800bb4d0bad96929f52422ce35d07d52f5ccde5aa6ec",
+   "bytes": 1752
+  },
+  {
+   "path": "kit/safety-page.js",
+   "sha256": "8b37a2e4672059b611b62b77f62e6d2d875f1466d5086cd1ec13296b97be5760",
+   "bytes": 167
+  },
+  {
+   "path": "kit/session-audit.js",
+   "sha256": "e2c06cb3e09ed860aa8b6c64a5052c420a6c499700e890977b37ce90dec80620",
+   "bytes": 13581
+  },
+  {
+   "path": "kit/sound.js",
+   "sha256": "593ef6f4adab1d104f0173a91383f8d40b015f41582d70109b0ae52c71ca27d4",
+   "bytes": 9097
+  },
+  {
+   "path": "kit/starter.js",
+   "sha256": "e61378f3ac6d7ebef1c363914e681878d2ec50e858c82bd8f494ec5ecc404ccf",
+   "bytes": 2436
+  },
+  {
+   "path": "kit/three/GLTFLoader.min.js",
+   "sha256": "0af21585dedcac18f75bfb8d3811b37ed477069a657bde1c54effb4549d7619b",
+   "bytes": 46733
+  },
+  {
+   "path": "kit/three/LICENSE",
+   "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
+   "bytes": 1081
+  },
+  {
+   "path": "kit/three/README.md",
+   "sha256": "ecfe398f06460aabf7b8a2bd2f10552c5f86f8f5d4a0890023d11c6fc1deb85b",
+   "bytes": 993
+  },
+  {
+   "path": "kit/three/addons/exporters/GLTFExporter.js",
+   "sha256": "d766b04f233fa8bc72bfaebacaac5ecb832c30ca3695ce8d84bbb7dccccdc842",
+   "bytes": 93570
+  },
+  {
+   "path": "kit/three/addons/loaders/GLTFLoader.js",
+   "sha256": "131c0f78c01d19368ae495caa65b3adaa10487810a36a05bb5901b769a35ac16",
+   "bytes": 117570
+  },
+  {
+   "path": "kit/three/addons/utils/BufferGeometryUtils.js",
+   "sha256": "9fb63427ce6641fa14fd0baff9cc4d1b5f9c3d85fd084bf2e90e803c44ec1797",
+   "bytes": 37712
+  },
+  {
+   "path": "kit/three/addons/utils/SkeletonUtils.js",
+   "sha256": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f",
+   "bytes": 11535
+  },
+  {
+   "path": "kit/three/three.module.min.js",
+   "sha256": "fba62dfd6f0cdf58c9647d9cfe6e83cec5cf98eb24a7677ad116f4c0fca33902",
+   "bytes": 742188
+  },
+  {
+   "path": "kit/ui.js",
+   "sha256": "d9baac59d558fa57ea0144303de17a7adee868a5a5b2fc434a467c3c3f4e57bf",
+   "bytes": 3745
+  },
+  {
+   "path": "kit/update.js",
+   "sha256": "6adde7e5a1b5964f600a0c5ceaf4966247af719f519442042e86e18593bc2602",
+   "bytes": 8735
+  },
+  {
+   "path": "kit/version.js",
+   "sha256": "0d4b5411cda8039c5ea7a0c7068aa50fab886c923d87b466e6d65921bbef868c",
+   "bytes": 390
+  },
+  {
+   "path": "labs/hillwalk/index.html",
+   "sha256": "3391e67ec807b8cc9711d4837bb20bbbccaa1160bdd3b93bf807ebbc0da5eeba",
+   "bytes": 28929
+  },
+  {
+   "path": "labs/hillwalk/models/RobotExpressive.glb",
+   "sha256": "047f5e5fb3bb6d378bd1df16ca6137f2a596c99b3a1b5690b4020c05aaf6f319",
+   "bytes": 463988
+  },
+  {
+   "path": "labs/hillwalk/models/Soldier.glb",
+   "sha256": "dfb230fc1f942f259dd00281a1186953ad602fc5d69067ce63e24b2aa439736b",
+   "bytes": 2160468
+  },
+  {
+   "path": "labs/hillwalk/models/Xbot.glb",
+   "sha256": "002f8d269de68e5dce3d25195caf390d1aa359bbfaae3fcf4c8dc78ec36c3ba5",
+   "bytes": 2930032
+  },
+  {
+   "path": "learn/torus/index.html",
+   "sha256": "fc5dc14a197b6052b5657c989430342563f890a24bc164fc12016e71c7402f6c",
+   "bytes": 17682
+  },
+  {
+   "path": "learn/torus/torus.css",
+   "sha256": "e313bbe89fed54f6e8840439570061a089c28bfc22061bbaccd4a7fa06f96015",
+   "bytes": 2254
+  },
+  {
+   "path": "learn/torus/torus.js",
+   "sha256": "cb53b8515af7b6a543db0da8c9c9102bf6f5435140af78ccfb84fcbebe241109",
+   "bytes": 13970
+  },
+  {
+   "path": "manifest.webmanifest",
+   "sha256": "94097d5ac6e6431f783572285319e93de59ddc3c31194a89c7524c0b869c3498",
+   "bytes": 607
+  },
+  {
+   "path": "package.json",
+   "sha256": "89c47db7851f89caec72da4f215ebc21cf1e294aeef3b45d2583562d846ab035",
+   "bytes": 33
+  },
+  {
+   "path": "ranking.html",
+   "sha256": "6f0d44104183e8f35192193f9c998c5f8af56cf2c82af672904299e9fea9782a",
+   "bytes": 1344
+  },
+  {
+   "path": "safety.html",
+   "sha256": "c83e5c67723f07f9fec0ddf6b5236f9bb9743e4cc1e1cc8e5755ed475fcb11f2",
+   "bytes": 3502
+  },
+  {
+   "path": "studio/index.html",
+   "sha256": "25e84934cf40d509080cb2634b95613d9ac594b955c7da65dca5702234c75ff2",
+   "bytes": 7384
+  },
+  {
+   "path": "studio/studio.css",
+   "sha256": "43fdc38ed051c0c05704f1ec7147ac6861cf8d83904f6af16e08ac5fab2eedff",
+   "bytes": 3558
+  },
+  {
+   "path": "studio/studio.js",
+   "sha256": "e266c6d109f9476f1a706ad81b008d2e3c32968b5477c6449d7ce5f27d87a022",
+   "bytes": 32012
+  },
+  {
+   "path": "sw.js",
+   "sha256": "8c2c91d80084e1624aaef0de7958475d539c0194eadd7b14c8d212f87f1af676",
+   "bytes": 6712
+  }
+ ],
+ "about": "SHA-256 of every file the site serves for this build; root = Merkle root as described in tools/release_manifest.mjs. © Computational Classnotes · CC BY-NC-SA 4.0"
+}
