@@ -110,8 +110,12 @@ async function fromVRM(rec) {
   const extra = addMissing(raw, model, H), bone = (r) => extra[r] || raw(r);
   return { kind: 'vrm', name: rec.name || licence.name, model, mixerRoot: vrm.scene, height: H, clips: await vrmClips(vrm), bone, vrm, licence,
     resize(k) { scaleVRM(vrm, model, model.scale.x * k); },
-    /** after the game's mixer: the normalised bones onto the skin's bones, and the file's constraints and expressions. Its spring
-     *  bones (swaying hair and cloth) are left at rest in a game: carried round the donut at a fraction of its size they were
-     *  flung out like spines. */
-    tick() { vrm.humanoid.update(); vrm.nodeConstraintManager?.update(); vrm.expressionManager?.update(); } };
+    /** after the game's mixer: everything a VRM does each frame (vrm.update) but its spring bones: the normalised bones onto the
+     *  skin's bones, the eyes, the expressions, the constraints, and the materials' own step (B30: without it, MToon parts cut out
+     *  of a picture, such as a hair ornament, were drawn with their see-through part black). The spring bones (swaying hair and
+     *  cloth) are left at rest in a game: carried round the donut at a fraction of its size they were flung out like spines. */
+    tick(dt) {
+      vrm.humanoid.update(); vrm.lookAt?.update(dt); vrm.expressionManager?.update(); vrm.nodeConstraintManager?.update();
+      vrm.materials?.forEach((m) => m.update?.(dt));
+    } };
 }

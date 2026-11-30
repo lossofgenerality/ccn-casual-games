@@ -9,6 +9,7 @@
 5. **Fix:** a VRM's size is now set by `scaleVRM(vrm, holder, k)`, which scales the outline widths with the figure. A game asks `loadMyCharacter({ height })` for the size it wants, and the outlines come in step. The laboratory does the same with the height slider.
 6. **Checked by:** Alicia Solid (VRM 0.x, outlined) at the game's size, before and after: the outlines back to their drawn width and the mouth's and collar's dark blobs gone; run, jumped and stood dizzy in Clown Run with the security policy on. Spec tests (303) and the audit pass. The owner's own character is to be checked by the owner, on the live site.
 7. **Commit:** this fix's commit.
+8. **Not the whole story:** the ornament stayed black after this fix; its own cause, the materials' step left out of a game's update, is B30. The outline fix stands.
 
 ---
 By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)
