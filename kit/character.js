@@ -43,6 +43,22 @@ const XBOT_BOX = { head: [[-0.088, 1.5395, -0.1206], [0.088, 1.806, 0.1279]], ch
   hips: [[-0.1699, 0.8569, -0.1437], [0.1699, 1.0944, 0.1309]], foot: [[0.033, -0.0032, -0.0728], [0.1449, 0.1019, 0.177]], hand: [[0.7066, 1.4051, -0.1037], [0.8052, 1.4711, -0.0049]] };
 const XBOT_EYES = new THREE.Vector3(0, 1.694, 0.106);   // between the mannequin's eyes
 const loaded = {};
+// ---- the CC0 outfits (Quaternius, Modular Character Outfits - Fantasy, Standard): each family's parts in one .glb, its pictures
+// shared and loaded once. A part is known by its mesh's name; its slot by the part of the name.
+const OUTFIT_DIR = new URL('./models/outfits/', import.meta.url).href;
+const SLOT_OF = (name) => (/Head_Hood/.test(name) ? 'hood' : /Acc_Pauldron/.test(name) ? 'shoulder' : /_Arms/.test(name) ? 'arms'
+  : /_Legs/.test(name) ? 'legs' : /_Feet/.test(name) ? 'feet' : /_Body/.test(name) ? 'body' : null);
+const outfitFiles = {}, textures = {};
+function loadOutfit(gender, family) {
+  const key = gender + '_' + family;
+  if (!outfitFiles[key]) outfitFiles[key] = new Promise((ok, fail) => new GLTFLoader().load(OUTFIT_DIR + key + '.glb', ok, undefined, fail));
+  return outfitFiles[key];
+}
+function loadTexture(file, colour = true) {
+  if (!textures[file]) textures[file] = new Promise((ok, fail) => new THREE.TextureLoader().load(OUTFIT_DIR + file, (t) => {
+    t.flipY = false; if (colour) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; ok(t); }, undefined, fail));
+  return textures[file];
+}
 /** A base, loaded once and shared (each character is a clone of it): { name, gltf, clips: {motion: AnimationClip}, height }. */
 export function loadBase(name = 'xbot') {
   if (typeof name === 'string' && name.includes('/')) name = 'xbot';     // an old call with the mannequin's address
@@ -192,11 +208,13 @@ function toneTexture(map, tone) {
  *  tone: the texture's skin is multiplied by the chosen tone over the texture's own average tone; dark, grey parts (the underwear,
  *  the lips' line) are left. In toon style the same map on a toon material. */
 const SHELL_SKIN = new THREE.Color('#c98e66');
-function shellMaterial(orig, style, n, body) {
+function shellMaterial(orig, style, n, body, hide = false) {
   const U = {
     ccA: { value: Array.from({ length: n }, () => new THREE.Vector3()) }, ccU: { value: Array.from({ length: n }, () => new THREE.Vector3(0, 1, 0)) },
     ccF: { value: new Array(n).fill(1) }, ccL: { value: new Array(n).fill(1) }, ccN: { value: new Array(n).fill(0) }, ccX: { value: new Array(n).fill(1) },
     cTone: { value: new THREE.Color(1, 1, 1) },
+    // the boxes (in the skin's rest space, |x| for the sides) under which the shell's skin is hidden by an outfit's parts
+    hMin: { value: Array.from({ length: 6 }, () => new THREE.Vector3(9, 9, 9)) }, hMax: { value: Array.from({ length: 6 }, () => new THREE.Vector3(-9, -9, -9)) },
   };
   const m = style === 'toon'
     ? new THREE.MeshToonMaterial({ map: orig.map, normalMap: orig.normalMap, color: orig.color, gradientMap: toonRamp(), transparent: orig.transparent, alphaTest: orig.alphaTest, side: orig.side })
@@ -208,8 +226,11 @@ function shellMaterial(orig, style, n, body) {
   { vec3 c = diffuseColor.rgb; float sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)); float lum = dot(c, vec3(0.3, 0.59, 0.11));
     float skin = smoothstep(0.05, 0.12, sat) * smoothstep(0.06, 0.16, lum);
     diffuseColor.rgb = mix(c, clamp(c * cTone, 0.0, 1.0), skin); }`);
+    if (hide) sh.fragmentShader = 'varying vec3 vRest; uniform vec3 hMin[6]; uniform vec3 hMax[6];\n' + sh.fragmentShader.replace('void main() {', `void main() {
+  { vec3 q = vec3(abs(vRest.x), vRest.y, vRest.z);
+    for (int i = 0; i < 6; i++) if (all(greaterThanEqual(q, hMin[i])) && all(lessThanEqual(q, hMax[i]))) discard; }`);
   };
-  m.customProgramCacheKey = () => 'ccn-shell-' + style + '-' + n + (body ? '-body' : '');
+  m.customProgramCacheKey = () => 'ccn-shell-' + style + '-' + n + (body ? '-body' : '') + (hide ? '-hide' : '');
   m.userData.U = U;
   return m;
 }
@@ -282,18 +303,70 @@ export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
     return { p: out, k: (k[0] + k[1] + k[2]) / 3 };
   }
 
+  /** Each skinned mesh's bones' places at rest, in its own skin space (the outfits' parts have skeletons of their own order). */
+  const restOf = (mesh) => { const sk = mesh.skeleton, bi = new THREE.Matrix4().copy(mesh.bindMatrix).invert();
+    return sk.bones.map((b, i) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(bi).multiply(new THREE.Matrix4().copy(sk.boneInverses[i]).invert()))); };
+  const idxIn = (mesh, role) => mesh.skeleton.bones.indexOf(bones[role]);
+  function setupMorph(mesh, U) {
+    const at = restOf(mesh);
+    for (const [name, c] of Object.entries(AXIS_CHILD)) {
+      const i = idxIn(mesh, name), j = idxIn(mesh, c); if (i < 0 || j < 0) continue;
+      U.ccA.value[i].copy(at[i]); U.ccU.value[i].copy(at[j]).sub(at[i]).normalize(); U.ccN.value[i] = at[j].distanceTo(at[i]);
+    }
+  }
+  function materialFor(mesh) {
+    const m = painted ? paintedMaterial(styleNow, n)
+      : shellMaterial(originals.get(mesh), styleNow, mesh.skeleton.bones.length, mesh === bodyMesh || mesh.userData.skin, mesh === bodyMesh);
+    setupMorph(mesh, m.userData.U); m.userData.mesh = mesh; mesh.material = m; materials.set(mesh, m); return m;
+  }
   function buildMaterials() {
     for (const m of materials.values()) m.dispose();
     materials = new Map();
-    for (const mesh of meshes) {
-      const m = painted ? paintedMaterial(styleNow, n) : shellMaterial(originals.get(mesh), styleNow, n, mesh === bodyMesh);
-      const U = m.userData.U;
-      for (const [name, c] of Object.entries(AXIS_CHILD)) {
-        const i = idx(name), j = idx(c); if (i < 0 || j < 0) continue;
-        U.ccA.value[i].copy(restAt[i]); U.ccU.value[i].copy(restAt[j]).sub(restAt[i]).normalize(); U.ccN.value[i] = restAt[j].distanceTo(restAt[i]);
-      }
-      mesh.material = m; materials.set(mesh, m);
-    }
+    for (const mesh of meshes) materialFor(mesh);
+    for (const mesh of worn) materialFor(mesh);
+  }
+
+  // ---- 5. outfits on a shell: each worn part is bound to the shell's own bones (by name), keeping the part's own bind, so it moves,
+  // animates and takes the sculpting with the body; the shell's skin under it is hidden (boxes measured from the parts, a little
+  // widened, sides by |x|; the arms' box starts beyond the shoulders, so the chest is not hidden by sleeves alone).
+  let worn = [], hide = [], dressing = Promise.resolve(), wearKey = '';
+  const FAR_MIN = new THREE.Vector3(9, 9, 9), FAR_MAX = new THREE.Vector3(-9, -9, -9);
+  const gender = asset.name === 'shell-male' ? 'male' : 'female';
+  const SLOT_PAD = { body: 0.025, arms: 0.025, legs: 0.025, feet: 0.02 };
+  function undress() { for (const m of worn) { m.removeFromParent(); materials.get(m)?.dispose(); materials.delete(m); m.geometry.dispose(); } worn = []; hide = []; }
+  function dress(s) {
+    if (painted) return dressing;
+    const key = JSON.stringify(s.wear); if (key === wearKey) return dressing; wearKey = key;
+    const want = Object.entries(s.wear).filter(([, v]) => v !== 'none');
+    dressing = Promise.all(want.map(([slot, v]) => { const [family, look] = v.split('-');
+      return Promise.all([loadOutfit(gender, family), loadTexture(`${family}-${look}.jpg`), loadTexture(`${family}-normal.jpg`, false), loadTexture(`regular-${gender}-skin.jpg`)])
+        .then(([g, map, normalMap, skinMap]) => ({ slot, g, map, normalMap, skinMap })); }))
+      .then((parts) => {
+        if (wearKey !== key) return;                // changed again meanwhile
+        undress();
+        for (const { slot, g, map, normalMap, skinMap } of parts) {
+          g.scene.traverse((o) => {
+            if (!o.isSkinnedMesh || SLOT_OF(o.name) !== slot && SLOT_OF(o.parent?.name || '') !== slot) return;
+            const skinPart = /Regular/.test(o.material.name);
+            const mat = new THREE.MeshStandardMaterial({ map: skinPart ? skinMap : map, normalMap: skinPart ? null : normalMap, roughness: 0.8, metalness: 0, side: THREE.DoubleSide });
+            mat.name = o.material.name;
+            const sk = new THREE.Skeleton(o.skeleton.bones.map((b) => byName[b.name]), o.skeleton.boneInverses.map((m) => m.clone()));
+            if (sk.bones.some((b) => !b)) return;
+            const m = new THREE.SkinnedMesh(o.geometry.clone(), mat); m.name = o.name; m.frustumCulled = false; m.userData.skin = skinPart; m.userData.slot = slot;
+            bodyMesh.parent.add(m); m.bind(sk, bodyMesh.bindMatrix);
+            originals.set(m, mat); worn.push(m); materialFor(m);
+            if (SLOT_PAD[slot] !== undefined) {
+              m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox.clone().expandByScalar(SLOT_PAD[slot]);
+              const box = { min: new THREE.Vector3(Math.max(0, slot === 'arms' ? 0.2 : b.min.x), b.min.y, b.min.z), max: new THREE.Vector3(Math.max(-b.min.x, b.max.x), b.max.y, b.max.z) };
+              if (slot === 'body') box.min.x = 0;
+              hide.push(box);
+            }
+          });
+        }
+        hide = hide.slice(0, 6);
+        paint(cur);
+      });
+    return dressing;
   }
 
   /** A thing made at its rest-pose place in the skin's space (metres), fixed to a bone so that it moves with it.
@@ -440,15 +513,17 @@ export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
 
   /** 3. the uniforms of the painted material, from the description. */
   function paint(s) {
-    for (const m of materials.values()) paintOne(m.userData.U, s);
+    for (const m of materials.values()) paintOne(m.userData.U, s, m.userData.mesh);
   }
-  function paintOne(U, s) {
+  function paintOne(U, s, mesh) {
     const C = s.colours;
-    if (!painted) {    // a shell: the skin tone, and the thickness and lengths
+    if (!painted) {    // a shell, or an outfit's part: the skin tone, and the thickness and lengths
       U.cTone.value.set(C.skin).multiply(new THREE.Color(1 / SHELL_SKIN.r, 1 / SHELL_SKIN.g, 1 / SHELL_SKIN.b));
-      for (const [name, f] of Object.entries(GIRTH)) { const i = idx(name); if (i >= 0) U.ccF.value[i] = f(s.body); }
-      for (const [name, f] of Object.entries(SEGMENT)) { const i = idx(name); if (i >= 0) U.ccL.value[i] = f(s.body); }
-      for (const [name, f] of Object.entries(WIDTH)) { const i = idx(name); if (i >= 0) U.ccX.value[i] = f(s.body); }
+      const ix = (r) => idxIn(mesh, r);
+      for (const [name, f] of Object.entries(GIRTH)) { const i = ix(name); if (i >= 0) U.ccF.value[i] = f(s.body); }
+      for (const [name, f] of Object.entries(SEGMENT)) { const i = ix(name); if (i >= 0) U.ccL.value[i] = f(s.body); }
+      for (const [name, f] of Object.entries(WIDTH)) { const i = ix(name); if (i >= 0) U.ccX.value[i] = f(s.body); }
+      if (mesh === bodyMesh) for (let k = 0; k < 6; k++) { U.hMin.value[k].copy(hide[k]?.min ?? FAR_MIN); U.hMax.value[k].copy(hide[k]?.max ?? FAR_MAX); }
       return;
     }
     U.cSkin.value.set(C.skin); U.cEyes.value.set(C.eyes); U.cBrows.value.set(C.brows); U.cLips.value.set(C.lips); U.cHair.value.set(C.hair);
@@ -515,6 +590,7 @@ export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
       const key = (x) => JSON.stringify([x.hair, x.hat, x.glasses, x.neckwear, x.back, x.shoes, x.gloves, x.bottom.style, x.face.nose, x.face.eyeSize, x.colours]);
       if (!thingsList.length || key(was) !== key(s)) buildThings(s);
       if (was.motion !== s.motion || !current) api.setMotion(s.motion);
+      dress(s);
     },
     /** 'standard' (shaded) or 'toon' (flat bands of light, for the 2D look). */
     setStyle(st) { if (st === styleNow) return; styleNow = st; buildMaterials(); paint(cur); buildThings(cur); },
@@ -537,6 +613,8 @@ export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
     update(dt) { if (current) runMixer(current.paused ? 0 : dt); else toRest(); shape(); stepCape(dt); },
     /** The figure's height now, in metres (root scale included). */
     base: asset.name, exportable: !!conf.exportable, baseHeight: asset.height,
+    /** A promise kept when the outfit asked for last is worn (its parts load once, on first use). */
+    get dressed() { return dressing; },
     height() { return asset.height * cur.body.height * (1 + (cur.body.legs - 1) * 0.49 + (cur.body.torso - 1) * 0.199 + (cur.body.neck - 1) * 0.053 + (cur.body.head - 1) * 0.116); },
     /**
      * The character as a .glb file (an ArrayBuffer), for any engine: the shells only (CC0; the mannequin may not be given out).
@@ -548,10 +626,25 @@ export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
     async exportGLB() {
       if (!conf.exportable) throw new Error('This base may not be exported (only the shells, which are CC0).');
       const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
+      await dressing;                                  // the outfit asked for, worn
       const copy = SkeletonUtils.clone(gltf.scene), holder = new THREE.Group(); holder.name = cur.name || 'CCN character'; holder.add(copy);
       const meshes2 = []; copy.traverse((o) => { if (o.isSkinnedMesh) meshes2.push(o); });
       meshes2.sort((a2, b2) => b2.geometry.attributes.position.count - a2.geometry.attributes.position.count);
       const skel2 = meshes2[0].skeleton, by2 = new Map(skel2.bones.map((b2) => [b2.name, b2]));
+      // the pairs to bake: each of the shell's skins, and each worn part of an outfit, bound to the copy's bones
+      const pairs = meshes2.map((m2, mi) => [meshes[mi], m2]);
+      for (const live of worn) {
+        const sk = new THREE.Skeleton(live.skeleton.bones.map((bn) => by2.get(bn.name)), live.skeleton.boneInverses.map((mx) => mx.clone()));
+        const m2 = new THREE.SkinnedMesh(live.geometry, live.material); m2.name = live.name;
+        meshes2[0].parent.add(m2); m2.bind(sk, live.bindMatrix); pairs.push([live, m2]);
+      }
+      // the shell's skin under the outfit is left out of the file (its triangles inside the hidden boxes)
+      if (hide.length) {
+        const g0 = meshes2[0].geometry = meshes2[0].geometry.clone(), P0 = g0.attributes.position, idx0 = g0.index;
+        const inside = (i) => { const x = Math.abs(P0.getX(i)), y = P0.getY(i), z = P0.getZ(i); return hide.some((h) => x >= h.min.x && x <= h.max.x && y >= h.min.y && y <= h.max.y && z >= h.min.z && z <= h.max.z); };
+        const keep = []; for (let t = 0; t < idx0.count; t += 3) { const a = idx0.getX(t), b2 = idx0.getX(t + 1), c = idx0.getX(t + 2); if (!(inside(a) && inside(b2) && inside(c))) keep.push(a, b2, c); }
+        g0.setIndex(keep);
+      }
       // the rest skeleton with the lengths and the head's size
       const b = cur.body;
       for (const [bone, u, f] of lengths) { const t = by2.get(bone.name), k = f(b); if (!u) t.position.multiplyScalar(k); else t.position.addScaledVector(u, t.position.dot(u) * (k - 1)); }
@@ -560,9 +653,9 @@ export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
       copy.updateMatrixWorld(true);
       // each skin: moved as the shader moves it, then carried by the new rest skeleton
       const v = new THREE.Vector3(), w = new THREE.Vector3(), nrm = new THREE.Vector3(), r = new THREE.Vector3(), d = new THREE.Vector3();
-      meshes2.forEach((m2, mi) => {
-        const live = meshes[mi], U = materials.get(live).userData.U;
-        const g = m2.geometry = m2.geometry.clone(), P = g.attributes.position, N = g.attributes.normal, I = g.attributes.skinIndex, W = g.attributes.skinWeight;
+      for (const [live, m2] of pairs) {
+        const U = materials.get(live).userData.U;
+        const g = m2.geometry = (m2 === meshes2[0] && hide.length) ? m2.geometry : m2.geometry.clone(), P = g.attributes.position, N = g.attributes.normal, I = g.attributes.skinIndex, W = g.attributes.skinWeight;
         for (let i = 0; i < P.count; i++) {
           v.fromBufferAttribute(P, i); d.set(0, 0, 0);
           for (let k2 = 0; k2 < 4; k2++) {
@@ -577,9 +670,10 @@ export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
           if (N) { nrm.sub(v).normalize(); N.setXYZ(i, nrm.x, nrm.y, nrm.z); }
         }
         P.needsUpdate = true; if (N) N.needsUpdate = true; g.computeBoundingBox(); g.computeBoundingSphere();
-        const mat = originals.get(live).clone(); if (live === bodyMesh && mat.map) mat.map = toneTexture(mat.map, U.cTone.value); m2.material = mat;
-      });
+        const mat = originals.get(live).clone(); if ((live === bodyMesh || live.userData.skin) && mat.map) mat.map = toneTexture(mat.map, U.cTone.value); m2.material = mat;
+      }
       skel2.calculateInverses(); for (const m2 of meshes2) m2.bind(skel2, m2.matrixWorld);
+      for (const [live, m2] of pairs) if (!meshes.includes(live)) { m2.skeleton.calculateInverses(); m2.bind(m2.skeleton, m2.matrixWorld); }
       // the accessories, on the same bones, where they are on the character
       for (const t of thingsList) {
         const target = by2.get(t.parent.name); if (!target) continue;
@@ -596,8 +690,8 @@ export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
       });
       return new GLTFExporter().parseAsync(holder, { binary: true, animations: clips });
     },
-    dispose() { clearThings(); for (const m of materials.values()) m.dispose(); mixer.stopAllAction(); root.removeFromParent(); },
+    dispose() { undress(); clearThings(); for (const m of materials.values()) m.dispose(); mixer.stopAllAction(); root.removeFromParent(); },
   };
-  buildMaterials(); cur = normalise(spec); paint(cur); buildThings(cur); api.setMotion(cur.motion); api.update(0);
+  buildMaterials(); cur = normalise(spec); paint(cur); buildThings(cur); api.setMotion(cur.motion); dress(cur); api.update(0);
   return api;
 }

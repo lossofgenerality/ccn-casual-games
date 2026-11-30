@@ -4,7 +4,7 @@
 // © Computational Classnotes · CC BY-NC-SA 4.0
 import * as THREE from 'three';
 import { el, footer, offlineReady } from '../kit/ui.js';
-import { BODY, CHOICES, COLOURS, POSE_BONES, MOTIONS_OF, PAINTED, blank, normalise, toText, fromText, random, same } from '../kit/character-spec.js';
+import { BODY, CHOICES, COLOURS, POSE_BONES, MOTIONS_OF, PAINTED, WEAR_SLOTS, blank, normalise, toText, fromText, random, same } from '../kit/character-spec.js';
 import { SAMPLES } from '../kit/character-samples.js';
 import { loadBase, makeCharacter } from '../kit/character.js';
 
@@ -157,7 +157,7 @@ function buildControls() {
   bs.append(el('p', { class: 'small muted wide' }, painted
     ? 'The mannequin: body, clothes, face and accessories are all made here.'
     : 'A shell: a plain human body with its own face (kept as it is). Here: the body and the accessories; the skin tone too.'));
-  for (const id of ['clothes-sec']) $(id).hidden = !painted;
+  $('clothes-sec').hidden = false;
   glbState();
   $('face-sum').textContent = painted ? 'Skin and face' : 'Skin';
   const body = $('body'); body.replaceChildren();
@@ -179,6 +179,17 @@ function buildControls() {
   choice(h, 'Hair', CHOICES.hair, (s) => s.hair, (d, v) => { d.hair = v; }); colour(h, 'Hair colour', 'hair', ['#17120e', '#3a2414', '#7b4a1e', '#b5651d', '#d8a24a', '#ff8a00', '#e8e2d6', '#ffffff', ...BOLD.slice(0, 10)]);
   choice(h, 'Hat', CHOICES.hat, (s) => s.hat, (d, v) => { d.hat = v; }); colour(h, 'Hat colour', 'hat');
   const c = $('clothes-ctl'); c.replaceChildren();
+  if (!painted) {
+    // a shell: the CC0 outfits, whole or part by part (the hood and the pauldron are the Ranger's only)
+    const whole = { none: 'None', 'peasant-1': 'Peasant', 'peasant-2': 'Peasant, second colours', 'ranger-1': 'Ranger', 'ranger-3': 'Ranger, third colours' };
+    choice(c, 'Whole outfit', whole, (s) => { const v = Object.values(s.wear).filter((x) => x !== 'none'); return v.length && v.every((x) => x === v[0]) && ['body', 'arms', 'legs', 'feet'].every((k) => s.wear[k] === v[0]) ? v[0] : (v.length ? '' : 'none'); },
+      (d, v) => { for (const [k] of WEAR_SLOTS) d.wear[k] = (k === 'hood' || k === 'shoulder') ? (v.startsWith('ranger') ? v : 'none') : v; });
+    for (const [slot, words] of WEAR_SLOTS) {
+      const list = (slot === 'hood' || slot === 'shoulder') ? { none: 'None', 'ranger-1': 'Ranger', 'ranger-3': 'Ranger, third colours' } : CHOICES.wear;
+      choice(c, words, list, (s) => s.wear[slot], (d, v) => { d.wear[slot] = v; });
+    }
+    c.append(el('p', { class: 'small muted wide' }, 'Outfits: Modular Character Outfits, by Quaternius (CC0). Each part can be worn alone, and parts of different outfits mixed; the body under them is hidden, and they follow the body’s shape.'));
+  } else {
   colour(c, 'Top', 'top'); colour(c, 'Top, second colour', 'top2');
   choice(c, 'Top pattern', CHOICES.pattern, (s) => s.top.pattern, (d, v) => { d.top.pattern = v; });
   choice(c, 'Sleeves', CHOICES.sleeves, (s) => s.top.sleeves, (d, v) => { d.top.sleeves = v; });
@@ -189,6 +200,7 @@ function buildControls() {
   choice(c, 'Below, pattern', CHOICES.pattern, (s) => s.bottom.pattern, (d, v) => { d.bottom.pattern = v; });
   choice(c, 'Shoes', CHOICES.shoes, (s) => s.shoes, (d, v) => { d.shoes = v; }); colour(c, 'Shoe colour', 'shoes');
   toggle(c, 'Gloves', (s) => s.gloves, (d, v) => { d.gloves = v; }); colour(c, 'Glove colour', 'gloves');
+  }
   const a = $('acc-ctl'); a.replaceChildren();
   choice(a, 'Glasses', CHOICES.glasses, (s) => s.glasses, (d, v) => { d.glasses = v; }); colour(a, 'Frames', 'glasses');
   choice(a, 'At the neck', CHOICES.neckwear, (s) => s.neckwear, (d, v) => { d.neckwear = v; }); colour(a, 'Neck colour', 'neckwear');
@@ -268,6 +280,7 @@ async function thumbnails() {
   for (const s of SAMPLES) {
     await shot.onBase(s.spec.base);
     shot.fig.apply({ ...s.spec, motion: 'idle' }); shot.fig.setMotion('idle'); shot.fig.seek(0.4); shot.fig.update(0);
+    await shot.fig.dressed;                       // a sample's outfit, worn before its picture
     const c = shot.picture(144, 180, 0.35, { persp: true }), o = document.createElement('canvas'); o.width = 144; o.height = 180;
     boldCopy(c, o.getContext('2d'), 0, 0, 144, 180); pics[s.id] = o.toDataURL('image/png');
     await new Promise((ok) => setTimeout(ok, 0));

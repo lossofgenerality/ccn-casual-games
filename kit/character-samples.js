@@ -9,6 +9,10 @@ const make = (o) => { const s = blank(); s.base = 'xbot'; for (const [k, v] of O
 export const SAMPLES = [
   { id: 'shell-female', label: 'From scratch: the shell, female', spec: make({ base: 'shell-female', name: 'New character', hair: 'bald', colours: { skin: '#c98e66' } }) },
   { id: 'shell-male', label: 'From scratch: the shell, male', spec: make({ base: 'shell-male', name: 'New character', hair: 'bald', colours: { skin: '#c98e66' } }) },
+  { id: 'peasant', label: 'The peasant (shell, female)', spec: make({ base: 'shell-female', name: 'Brigid the peasant', hair: 'bun', colours: { skin: '#c98e66', hair: '#7b4a1e' },
+    wear: { body: 'peasant-1', arms: 'peasant-1', legs: 'peasant-1', feet: 'peasant-1', hood: 'none', shoulder: 'none' }, motion: 'idle' }) },
+  { id: 'ranger', label: 'The ranger (shell, male)', spec: make({ base: 'shell-male', name: 'Cian the ranger', colours: { skin: '#a0673f' },
+    wear: { body: 'ranger-1', arms: 'ranger-1', legs: 'ranger-1', feet: 'ranger-1', hood: 'ranger-1', shoulder: 'ranger-1' }, motion: 'walk' }) },
   { id: 'scratch', label: 'From scratch: the mannequin', spec: make({ name: 'New character', colours: { top: '#ffffff', bottom: '#5b6672', shoes: '#17202b', hair: '#3a2414' } }) },
   { id: 'pip', label: 'Mr Pip, the clown', spec: make({
     name: 'Mr Bartholomew Pip', body: { head: 1.08, belly: 1.15 },

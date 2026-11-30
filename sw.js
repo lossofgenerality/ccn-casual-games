@@ -3,7 +3,7 @@
 // The CCN Cloud is never cached: its calls always go to the network.
 // The cache's name carries the build, so a new build replaces the old pages (tools/stamp_build.py stamps it).
 // © Computational Classnotes · CC BY-NC-SA 4.0
-const BUILD = '2026.11.29-2348';
+const BUILD = '2026.11.30-0326';
 const CACHE = 'ccng-' + BUILD;
 const SHELL = [
   './', 'index.html', 'ranking.html', 'manifest.webmanifest',
@@ -30,6 +30,7 @@ const SHELL = [
   'games/blockbreaker/', 'games/blockbreaker/index.html', 'games/blockbreaker/blockbreaker.css', 'games/blockbreaker/blockbreaker.js', 'games/blockbreaker/blockbreaker-rules.js',
   'games/clownrun/', 'games/clownrun/index.html', 'games/clownrun/clownrun.css', 'games/clownrun/clownrun.js', 'games/clownrun/clownrun-rules.js',
   'studio/', 'studio/index.html', 'studio/studio.css', 'studio/studio.js', 'kit/character.js', 'kit/character-spec.js', 'kit/character-samples.js',
+  'kit/models/outfits/female_peasant.glb', 'kit/models/outfits/male_peasant.glb', 'kit/models/outfits/female_ranger.glb', 'kit/models/outfits/male_ranger.glb', 'kit/models/outfits/peasant-1.jpg', 'kit/models/outfits/peasant-2.jpg', 'kit/models/outfits/ranger-1.jpg', 'kit/models/outfits/ranger-3.jpg', 'kit/models/outfits/peasant-normal.jpg', 'kit/models/outfits/ranger-normal.jpg', 'kit/models/outfits/regular-female-skin.jpg', 'kit/models/outfits/regular-male-skin.jpg',
   'kit/models/shell-female.glb', 'kit/models/shell-male.glb', 'kit/models/shell-motions.json', 'kit/three/addons/exporters/GLTFExporter.js',
   'kit/models/xbot.glb', 'kit/three/addons/loaders/GLTFLoader.js', 'kit/three/addons/utils/BufferGeometryUtils.js', 'kit/three/addons/utils/SkeletonUtils.js',
 ];

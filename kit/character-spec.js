@@ -40,6 +40,8 @@ export const CHOICES = {
   makeup:   { none: 'None', blush: 'Blush', freckles: 'Freckles', clown: 'Clown greasepaint' },
   neckwear: { none: 'None', tie: 'Tie', bowtie: 'Bow tie', scarf: 'Scarf', ruff: 'Clown ruff' },
   back:     { none: 'None', backpack: 'Backpack', cape: 'Cape', tank: 'Air tank' },
+  // the CC0 outfits for the shells (Quaternius, Modular Character Outfits - Fantasy), part by part, in their colour versions
+  wear:     { none: 'None', 'peasant-1': 'Peasant', 'peasant-2': 'Peasant, second colours', 'ranger-1': 'Ranger', 'ranger-3': 'Ranger, third colours' },
   base:     { 'shell-female': 'Shell, female', 'shell-male': 'Shell, male', xbot: 'Mannequin (X Bot)' },
   // every motion of every base; each base plays those it has (MOTIONS_OF), and any other as idle
   motion:   { idle: 'Idle', walk: 'Walk', run: 'Run', sprint: 'Sprint', formal: 'Walk, formal', jump: 'Jump', dance: 'Dance', talk: 'Talk',
@@ -53,6 +55,8 @@ export const MOTIONS_OF = {
   'shell-male': ['idle', 'walk', 'run', 'sprint', 'formal', 'jump', 'dance', 'talk', 'wave', 'punch', 'crouch', 'sit', 'swim', 'tpose'],
   xbot: ['idle', 'walk', 'run', 'agree', 'headShake', 'sad_pose', 'sneak_pose', 'tpose'],
 };
+/** The parts of an outfit, each worn or not: [slot, words]. */
+export const WEAR_SLOTS = [['body', 'Top'], ['arms', 'Sleeves and hands'], ['legs', 'Trousers'], ['feet', 'Shoes and boots'], ['hood', 'Hood'], ['shoulder', 'Pauldron']];
 /** Bases whose clothes and face are painted by the studio; on the others (the shells) only the body and the accessories are made. */
 export const PAINTED = new Set(['xbot']);
 
@@ -85,7 +89,7 @@ export function blank() {
     shoes: first('shoes'), gloves: false,
     face: { mouth: first('mouth'), makeup: first('makeup'), nose: first('nose'), eyeSize: 1 },
     hair: first('hair'), hat: first('hat'), glasses: first('glasses'), neckwear: first('neckwear'), back: first('back'),
-    motion: first('motion'), pose: {},
+    motion: first('motion'), pose: {}, wear: Object.fromEntries(WEAR_SLOTS.map(([k]) => [k, 'none'])),
   };
 }
 
@@ -106,6 +110,7 @@ export function normalise(input) {
   o.shoes = pick(s.shoes, 'shoes', d.shoes); o.gloves = s.gloves === true;
   o.face = { mouth: pick(s.face?.mouth, 'mouth', d.face.mouth), makeup: pick(s.face?.makeup, 'makeup', d.face.makeup), nose: pick(s.face?.nose, 'nose', d.face.nose), eyeSize: num(s.face?.eyeSize, [0.6, 1.8, 1]) };
   for (const k of ['hair', 'hat', 'glasses', 'neckwear', 'back', 'motion']) o[k] = pick(s[k], k, d[k]);
+  o.wear = Object.fromEntries(WEAR_SLOTS.map(([k]) => [k, pick(s.wear?.[k], 'wear', 'none')]));
   o.pose = {};
   if (s.pose && typeof s.pose === 'object') for (const [b, r] of Object.entries(s.pose)) {
     if (!POSE_SET.has(b) || !Array.isArray(r)) continue;
