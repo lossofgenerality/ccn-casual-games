@@ -1,0 +1,178 @@
+// CCN Casual Games Kit · a VRM character (VRoid Studio and other tools; VRM 0.x and 1.0), read with pixiv's three-vrm (MIT,
+// kit/three-vrm), made to move with the shells' CC0 motions and used like any other character: in the Humanoid Laboratory (the same
+// API as kit/character.js) and in the games (through kit/my-character.js).
+//   · The motions are the Universal Animation Library's (CC0), made for the shells' skeleton; each is carried to the VRM's
+//     "normalised" humanoid bones (which stand in the T-pose with no turns): a bone's turn at each key is taken relative to its rest,
+//     in the world's axes (the parent's rest turn before it, the bone's own rest turn undone after it), and the hips' path is scaled
+//     to the VRM's hip height. VRM 0.x faces the other way, so its turns and path are mirrored front to back.
+//   · The VRM keeps its own face, materials, expressions and swaying hair and clothes (spring bones); in the laboratory its height
+//     and a pose by hand can be set; body sculpting, outfits and accessories are for the shells.
+//   · Its licence is read from the file (the VRM's own "meta") and shown: the person who loads it is responsible for using it as its
+//     author allows.
+// Requires an import map with "three" and "three/addons/".
+// © Computational Classnotes · CC BY-NC-SA 4.0 (this code); three-vrm © pixiv Inc., MIT (kit/three-vrm/LICENSE).
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { VRMLoaderPlugin, VRMUtils } from './three-vrm/three-vrm.module.min.js';
+import { loadBase } from './character.js';
+import { normalise } from './character-spec.js';
+
+// the shells' bones (Quaternius) → the VRM's humanoid bones
+const TO_VRM = { pelvis: 'hips', spine_01: 'spine', spine_02: 'chest', spine_03: 'upperChest', neck_01: 'neck', Head: 'head',
+  clavicle_l: 'leftShoulder', upperarm_l: 'leftUpperArm', lowerarm_l: 'leftLowerArm', hand_l: 'leftHand',
+  clavicle_r: 'rightShoulder', upperarm_r: 'rightUpperArm', lowerarm_r: 'rightLowerArm', hand_r: 'rightHand',
+  thigh_l: 'leftUpperLeg', calf_l: 'leftLowerLeg', foot_l: 'leftFoot', ball_l: 'leftToes',
+  thigh_r: 'rightUpperLeg', calf_r: 'rightLowerLeg', foot_r: 'rightFoot', ball_r: 'rightToes' };
+// the kit's bone roles (as in kit/character.js) → the VRM's
+export const VRM_ROLES = { Hips: 'hips', Spine: 'spine', Spine1: 'chest', Spine2: 'upperChest', Neck: 'neck', Head: 'head',
+  LeftShoulder: 'leftShoulder', LeftArm: 'leftUpperArm', LeftForeArm: 'leftLowerArm', LeftHand: 'leftHand',
+  RightShoulder: 'rightShoulder', RightArm: 'rightUpperArm', RightForeArm: 'rightLowerArm', RightHand: 'rightHand',
+  LeftUpLeg: 'leftUpperLeg', LeftLeg: 'leftLowerLeg', LeftFoot: 'leftFoot', LeftToeBase: 'leftToes',
+  RightUpLeg: 'rightUpperLeg', RightLeg: 'rightLowerLeg', RightFoot: 'rightFoot', RightToeBase: 'rightToes' };
+
+/** The largest VRM file read (bytes). */
+export const VRM_MAX_BYTES = 120 * 1048576;
+
+/** Reads a .vrm (an ArrayBuffer): { vrm, gltf, meta, licence }. Each call makes a new, independent figure. */
+export async function readVRM(bytes) {
+  if (!bytes || bytes.byteLength < 20) throw new Error('This is not a VRM file.');
+  if (bytes.byteLength > VRM_MAX_BYTES) throw new Error(`This file is larger than ${VRM_MAX_BYTES / 1048576} MB.`);
+  const head = new Uint8Array(bytes, 0, 4);
+  if (String.fromCharCode(...head) !== 'glTF') throw new Error('This is not a VRM file (a VRM is a binary glTF, .vrm or .glb).');
+  const loader = new GLTFLoader(); loader.register((p) => new VRMLoaderPlugin(p));
+  const gltf = await new Promise((ok, fail) => loader.parse(bytes, '', ok, fail));
+  const vrm = gltf.userData.vrm;
+  if (!vrm || !vrm.humanoid) throw new Error('This file has no VRM humanoid in it (it may be a plain glTF).');
+  VRMUtils.removeUnnecessaryVertices(gltf.scene);
+  if (VRMUtils.combineSkeletons) VRMUtils.combineSkeletons(gltf.scene);
+  VRMUtils.rotateVRM0(vrm);                         // VRM 0.x faces −z: turned to face +z like every figure of the kit
+  vrm.scene.traverse((o) => { o.frustumCulled = false; });
+  return { vrm, gltf, meta: vrm.meta, licence: licenceOf(vrm.meta) };
+}
+
+/** The VRM's licence in plain words: { name, author, version, lines: [string], everyone: boolean, url }. */
+export function licenceOf(m = {}) {
+  if (m.metaVersion === '0') {
+    const who = { OnlyAuthor: 'only its author', ExplicitlyLicensedPerson: 'only people its author has allowed', Everyone: 'everyone' }[m.allowedUserName] || 'not stated';
+    const yes = (v) => (v === 'Allow' ? 'allowed' : v === 'Disallow' ? 'not allowed' : 'not stated');
+    return { name: m.title || 'VRM character', author: m.author || 'not stated', version: 'VRM 0.x', everyone: m.allowedUserName === 'Everyone',
+      url: m.otherPermissionUrl || m.otherLicenseUrl || '',
+      lines: [`May be used as an avatar by: ${who}.`, `Violent use: ${yes(m.violentUssageName)}. Sexual use: ${yes(m.sexualUssageName)}. Commercial use: ${yes(m.commercialUssageName)}.`,
+        `Licence: ${m.licenseName || 'not stated'}.`] };
+  }
+  const who = { onlyAuthor: 'only its author', onlySeparatelyLicensedPerson: 'only people its author has allowed', everyone: 'everyone' }[m.avatarPermission] || 'not stated';
+  const com = { personalNonProfit: 'personal and non-profit only', personalProfit: 'personal, profit allowed', corporation: 'companies too' }[m.commercialUsage] || 'not stated';
+  return { name: m.name || 'VRM character', author: (m.authors || []).join(', ') || 'not stated', version: 'VRM 1.0', everyone: m.avatarPermission === 'everyone',
+    url: m.licenseUrl || '',
+    lines: [`May be used as an avatar by: ${who}.`, `Use: ${com}. Violent: ${m.allowExcessivelyViolentUsage ? 'allowed' : 'not allowed'}. Sexual: ${m.allowExcessivelySexualUsage ? 'allowed' : 'not allowed'}.`,
+      `Redistribution: ${m.allowRedistribution ? 'allowed' : 'not allowed'}. Changes: ${m.modification || 'not stated'}.`] };
+}
+
+/** The shells' motions carried to this VRM's normalised bones: { name: AnimationClip }. */
+export async function vrmClips(vrm) {
+  const shell = await loadBase('shell-female'), src = shell.gltf.scene; src.updateMatrixWorld(true);
+  const v0 = vrm.meta?.metaVersion === '0', h = vrm.humanoid;
+  const node = (r) => h.getNormalizedBoneNode(r);
+  vrm.scene.updateMatrixWorld(true);
+  const srcHips = src.getObjectByName('pelvis'), hipsTo = node('hips');
+  const scale = hipsTo.getWorldPosition(new THREE.Vector3()).y / srcHips.getWorldPosition(new THREE.Vector3()).y;
+  const q = new THREE.Quaternion(), pr = new THREE.Quaternion(), ri = new THREE.Quaternion(), v = new THREE.Vector3();
+  const toParent = new THREE.Matrix4().copy(hipsTo.parent.matrixWorld).invert();
+  const out = {};
+  for (const [name, clip] of Object.entries(shell.clips)) {
+    const tracks = [];
+    for (const t of clip.tracks) {
+      const [bone, prop] = t.name.split('.'), role = TO_VRM[bone], to = role && node(role), from = src.getObjectByName(bone);
+      if (!to || !from) continue;
+      if (prop === 'quaternion') {
+        from.parent.getWorldQuaternion(pr); from.getWorldQuaternion(ri).invert();
+        const vals = new Float32Array(t.values.length);
+        for (let i = 0; i < t.values.length; i += 4) {
+          q.fromArray(t.values, i).premultiply(pr).multiply(ri);
+          if (v0) { q.x = -q.x; q.z = -q.z; }
+          q.toArray(vals, i);
+        }
+        tracks.push(new THREE.QuaternionKeyframeTrack(`${to.uuid}.quaternion`, t.times, vals));
+      } else if (prop === 'position' && role === 'hips') {
+        const vals = new Float32Array(t.values.length);
+        for (let i = 0; i < t.values.length; i += 3) {
+          v.fromArray(t.values, i).applyMatrix4(from.parent.matrixWorld).multiplyScalar(scale);
+          if (v0) { v.x = -v.x; v.z = -v.z; }
+          v.applyMatrix4(toParent).toArray(vals, i);
+        }
+        tracks.push(new THREE.VectorKeyframeTrack(`${to.uuid}.position`, t.times, vals));
+      }
+    }
+    out[name] = new THREE.AnimationClip(name, clip.duration, tracks);
+  }
+  return out;
+}
+
+/** The VRM's height standing (metres), from its skin. */
+export function vrmHeight(vrm) {
+  const box = new THREE.Box3(); vrm.scene.updateMatrixWorld(true);
+  vrm.scene.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone(); if (!o.isSkinnedMesh) b.applyMatrix4(o.matrixWorld); box.union(b); } });
+  const head = vrm.humanoid.getNormalizedBoneNode('head').getWorldPosition(new THREE.Vector3()).y;
+  // a skinned mesh's box is in its own space; the head bone gives a floor for odd files
+  return Math.max(box.max.y, head + 0.08);
+}
+
+/**
+ * A VRM character for the Humanoid Laboratory, with the API of kit/character.js's makeCharacter: root, bones (the kit's roles),
+ * apply, setStyle, setMotion, setPaused, paused, seek, clipLength, update, base, exportable (false: the VRM keeps its own file),
+ * baseHeight, dressed, height(), dispose(). asset is loadBase('vrm')'s: { name: 'vrm', bytes }.
+ */
+export function makeVRMCharacter(asset, spec) {
+  const root = new THREE.Group(); root.name = 'ccn-character';
+  let cur = normalise(spec), vrm = null, mixer = null, acts = {}, current = null, gone = false, baseH = 1.6;
+  const bones = {}, e = new THREE.Euler(), qo = new THREE.Quaternion(), D = Math.PI / 180;
+  let kept = [];                                    // [node, position, quaternion]: the clip's last values on each normalised bone
+  function runMixer(dt) {
+    for (const [n, p, q] of kept) { n.position.copy(p); n.quaternion.copy(q); }
+    mixer.update(dt);
+    for (const [n, p, q] of kept) { p.copy(n.position); q.copy(n.quaternion); }
+  }
+  const api = {
+    root, bones, base: 'vrm', exportable: false, licence: null, meta: null,
+    get baseHeight() { return baseH; },
+    get spec() { return cur; },
+    apply(next) { const s = normalise(next), was = cur; cur = s; if (was.motion !== s.motion || !current) api.setMotion(s.motion); },
+    setStyle() {}, get style() { return 'standard'; },
+    setMotion(name, fade = 0.3) {
+      if (!mixer) return;
+      if (name !== 'tpose' && !acts[name]) name = 'idle';
+      if (name === 'tpose') { mixer.stopAllAction(); current = null; vrm.humanoid.resetNormalizedPose(); for (const [n, p, q] of kept) { p.copy(n.position); q.copy(n.quaternion); } return; }
+      const nx = acts[name]; if (current === nx) return;
+      nx.enabled = true; nx.setEffectiveWeight(1); nx.paused = false; nx.reset().play();
+      if (current) nx.crossFadeFrom(current, fade, true);
+      current = nx;
+    },
+    setPaused(p) { if (current) current.paused = p; },
+    get paused() { return !!current?.paused; },
+    seek(t) { if (!current) return; current.time = t % current.getClip().duration; runMixer(0); },
+    clipLength() { return current ? current.getClip().duration : 0; },
+    update(dt) {
+      if (!vrm) return;
+      // as in kit/character.js (B21): the bones are put back to the clip's last values before each run of the mixer, which writes
+      // only what has changed, and the pose by hand is added afresh on top
+      if (current) runMixer(current.paused ? 0 : dt); else vrm.humanoid.resetNormalizedPose();
+      for (const [name, r] of Object.entries(cur.pose)) { const b = bones[name]; if (!b) continue; e.set(r[0] * D, r[1] * D, r[2] * D); b.quaternion.multiply(qo.setFromEuler(e)); }
+      root.scale.setScalar(cur.body.height);
+      vrm.update(dt);
+    },
+    height() { return baseH * cur.body.height; },
+    dressed: null,
+    dispose() { gone = true; mixer?.stopAllAction(); root.removeFromParent(); if (vrm) VRMUtils.deepDispose(vrm.scene); },
+  };
+  api.dressed = (async () => {
+    const r = await readVRM(asset.bytes); if (gone) { VRMUtils.deepDispose(r.vrm.scene); return; }
+    vrm = r.vrm; api.licence = r.licence; api.meta = r.meta; api.vrm = vrm;
+    for (const [role, v] of Object.entries(VRM_ROLES)) { const n = vrm.humanoid.getNormalizedBoneNode(v); if (n) bones[role] = n; }
+    baseH = vrmHeight(vrm);
+    kept = Object.keys(vrm.humanoid.humanBones).map((k) => vrm.humanoid.getNormalizedBoneNode(k)).filter(Boolean).map((n) => [n, n.position.clone(), n.quaternion.clone()]);
+    mixer = new THREE.AnimationMixer(vrm.scene);
+    for (const [k, c] of Object.entries(await vrmClips(vrm))) acts[k] = mixer.clipAction(c);
+    root.add(vrm.scene); api.setMotion(cur.motion); api.update(0);
+  })();
+  return api;
+}

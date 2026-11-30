@@ -1,6 +1,6 @@
 #!/bin/sh
 # CCN Casual Games · rebuild the three.js files kept in the site from the published npm release, and compare them byte for byte.
-# Anyone can run it: it needs only Node and npm. It shows that kit/three holds the published three.js r186 and nothing else.
+# Anyone can run it: it needs only Node and npm. It shows that kit/three holds the published three.js r186, and kit/three-vrm the published three-vrm 3.6.0, and nothing else.
 #   sh tools/verify_three.sh
 # © Computational Classnotes · CC BY-NC-SA 4.0
 set -e
@@ -24,5 +24,9 @@ same "$W/BufferGeometryUtils.js" "$HERE/kit/three/addons/utils/BufferGeometryUti
 same "$W/SkeletonUtils.js" "$HERE/kit/three/addons/utils/SkeletonUtils.js"
 same "$W/GLTFExporter.js" "$HERE/kit/three/addons/exporters/GLTFExporter.js"
 same "$W/LICENSE" "$HERE/kit/three/LICENSE"
+# three-vrm (pixiv, MIT): the published module, unchanged
+cd "$W" && npm pack @pixiv/three-vrm@3.6.0 --silent >/dev/null && mkdir vrm && tar xzf pixiv-three-vrm-3.6.0.tgz -C vrm
+same "$W/vrm/package/lib/three-vrm.module.min.js" "$HERE/kit/three-vrm/three-vrm.module.min.js"
+same "$W/vrm/package/LICENSE" "$HERE/kit/three-vrm/LICENSE"
 rm -rf "$W"
 exit $ok

@@ -8,7 +8,7 @@
 //   3. no script uses the means by which sites track or snoop: cookies, beacons, other connections (WebSocket, XMLHttpRequest),
 //      eval or new Function, the camera, the microphone, location, clipboard reading, fingerprinting by the user agent,
 //      notifications, or addresses of other servers;
-//   4. the libraries kept in the site (three.js) are the published ones, byte for byte (SHA-256 against tools/vendored.json);
+//   4. the libraries kept in the site (three.js, three-vrm) are the published ones, byte for byte (SHA-256 against tools/vendored.json);
 //   5. it lists everything kept on the device and every kind of call to the CCN Cloud, and what each call carries.
 // It writes docs/player-safety-audit.md and ends with an error when any rule is broken, so a GitHub Action can stop a release.
 // Run: node tools/audit_player_safety.mjs   (Node 18 or newer, nothing to install)
@@ -31,7 +31,7 @@ const files = [];
 const rel = (p) => relative(ROOT, p);
 const html = files.filter((f) => extname(f) === '.html');
 const js = files.filter((f) => ['.js', '.mjs'].includes(extname(f)));
-const vendored = (f) => rel(f).startsWith('kit/three/');
+const vendored = (f) => rel(f).startsWith('kit/three/') || rel(f).startsWith('kit/three-vrm/');   // three.js; pixiv's three-vrm (MIT)
 const problems = [], notes = [];
 const fail = (where, what) => problems.push(`${where}: ${what}`);
 

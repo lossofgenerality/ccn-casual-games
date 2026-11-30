@@ -1,4 +1,5 @@
-// CCN Casual Games · kit · a ragdoll for a humanoid with a Mixamo skeleton (the X Bot and any Mixamo character), with no physics
+// CCN Casual Games · kit · a ragdoll for a humanoid with a Mixamo skeleton (the X Bot and any Mixamo character), or any rig whose
+// bones are found by role (opts.bone: the shells, a VRM), with no physics
 // library: eighteen points on his bones, held together by sticks of fixed length (Verlet integration), falling with gravity, lying
 // on the ground, thrown by a blow. After each step his bones are turned to lie along the points, so the skinned body and anything
 // fixed to its bones follow. The look only: nothing here touches a game's rules, its records or its replays.
@@ -66,7 +67,8 @@ export function makeRagdoll(model, holder, opts = {}) {
   const G = (9.8 * H) / 1.8;
   const gravity = opts.gravity || ((p, out) => out.set(0, -G, 0));
   const ground = opts.ground || ((p, r) => (p.y < r ? { to: V().set(p.x, r, p.z), normal: V().set(0, 1, 0) } : null));
-  const bone = (n) => model.getObjectByName('mixamorig' + n) || model.getObjectByName('mixamorig:' + n);
+  // the bones by their Mixamo role; another rig gives its own finder (opts.bone, as kit/my-character.js does for the shells and VRMs)
+  const bone = opts.bone || ((n) => model.getObjectByName('mixamorig' + n) || model.getObjectByName('mixamorig:' + n));
   const bones = {}; for (const n of new Set([...Object.values(POINTS), ...ORDER])) bones[n] = bone(n);
   const ok = Object.values(bones).every(Boolean);
   const names = Object.keys(POINTS), idx = Object.fromEntries(names.map((n, i) => [n, i]));

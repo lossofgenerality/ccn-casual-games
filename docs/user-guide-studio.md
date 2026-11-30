@@ -1,6 +1,6 @@
 # Humanoid Laboratory: user guide
 
-*CCN Casual Games · CCNG 1.0a1 · updated 30 November 2026, 03:26 (Europe/Dublin)*
+*CCN Casual Games · CCNG 1.0a1 · updated 30 November 2026, 04:40 (Europe/Dublin)*
 
 > By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)
 > AI System Programming Laboratory
@@ -12,7 +12,8 @@ Installing on phones, tablets and computers, and the **Update** button, are in [
 1. **The Humanoid Laboratory makes humanoid characters** for CCN's games, and for any other 3D program: from a shell, from scratch, or from one of ten dressed samples.
 2. **Every character starts from a real human figure with its own rig, the base.** There are three:\
    2.1. **the shells, female and male:** plain human bodies with a generic skin face and simple dark underwear, a 65-bone humanoid skeleton (hips, a three-part spine, neck, head, shoulders, arms, hands with every finger, legs, feet and toes) and thirteen motion-captured motions (idle, walk, jog, sprint, formal walk, jump, dance, talking, crouch, sitting, reaching out, punch, swimming). They are Quaternius' Universal Base Characters and Universal Animation Library, **CC0** (section 7): a character made on a shell can be taken away as a whole 3D figure (section 4.6);\
-   2.2. **the mannequin:** the X Bot of Adobe Mixamo, a 67-bone skeleton and seven motions (idle, walk, run, a nod, a shake of the head, a sad pose and a sneak); on it the laboratory also paints clothes and a face. It may be used in the games but not given out (section 7).
+   2.2. **the mannequin:** the X Bot of Adobe Mixamo, a 67-bone skeleton and seven motions (idle, walk, run, a nod, a shake of the head, a sad pose and a sneak); on it the laboratory also paints clothes and a face. It may be used in the games but not given out (section 7);\
+   2.3. **your own VRM** (30 November 2026): a `.vrm` file, VRM 0.x or 1.0, such as a character made in VRoid Studio. It keeps its own face, hair, clothes, materials and expressions; the laboratory gives it the shells' thirteen motions (carried from the shells' skeleton to the VRM's own humanoid bones), its height and a pose by hand. Body sculpting, outfits and accessories are for the shells. The file is read on the device, kept there, and never sent anywhere. Its licence, as its author wrote it in the file, is shown under the base (section 7).
 3. **The laboratory changes the figure without changing its file,** in four ways (the third on the mannequin only):\
    3.1. **lengths and widths on the bones:** legs, arms, torso and neck longer or shorter, shoulders and hips wider or narrower, the head larger or smaller, the whole figure taller or shorter; each stretched segment of the skin follows its bone, so no joint opens;\
    3.2. **thickness in the skin's rest pose:** chest and waist, belly, arms and legs, swollen or slimmed smoothly, bending with the joints;\
@@ -39,7 +40,7 @@ Installing on phones, tablets and computers, and the **Update** button, are in [
    2.1. **From scratch: the shell, female** (where the laboratory opens the first time), **the shell, male**, and **the mannequin** (in a white top and grey trousers), every value at its default; **the peasant** (the female shell in the Peasant outfit) and **the ranger** (the male shell in the Ranger outfit, walking);\
    2.2. on the mannequin, **Mr Pip, the clown** (of Clown Run), **the clerk**, **the chef**, **the scientist**, **the firefighter**, **the runner**, **the explorer**, **the punk guitarist** and **the monarch**;\
    2.3. **🎲 Surprise me:** a character made at random, in bold colours, on the base in hand.
-3. **Body:** first the **base figure** (shell, female; shell, male; mannequin), which can be changed at any time (the settings carry over); then twelve sliders, each a share of the base figure's own proportion: height (shown in metres), head size, neck length, shoulder width, torso length, arm length, leg length, hip width, build (chest and waist), belly, arm thickness, leg thickness. **Body as the base** puts all twelve back.
+3. **Body:** first the **base figure** (shell, female; shell, male; mannequin; your own VRM), which can be changed at any time (the settings carry over); **⬆ Your own .vrm file…** chooses a VRM and puts it on as the base (choosing another replaces it). On a VRM only the height slider is shown, and the sections for the skin, hair, clothes and accessories are hidden; then twelve sliders, each a share of the base figure's own proportion: height (shown in metres), head size, neck length, shoulder width, torso length, arm length, leg length, hip width, build (chest and waist), belly, arm thickness, leg thickness. **Body as the base** puts all twelve back.
 4. **Skin and face** (on a shell, **Skin** only: its tone): skin, eyes, brows and lips colours; the mouth (smile, neutral, grin, open); the nose (as the face, a button, a clown's bulb); make-up (none, blush, freckles, clown greasepaint); eye size.
 5. **Hair and hat:** the style and its colour; the hat and its colour.
 6. **Clothes.** On a shell: **whole outfits**, the **Peasant** and the **Ranger** (Quaternius' Modular Character Outfits, CC0), in their colour versions (the Peasant in two, the Ranger in two): **Whole outfit** dresses the figure at once; then each part can be chosen alone: **Top**, **Sleeves and hands**, **Trousers**, **Shoes and boots**, and the Ranger's **Hood** and **Pauldron**; parts of different outfits can be mixed. The body under a worn part is hidden; the outfit takes the body's sculpting and moves with every motion; the parts that show skin take the skin's tone. On the mannequin: the top's two colours and pattern (plain, stripes, dots, check, harlequin), sleeves (long, short, none), length (to the waist, or a coat to the knee), a belt; below, trousers, shorts or a skirt, with two colours and a pattern; shoes (shoes, boots, trainers, clown shoes, bare feet) and their colour; gloves and their colour.
@@ -57,6 +58,10 @@ Installing on phones, tablets and computers, and the **Update** button, are in [
 4. **🔗 Copy a link to this character:** a link holding the whole description; whoever opens it sees the character in the laboratory. Nothing is sent anywhere: the description is in the link itself.
 5. **The 2D pictures:** **⬇ PNG** saves the sheet or the sprites as a picture; for the sprites, **⬇ Frames (JSON)** saves their particulars (section 6.3).
 6. **⬇ 3D figure (.glb):** on a shell, the character as a whole 3D figure, for any 3D program or engine (Blender, Unity, Unreal, Godot, three.js …): its skin with the sculpted body baked in, its skeleton at the new lengths, its outfit (the skin under it left out of the file), the accessories on their bones, the skin tone in its texture, and the shell's thirteen motions (their hips raised with the legs), in the T-pose (the pose's turns are not baked); about 3 to 4 MB. A program that wants FBX converts it (Blender does). Not on the mannequin, which may not be given out (section 7).
+
+7. **🎮 Use in the games** (under Save, open and share): makes the character in hand **your character in the games**, Clown Run first. A character on a shell goes as its whole 3D figure (as 4.6, with its outfit and accessories); a VRM as its own file, at the height set. It is kept on this device only (the browser's IndexedDB) and never sent anywhere; **Forget it** takes it away, and the games use their own characters again. The mannequin cannot go, as it may not be given out. In a game only the look changes: the rules, the score and the CCN Cloud's replay are the same for every runner.
+
+![A VRM of one's own in the laboratory (pixiv's VRM 1.0 sample)](screenshots/desktop-studio-vrm.png){width=80%}
 
 ## 5. Phones and tablets
 
@@ -104,7 +109,8 @@ hero.apply(otherSpec);                            // change it at any time
 0a. **The outfits:** Modular Character Outfits – Fantasy, by **Quaternius**, **CC0 1.0** (`kit/models/outfits/`; `kit/models/README.md`), so a character wearing one may be exported whole too.
 0. **The shells and their motions:** Universal Base Characters and the Universal Animation Library, by **Quaternius** (quaternius.com), **CC0 1.0**, public domain: free to use, change and give out, in any project, commercial included (`kit/models/shell-female.glb`, `shell-male.glb`, `shell-motions.json`; `kit/models/README.md`). This is why a character on a shell may be exported whole.
 1. **X Bot,** character and animations from **Adobe Mixamo**, as distributed with the three.js examples (`kit/models/xbot.glb`, `kit/models/README.md`). Mixamo's terms allow its use, royalty-free, inside a project such as these games, but not its redistribution as a standalone asset. For that reason the laboratory exports descriptions and 2D pictures, never the 3D figure.
-2. three.js r186, MIT licence.
+2. three.js r186, MIT licence. **three-vrm** 3.6.0 by pixiv Inc., MIT licence (`kit/three-vrm/`), reads the VRM files; it is the published file, byte for byte (`tools/verify_three.sh`).
+3. **Your own VRM** is yours, or its author's: the laboratory reads its licence from the file (who may use it as an avatar, whether violent, sexual or commercial use is allowed, whether it may be passed on or changed, and a link to its terms) and shows it. Use it only as its author allows; a character you made yourself, in your own account, is yours. A VRM is never exported by the laboratory and never leaves the device.
 
 ---
 By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)

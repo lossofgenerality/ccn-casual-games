@@ -1,8 +1,8 @@
 # Player-safety audit
 
-Made by `tools/audit_player_safety.mjs` on 2026-11-29; it runs again on every change to the repository (GitHub Action `player-safety`). Anyone can run it: `node tools/audit_player_safety.mjs`.
+Made by `tools/audit_player_safety.mjs` on 2026-11-30; it runs again on every change to the repository (GitHub Action `player-safety`). Anyone can run it: `node tools/audit_player_safety.mjs`.
 
-**Result: passed** · 26 pages and 70 scripts read.
+**Result: passed** · 26 pages and 73 scripts read.
 
 
 ## 1. What the browser is told to allow (every page)
@@ -25,10 +25,12 @@ No cookies, no beacons, no other kinds of connection, no eval, no camera, no mic
 | `kit/three/addons/utils/BufferGeometryUtils.js` | npm three@0.186.1 examples/jsm/utils/BufferGeometryUtils.js, unchanged | `9fb63427ce6641fa…` |
 | `kit/three/addons/utils/SkeletonUtils.js` | npm three@0.186.1 examples/jsm/utils/SkeletonUtils.js, unchanged | `b1632a703206c3d8…` |
 | `kit/three/three.module.min.js` | npm three@0.186.1 build/three.module.js, bundled with esbuild 0.27.0 (tools/verify_three.sh) | `fba62dfd6f0cdf58…` |
+| `kit/three-vrm/LICENSE` | npm @pixiv/three-vrm@3.6.0 LICENSE, unchanged | `279ec82987aec7e7…` |
+| `kit/three-vrm/three-vrm.module.min.js` | npm @pixiv/three-vrm@3.6.0 lib/three-vrm.module.min.js, unchanged (MIT, pixiv Inc.) | `fd5c0da166ee409d…` |
 
 ## 4. Kept on the device
 
-`ccng`, `ccng-`, `ccng-characters`, `ccng-crumple-livery-`, `ccng-crumple-mode`, `ccng.player`, `ccng.round.`, `ccng.rounds`, `ccng.session-report`, `ccng.sound`, `ccng.starter`, `records`. Scores, settings (sound), the player key, cached rounds and puzzles, and finished games waiting to be checked. Nothing else; all of it is removed by clearing the site's data in the browser.
+`ccn-my-character`, `ccng`, `ccng-`, `ccng-characters`, `ccng-crumple-livery-`, `ccng-crumple-mode`, `ccng.player`, `ccng.round.`, `ccng.rounds`, `ccng.session-report`, `ccng.sound`, `ccng.starter`, `records`. Scores, settings (sound), the player key, cached rounds and puzzles, and finished games waiting to be checked. Nothing else; all of it is removed by clearing the site's data in the browser.
 
 ## 5. Sent to the CCN Cloud
 

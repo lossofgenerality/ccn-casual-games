@@ -35,6 +35,8 @@ export const BASES = {
   'shell-female': { url: new URL('./models/shell-female.glb', import.meta.url).href, motions: new URL('./models/shell-motions.json', import.meta.url).href, roles: QUATERNIUS, painted: false, exportable: true },
   'shell-male': { url: new URL('./models/shell-male.glb', import.meta.url).href, motions: new URL('./models/shell-motions.json', import.meta.url).href, roles: QUATERNIUS, painted: false, exportable: true },
   xbot: { url: new URL('./models/xbot.glb', import.meta.url).href, roles: MIXAMO, painted: true, exportable: false },
+  // the player's own VRM, kept on the device (kit/my-character.js), built by kit/character-vrm.js
+  vrm: { roles: {}, painted: false, exportable: false, own: true },
 };
 export const BASE_URL = BASES.xbot.url;
 export const BASE_HEIGHT = 1.806;   // metres, the X Bot's height in its rest pose
@@ -62,6 +64,7 @@ function loadTexture(file, colour = true) {
 /** A base, loaded once and shared (each character is a clone of it): { name, gltf, clips: {motion: AnimationClip}, height }. */
 export function loadBase(name = 'xbot') {
   if (typeof name === 'string' && name.includes('/')) name = 'xbot';     // an old call with the mannequin's address
+  if (name === 'vrm') return loadVRMBase();
   const conf = BASES[name] || BASES.xbot;
   if (!loaded[name]) loaded[name] = Promise.all([
     new Promise((ok, fail) => new GLTFLoader().load(conf.url, ok, undefined, fail)),
@@ -82,6 +85,14 @@ export function loadBase(name = 'xbot') {
     return { name, conf, gltf, clips, height: box.max.y };
   });
   return loaded[name];
+}
+
+/** The VRM base: the file chosen in the laboratory (read afresh for each character, as a VRM cannot be cloned). */
+async function loadVRMBase() {
+  const [{ getVRMFile }, vrmKit] = await Promise.all([import('./my-character.js'), import('./character-vrm.js')]);
+  const f = await getVRMFile();
+  if (!f || !f.bytes) throw new Error('No VRM file is chosen yet: choose one with “Your own .vrm file…”.');
+  return { name: 'vrm', conf: BASES.vrm, bytes: f.bytes, fileName: f.fileName, make: vrmKit.makeVRMCharacter, height: 1.6 };
 }
 
 const PATTERN = Object.fromEntries(Object.keys(CHOICES.pattern).map((k, i) => [k, i]));
@@ -291,6 +302,7 @@ function underCloth(skin, cloths) {
   return out;
 }
 export function makeCharacter(asset, spec, { style = 'standard' } = {}) {
+  if (asset && asset.make) return asset.make(asset, spec, { style });   // a VRM (kit/character-vrm.js)
   if (asset && asset.scene) asset = { name: 'xbot', conf: BASES.xbot, gltf: asset, clips: Object.fromEntries(asset.animations.map((c) => [c.name, c])), height: BASE_HEIGHT };
   const { conf, gltf } = asset, painted = conf.painted;
   const model = SkeletonUtils.clone(gltf.scene), root = new THREE.Group();

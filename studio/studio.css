@@ -44,3 +44,6 @@ label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 
   .slider { grid-template-columns: 7.8em 1fr 3.2em; }
 }
 .ctl .wide { grid-column: 1 / -1; margin: 0; }
+/* a VRM's licence, read from its file */
+.licence { border-left: 3px solid #ff2e7a; padding: 6px 10px; background: rgba(255, 46, 122, 0.06); border-radius: 6px; line-height: 1.45; }
+.small-head { margin: 14px 0 4px; font-size: 1rem; }

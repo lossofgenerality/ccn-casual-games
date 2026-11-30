@@ -4,9 +4,10 @@
 // © Computational Classnotes · CC BY-NC-SA 4.0
 import * as THREE from 'three';
 import { el, footer, offlineReady } from '../kit/ui.js';
-import { BODY, CHOICES, COLOURS, POSE_BONES, MOTIONS_OF, PAINTED, WEAR_SLOTS, blank, normalise, toText, fromText, random, same } from '../kit/character-spec.js';
+import { BODY, CHOICES, COLOURS, POSE_BONES, MOTIONS_OF, PAINTED, OWN_LOOK, WEAR_SLOTS, blank, normalise, toText, fromText, random, same } from '../kit/character-spec.js';
 import { SAMPLES } from '../kit/character-samples.js';
 import { loadBase, makeCharacter } from '../kit/character.js';
+import { keepVRMFile, keepPlayer, getPlayer, forgetPlayer } from '../kit/my-character.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'ccng-characters', DRAFT = 'ccng-character-draft', MAX_KEPT = 60;
@@ -151,17 +152,25 @@ function toggle(parent, label, get, set) {
 let builtFor = null;
 function buildControls() {
   sync.length = 0; builtFor = spec.base;
-  const painted = PAINTED.has(spec.base);
+  const painted = PAINTED.has(spec.base), own = OWN_LOOK.has(spec.base);
   const bs = $('base-ctl'); bs.replaceChildren();
   choice(bs, 'Base figure', CHOICES.base, (s) => s.base, (d, v) => { d.base = v; if (!MOTIONS_OF[v].includes(d.motion)) d.motion = 'idle'; });
+  // a VRM of one's own: chosen from a file, kept on this device
+  const pick = el('input', { type: 'file', id: 'vrm-file', accept: '.vrm,.glb,model/gltf-binary', hidden: true });
+  pick.onchange = () => { const f = pick.files[0]; pick.value = ''; if (f) chooseVRM(f); };
+  bs.append(el('div', {}, el('label', {}, ' '), el('label', { class: 'button quiet', for: 'vrm-file' }, '⬆ Your own .vrm file…'), pick));
   bs.append(el('p', { class: 'small muted wide' }, painted
     ? 'The mannequin: body, clothes, face and accessories are all made here.'
+    : own ? 'Your own VRM (made in VRoid Studio or another tool): it keeps its own face, hair, clothes and expressions. Here: its height, its motions and a pose.'
     : 'A shell: a plain human body with its own face (kept as it is). Here: the body and the accessories; the skin tone too.'));
-  $('clothes-sec').hidden = false;
+  if (own) bs.append(el('div', { id: 'vrm-licence', class: 'small wide licence' }, 'Reading the file…'));
+  $('clothes-sec').hidden = own;
+  for (const id of ['face-ctl', 'hair-ctl', 'acc-ctl']) $(id).closest('details').hidden = own;
   glbState();
   $('face-sum').textContent = painted ? 'Skin and face' : 'Skin';
   const body = $('body'); body.replaceChildren();
   for (const [k, [lo, hi, , label]] of Object.entries(BODY)) {
+    if (own && k !== 'height') continue;            // a VRM: only its height
     const s = slider(label, lo, hi, 0.01, spec.body[k], (v) => change((d) => { d.body[k] = v; }, { merge: true }), (v) => (k === 'height' ? `${((ch?.baseHeight ?? 1.806) * v).toFixed(2)} m` : `${Math.round(v * 100)}%`));
     body.append(s.row); sync.push(() => { s.inp.value = spec.body[k]; s.out.textContent = s.fmt(spec.body[k]); });
   }
@@ -271,7 +280,7 @@ function shooter(asset) {
   }
   return { r, picture, get fig() { return fig; },
     /** The figure on another base (loaded once). */
-    async onBase(name) { if (fig.base === name) return fig; const a = await loadBase(name); if (fig.base !== name) { fig.dispose(); fig = makeCharacter(a, spec); sc.add(fig.root); } return fig; } };
+    async onBase(name, force = false) { if (fig.base === name && !force) { await fig.dressed; return fig; } const a = await loadBase(name); if (fig.base !== name || force) { fig.dispose(); fig = makeCharacter(a, spec); sc.add(fig.root); } await fig.dressed; return fig; } };
 }
 /** The game look: the site draws every game picture more saturated and with more contrast (kit/ccng.css); pictures made here match it. */
 function boldCopy(src, ctx, x, y, w, h) { ctx.save(); ctx.filter = 'saturate(1.6) contrast(1.1)'; ctx.drawImage(src, x, y, w, h); ctx.restore(); }
@@ -367,7 +376,46 @@ $('glb').onclick = async () => {
   catch (e) { say('The 3D figure could not be made: ' + (e?.message || e)); }
   finally { $('glb').disabled = false; }
 };
-function glbState() { const ok = !PAINTED.has(spec.base); $('glb').disabled = !ok; $('glb-note').textContent = ok ? 'CC0 base: yours to use anywhere.' : 'Not for the mannequin: its figure may not be given out.'; }
+function glbState() {
+  const ok = !PAINTED.has(spec.base) && !OWN_LOOK.has(spec.base); $('glb').disabled = !ok;
+  $('glb-note').textContent = ok ? 'CC0 base: yours to use anywhere.' : OWN_LOOK.has(spec.base) ? 'A VRM keeps its own file.' : 'Not for the mannequin: its figure may not be given out.';
+  $('play-as').disabled = PAINTED.has(spec.base);
+}
+/** A .vrm chosen: checked, kept on this device, and put on as the base. */
+async function chooseVRM(f) {
+  if (f.size > 120 * 1048576) return say('That file is larger than 120 MB.');
+  const bytes = await f.arrayBuffer();
+  if (new TextDecoder().decode(new Uint8Array(bytes, 0, 4)) !== 'glTF') return say('That is not a VRM file.');
+  const kept = await keepVRMFile(bytes, f.name);
+  say(kept ? `“${f.name}” is kept on this device.` : `“${f.name}” is open for this visit (this browser keeps no files).`);
+  if (spec.base === 'vrm') { useBase('vrm', { fresh: true }); buildControls(); }
+  else change((d) => { d.base = 'vrm'; if (!MOTIONS_OF.vrm.includes(d.motion)) d.motion = 'idle'; });
+}
+function showLicence() {
+  const box = $('vrm-licence'); if (!box || !ch?.licence) return;
+  const L = ch.licence;
+  box.replaceChildren(el('strong', {}, `${L.name}`), ` · by ${L.author} · ${L.version}`, ...L.lines.map((l) => el('div', {}, l)),
+    ...(L.url ? [el('div', {}, 'Its terms: ', el('a', { href: L.url, target: '_blank', rel: 'noopener noreferrer' }, L.url))] : []),
+    el('div', { class: 'muted' }, L.everyone ? 'Its author lets anyone use it as an avatar.' : 'Use it only as its author allows (yours, if you made it).'));
+}
+async function showPlayAs() {
+  const p = await getPlayer();
+  $('play-note').textContent = p ? `In the games now: “${p.name}” (${p.kind === 'vrm' ? 'VRM' : '3D figure'}).` : 'No character in the games yet: they use their own.';
+  $('play-forget').disabled = !p;
+}
+$('play-as').onclick = async () => {
+  if (!ch || PAINTED.has(spec.base)) return say('The mannequin cannot go into the games as yours: choose a shell or your own VRM.');
+  $('play-as').disabled = true; say('Getting the character ready for the games…');
+  try {
+    let rec;
+    if (OWN_LOOK.has(spec.base)) { const a = await loadBase('vrm'); rec = { kind: 'vrm', bytes: a.bytes, name: spec.name !== 'New character' ? spec.name : (ch.licence?.name || 'My VRM'), height: spec.body.height }; }
+    else rec = { kind: 'glb', bytes: await ch.exportGLB(), name: spec.name, height: 1 };
+    const ok = await keepPlayer(rec);
+    say(ok ? `“${rec.name}” is your character in the games now (Clown Run).` : `“${rec.name}” is yours in the games for this visit (this browser keeps no files).`);
+  } catch (e) { say('It could not be made ready: ' + (e?.message || e)); }
+  finally { $('play-as').disabled = false; showPlayAs(); }
+};
+$('play-forget').onclick = async () => { await forgetPlayer(); say('The games use their own characters again.'); showPlayAs(); };
 function kept() { return store.get(STORE, []).map(normalise); }
 function showLibrary() {
   const list = kept();
@@ -385,26 +433,32 @@ $('save').onclick = () => {
 
 /** Puts the character on another base (the shell, female or male, or the mannequin), loading it once. */
 let baseLoading = null;
-function useBase(name) {
+function useBase(name, { fresh = false } = {}) {
   const want = name; say('Loading the figure…');
-  baseLoading = loadBase(want).then((asset) => {
+  baseLoading = loadBase(want).then(async (asset) => {
     if (spec.base !== want) return;                 // changed again meanwhile
     const had = !!skeletonHelper; if (had) $('bones').click();
     ch?.dispose(); ch = makeCharacter(asset, spec, { style: $('toon').checked ? 'toon' : 'standard' }); scene.add(ch.root);
+    await ch.dressed;                                // a VRM is read here
     if (had) $('bones').click();
-    $('height').textContent = `${ch.height().toFixed(2)} m tall`; say(''); syncControls();
+    if (fresh && shot && shot.fig.base === 'vrm') await shot.onBase('vrm', true);   // the 2D pictures' figure, from the new file
+    $('height').textContent = `${ch.height().toFixed(2)} m tall`; say(''); syncControls(); showLicence();
     if (view !== '3d') draw2d();
-  }).catch((e) => say('The figure could not be loaded: ' + (e?.message || e)));
+  }).catch((e) => {
+    say('The figure could not be loaded: ' + (e?.message || e));
+    if (want === 'vrm') change((d) => { d.base = 'shell-female'; });   // no VRM, or not a readable one: back to a shell
+  });
+  return baseLoading;
 }
 
 // ---------------------------------------------------------------- start
 footer(); offlineReady('../');
-buildControls(); buildSamples(); showLibrary(); setView('3d');
+buildControls(); buildSamples(); showLibrary(); setView('3d'); showPlayAs();
 $('undo').disabled = true; $('redo').disabled = true;
 if (renderer) {
   say('Loading the figure…');
-  loadBase(spec.base).then(async (asset) => {
-    ch = makeCharacter(asset, spec); scene.add(ch.root); changed(); say('');
+  loadBase(spec.base).catch(() => { spec = normalise({ ...spec, base: 'shell-female' }); buildControls(); return loadBase(spec.base); }).then(async (asset) => {
+    ch = makeCharacter(asset, spec); scene.add(ch.root); await ch.dressed; changed(); say(''); showLicence();
     requestAnimationFrame(frame);
     shot = shooter(asset); buildSamples(await thumbnails()); await shot.onBase(spec.base); shot.fig.apply(spec);
     globalThis.__studioReady = true;

@@ -1,6 +1,6 @@
 # Clown Run: user guide
 
-*CCN Casual Games · CCNG 1.0a1 · updated 29 November 2026, 17:40 (Europe/Dublin)*
+*CCN Casual Games · CCNG 1.0a1 · updated 30 November 2026, 04:40 (Europe/Dublin)*
 
 > By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)
 > AI System Programming Laboratory
@@ -23,6 +23,7 @@
 1. **Running:** drag on the donut in the way to run (a ring shows where the drag began); the clown runs in one of eight directions and stands when you let go. On a computer, hold the arrow keys (or W, A, S, D), two at once for the diagonals.
 1a. **Jumping:** the round orange **Jump** button at the bottom right of the game, or Space or J; with the hand on the mouse, a quick right click (also while the left button is held to run) or the mouse's side button; on a phone, a quick tap of a second finger while the first runs. **P** pauses and goes on.
 1b. **When he dies** the last blast throws him up off the glaze as a ragdoll, limbs everywhere, and he lands in a heap. (Add `?ragdoll=every` to the page's address to see it at every life lost: he lies there while dizzy, then gets up and runs on.)
+1c. **Run as your own character** (30 November 2026): make a character in the [Humanoid Laboratory](../studio/) (on a shell, with its outfit and accessories, or your own VRM, such as a VRoid character) and press **🎮 Use in the games** there; then choose it under **Runner**, beside Centre view. It runs, jumps, stands dizzy and falls as a ragdoll as the clown does. It is kept on this device only; **The clown** brings him back. Only the look changes: the rules, the score and the CCN Cloud's replay are the same.
 2. **The view** follows the clown, from behind and above at first, and can be moved freely:\
    2.1. **turn and tilt:** drag with two fingers, or with the right mouse button; or the keys Q and E (turn), R and F (tilt);\
    2.2. **nearer or further:** pinch, the mouse wheel, or Z and X;\
@@ -37,6 +38,8 @@
 ![In the air, and the Jump button filling up again after landing](screenshots/iphone-clownrun-jump.png){width=80%}
 
 ![Thrown by the blast: the ragdoll on the glaze](screenshots/desktop-clownrun-ragdoll.png){width=60%}
+
+![Running as one's own character: the ranger, made in the Humanoid Laboratory](screenshots/desktop-clownrun-my-character.png){width=45%} ![A VRM running on the donut (pixiv's VRM 1.0 sample)](screenshots/desktop-clownrun-my-vrm.png){width=45%}
 
 ## 3. The score
 

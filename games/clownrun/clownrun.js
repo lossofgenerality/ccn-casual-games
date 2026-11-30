@@ -24,6 +24,7 @@ import { play, soundSwitch } from '../../kit/sound.js';
 import { GLTFLoader } from '../../kit/three/addons/loaders/GLTFLoader.js';
 import { actionGestures } from '../../kit/controls.js';
 import { makeRagdoll, ragdollOnLoss, ragdollMode } from '../../kit/ragdoll.js';
+import { loadMyCharacter, getPlayer as getMyCharacter } from '../../kit/my-character.js';
 
 const $ = (id) => document.getElementById(id);
 const describe = (p) => `level ${p.level}`;
@@ -304,8 +305,44 @@ function loadHumanClown() {
     for (const clip of gltf.animations) acts[clip.name] = mixer.clipAction(clip);
     const dg = donutGround(holder);
     holder.userData = { model: true, mixer, acts, now: null, doll: makeRagdoll(m, holder, { height: H, gravity: dg.gravity, ground: dg.ground }) };
-    world.remove(clown); clown = holder; world.add(clown); clownAct('idle'); draw(0);
+    clownHolder = holder;
+    if (!(runnerWanted() !== 'clown' && myRunner)) putRunner(holder);     // unless the player's own character runs instead
   }, undefined, () => {});
+}
+// ---------- the runner: the clown, or the player's own character from the Humanoid Laboratory (kit/my-character.js) ----------
+// Only the look changes: the rules, the score and the CCN Cloud's replay are the same for every runner.
+let clownHolder = null, myRunner = null;
+const RUNNER_KEY = 'ccng-clownrun-runner';
+function runnerWanted() { try { return localStorage.getItem(RUNNER_KEY) || 'mine'; } catch { return 'mine'; } }
+function putRunner(holder) {
+  holder.userData.doll?.stop(); g.doll = null; holder.rotation.set(0, 0, 0);
+  world.remove(clown); clown = holder; world.add(clown); clown.userData.now = null; clownAct('idle'); draw(0);
+}
+async function loadMyRunner() {
+  const me = await loadMyCharacter(); if (!me) return null;
+  const H = 0.46, holder = new THREE.Group();
+  me.model.scale.multiplyScalar(H / me.height); holder.add(me.model);
+  me.model.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+  holder.updateMatrixWorld(true);
+  const mixer = new THREE.AnimationMixer(me.mixerRoot || me.model), acts = {};
+  for (const [name, clip] of Object.entries(me.clips)) acts[name] = mixer.clipAction(clip);
+  const dg = donutGround(holder);
+  holder.userData = { model: true, mine: me.name, mixer, acts, now: null, tick: me.tick,
+    doll: makeRagdoll(me.model, holder, { height: H, gravity: dg.gravity, ground: dg.ground, bone: me.bone }) };
+  return holder;
+}
+/** The runner list (the clown, and the player's character if one is kept), and the runner chosen put on the donut. */
+async function setUpRunner() {
+  const rec = await getMyCharacter().catch(() => null), sel = $('runner');
+  if (rec) { sel.append(el('option', { value: 'mine' }, `My character: ${rec.name}`)); $('runner-note').textContent = `Your character “${rec.name}” comes from the Humanoid Laboratory; only the look changes, the rules and the score are the same.`; }
+  sel.value = rec && runnerWanted() === 'mine' ? 'mine' : 'clown';
+  sel.onchange = async () => {
+    try { localStorage.setItem(RUNNER_KEY, sel.value); } catch { /* not kept */ }
+    if (sel.value === 'mine') { myRunner = myRunner || await loadMyRunner(); if (myRunner) putRunner(myRunner); else sel.value = 'clown'; }
+    if (sel.value === 'clown' && clownHolder) putRunner(clownHolder);
+    sel.blur();
+  };
+  if (sel.value === 'mine') { myRunner = await loadMyRunner(); if (myRunner) putRunner(myRunner); else { sel.value = 'clown'; if (clownHolder) putRunner(clownHolder); } }
 }
 /** Plays one of his clips, fading from the last one. */
 function clownAct(name, fade = 0.25) {
@@ -322,7 +359,7 @@ if (st.ok) {
   c.fillStyle = grad; c.fillRect(0, 0, 2, 256);
   st.scene.background = new THREE.CanvasTexture(sky); st.scene.fog = new THREE.Fog(0xb8d2ff, 9, 26);
   st.scene.add(world, decor, stars);
-  buildDonut(); buildDecor(); clown = buildClown(); world.add(clown); loadHumanClown();
+  buildDonut(); buildDecor(); clown = buildClown(); world.add(clown); loadHumanClown(); setUpRunner();
   for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.018), new THREE.MeshBasicMaterial({ color: 0xffe14d })); stars.add(s); }
   stars.visible = false;
   const sg = new THREE.CircleGeometry(0.1, 32); sg.rotateX(-Math.PI / 2);
@@ -422,13 +459,13 @@ function draw(alpha) {
     // nearly over and lives are left, getting up into his run
     if (!s.over && s.dizzy <= 15 && u.doll.lying) u.doll.release(0.45);
     const go = clock.running || s.over ? dt : 0;
-    if (!u.doll.lying) { clownAct(moving ? 'run' : 'idle'); u.mixer.update(go); }
+    if (!u.doll.lying) { clownAct(moving ? 'run' : 'idle'); u.mixer.update(go); u.tick?.(go); }
     place(clown, cx, cy, LIFT, g.doll.facing[0], g.doll.facing[1]); clown.scale.set(1, 1, 1);
     u.doll.update(go);
     if (!u.doll.active) g.doll = null;
   } else if (u.model) {
     clownAct(moving && !s.over ? 'run' : 'idle');
-    u.mixer.update(clock.running || s.over ? dt : 0);
+    u.mixer.update(clock.running || s.over ? dt : 0); u.tick?.(clock.running || s.over ? dt : 1 / 60);
     place(clown, cx, cy, LIFT + jumpHeight(a), g.facing[0], g.facing[1]);
     if (s.air > 0) clown.rotateX(0.18 * Math.sin(Math.PI * jumpPhase(a)));
     g.land = Math.max(0, (g.land || 0) - dt); clown.scale.set(1 + g.land * 0.8, 1 - g.land * 1.1, 1 + g.land * 0.8);

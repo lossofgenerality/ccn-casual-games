@@ -42,7 +42,7 @@ export const CHOICES = {
   back:     { none: 'None', backpack: 'Backpack', cape: 'Cape', tank: 'Air tank' },
   // the CC0 outfits for the shells (Quaternius, Modular Character Outfits - Fantasy), part by part, in their colour versions
   wear:     { none: 'None', 'peasant-1': 'Peasant', 'peasant-2': 'Peasant, second colours', 'ranger-1': 'Ranger', 'ranger-3': 'Ranger, third colours' },
-  base:     { 'shell-female': 'Shell, female', 'shell-male': 'Shell, male', xbot: 'Mannequin (X Bot)' },
+  base:     { 'shell-female': 'Shell, female', 'shell-male': 'Shell, male', xbot: 'Mannequin (X Bot)', vrm: 'Your own VRM (.vrm file)' },
   // every motion of every base; each base plays those it has (MOTIONS_OF), and any other as idle
   motion:   { idle: 'Idle', walk: 'Walk', run: 'Run', sprint: 'Sprint', formal: 'Walk, formal', jump: 'Jump', dance: 'Dance', talk: 'Talk',
               wave: 'Reach out', punch: 'Punch', crouch: 'Crouch', sit: 'Sit', swim: 'Swim', agree: 'Nod', headShake: 'Shake the head',
@@ -54,7 +54,11 @@ export const MOTIONS_OF = {
   'shell-female': ['idle', 'walk', 'run', 'sprint', 'formal', 'jump', 'dance', 'talk', 'wave', 'punch', 'crouch', 'sit', 'swim', 'tpose'],
   'shell-male': ['idle', 'walk', 'run', 'sprint', 'formal', 'jump', 'dance', 'talk', 'wave', 'punch', 'crouch', 'sit', 'swim', 'tpose'],
   xbot: ['idle', 'walk', 'run', 'agree', 'headShake', 'sad_pose', 'sneak_pose', 'tpose'],
+  // a VRM of the player's own (kept on the device), moving with the shells' motions (kit/character-vrm.js)
+  vrm: ['idle', 'walk', 'run', 'sprint', 'formal', 'jump', 'dance', 'talk', 'wave', 'punch', 'crouch', 'sit', 'swim', 'tpose'],
 };
+/** Bases that keep their own look: only the height, the motion and a pose by hand are set (no sculpting, outfits or accessories). */
+export const OWN_LOOK = new Set(['vrm']);
 /** The parts of an outfit, each worn or not: [slot, words]. */
 export const WEAR_SLOTS = [['body', 'Top'], ['arms', 'Sleeves and hands'], ['legs', 'Trousers'], ['feet', 'Shoes and boots'], ['hood', 'Hood'], ['shoulder', 'Pauldron']];
 /** Bases whose clothes and face are painted by the studio; on the others (the shells) only the body and the accessories are made. */

@@ -48,6 +48,7 @@ ok(ids.size === SAMPLES.length && names.size === SAMPLES.length, 'samples distin
 ok(SAMPLES.length >= 10, 'at least ten samples');
 const scratch = SAMPLES.find((s) => s.id === 'scratch').spec; ok(SAMPLES.find((s) => s.id === 'shell-female').spec.base === 'shell-female' && SAMPLES.find((s) => s.id === 'shell-male').spec.base === 'shell-male' && scratch.base === 'xbot', 'the shells and the mannequin as bases');
 ok(S.normalise({}).base === 'shell-female' && S.normalise({ base: 'robot' }).base === 'shell-female' && S.normalise({ base: 'xbot' }).base === 'xbot', 'base checked');
+ok(S.normalise({ base: 'vrm' }).base === 'vrm' && S.OWN_LOOK.has('vrm') && !S.PAINTED.has('vrm') && S.MOTIONS_OF.vrm.includes('run') && S.MOTIONS_OF.vrm.includes('idle'), 'a VRM base: its own look, the shells\' motions');
 for (const [b, list] of Object.entries(S.MOTIONS_OF)) ok(list.every((m) => Object.hasOwn(S.CHOICES.motion, m)) && Object.hasOwn(S.CHOICES.base, b), `motions of ${b} are known`);
 ok(eq(scratch.body, b.body) && scratch.hat === 'none' && scratch.top.pattern === 'plain', 'from scratch is the plain figure');
 
