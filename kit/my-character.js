@@ -5,7 +5,7 @@
 //   · 'player' — the character the games use: { kind: 'glb' | 'vrm', bytes, name, height (scale of the figure), savedAt }:
 //                a character on a shell as its whole .glb (outfit, accessories, sculpting and CC0 motions baked in), or a VRM file.
 // A game asks loadMyCharacter(): null if there is none, else a figure ready to run:
-//   { kind, name, model (THREE.Object3D, standing on y = 0, facing +z, in metres), height (metres), clips: { idle, run, … },
+//   { kind, name, model (THREE.Object3D, standing on y = 0, facing +z; in metres, or as tall as asked), height, clips: { idle, run, … },
 //     bone(role) → the bone for a kit role (Hips, Spine2, Head, LeftArm, …, HeadTop_End, LeftToeBase), as kit/ragdoll.js asks,
 //     tick(dt) after the game's mixer, each frame (a VRM's humanoid), licence (a VRM's, in plain words) }.
 // © Computational Classnotes · CC BY-NC-SA 4.0
@@ -73,10 +73,17 @@ function addMissing(bone, model, H) {
   return extra;
 }
 
-/** The games' character, built and ready to run; null if none is kept or it cannot be read. */
-export async function loadMyCharacter() {
+/**
+ * The games' character, built and ready to run; null if none is kept or it cannot be read. With { height }, it is made that tall in
+ * the game's units (a VRM's outlines scaled with it); without, it is in metres.
+ */
+export async function loadMyCharacter({ height = null } = {}) {
   const rec = await getPlayer(); if (!rec || !rec.bytes) return null;
-  try { return rec.kind === 'vrm' ? await fromVRM(rec) : await fromGLB(rec); }
+  try {
+    const me = rec.kind === 'vrm' ? await fromVRM(rec) : await fromGLB(rec);
+    if (height) { const k = height / me.height; me.resize(k); me.height = height; }
+    return me;
+  }
   catch (e) { console.warn('my character could not be read:', e); return null; }
 }
 async function fromGLB(rec) {
@@ -87,17 +94,18 @@ async function fromGLB(rec) {
   const box = new THREE.Box3().setFromObject(model), H = box.max.y || 1.7;
   const extra = addMissing(roleBone, model, H), bone = (r) => extra[r] || roleBone(r);
   const clips = Object.fromEntries(gltf.animations.map((c) => [c.name, c]));
-  return { kind: 'glb', name: rec.name || 'My character', model, height: H, clips, bone, tick() {}, licence: null };
+  return { kind: 'glb', name: rec.name || 'My character', model, height: H, clips, bone, tick() {}, licence: null, resize(k) { model.scale.multiplyScalar(k); } };
 }
 async function fromVRM(rec) {
-  const { readVRM, vrmClips, vrmHeight, VRM_ROLES } = await import('./character-vrm.js');
+  const { readVRM, vrmClips, vrmHeight, scaleVRM, VRM_ROLES } = await import('./character-vrm.js');
   const { vrm, licence } = await readVRM(rec.bytes);
-  const model = new THREE.Group(); model.add(vrm.scene); model.scale.setScalar(rec.height || 1);
+  const model = new THREE.Group(); model.add(vrm.scene); scaleVRM(vrm, model, rec.height || 1);
   // the raw bones (those the skin follows): the ragdoll turns these, after the humanoid has copied the clip onto them
   const raw = (r) => (VRM_ROLES[r] ? vrm.humanoid.getRawBoneNode(VRM_ROLES[r]) : null);
   const H = vrmHeight(vrm) * (rec.height || 1);
   const extra = addMissing(raw, model, H), bone = (r) => extra[r] || raw(r);
   return { kind: 'vrm', name: rec.name || licence.name, model, mixerRoot: vrm.scene, height: H, clips: await vrmClips(vrm), bone, vrm, licence,
+    resize(k) { scaleVRM(vrm, model, model.scale.x * k); },
     /** after the game's mixer: the normalised bones onto the skin's bones, and the file's constraints and expressions. Its spring
      *  bones (swaying hair and cloth) are left at rest in a game: carried round the donut at a fraction of its size they were
      *  flung out like spines. */

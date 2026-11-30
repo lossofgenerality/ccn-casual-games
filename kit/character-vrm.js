@@ -108,6 +108,23 @@ export async function vrmClips(vrm) {
   return out;
 }
 
+/**
+ * Sets the VRM's size (a scale on `holder`, the object that carries it) and keeps its outlines in step (B28). A VRM's MToon outline
+ * in world units ("worldCoordinates") keeps the same width in metres whatever the figure's scale, so a figure drawn at a quarter of
+ * its size had outlines four times as thick for its size: thin parts (a hair ornament, an earring) were buried in black slabs.
+ * The outline's width is scaled with the figure.
+ */
+export function scaleVRM(vrm, holder, k) {
+  holder.scale.setScalar(k);
+  vrm.scene.traverse((o) => {
+    for (const m of [].concat(o.material || [])) {
+      if (!m.isMToonMaterial || !m.isOutline || m.outlineWidthMode !== 'worldCoordinates') continue;
+      if (m.userData.ccnOutline === undefined) m.userData.ccnOutline = m.outlineWidthFactor;
+      m.outlineWidthFactor = m.userData.ccnOutline * k;
+    }
+  });
+}
+
 /** The VRM's height standing (metres), from its skin. */
 export function vrmHeight(vrm) {
   const box = new THREE.Box3(); vrm.scene.updateMatrixWorld(true);
@@ -157,7 +174,7 @@ export function makeVRMCharacter(asset, spec) {
       // only what has changed, and the pose by hand is added afresh on top
       if (current) runMixer(current.paused ? 0 : dt); else vrm.humanoid.resetNormalizedPose();
       for (const [name, r] of Object.entries(cur.pose)) { const b = bones[name]; if (!b) continue; e.set(r[0] * D, r[1] * D, r[2] * D); b.quaternion.multiply(qo.setFromEuler(e)); }
-      root.scale.setScalar(cur.body.height);
+      if (root.scale.x !== cur.body.height) scaleVRM(vrm, root, cur.body.height);
       vrm.update(dt);
     },
     height() { return baseH * cur.body.height; },

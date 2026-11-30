@@ -319,9 +319,8 @@ function putRunner(holder) {
   world.remove(clown); clown = holder; world.add(clown); clown.userData.now = null; clownAct('idle'); draw(0);
 }
 async function loadMyRunner() {
-  const me = await loadMyCharacter(); if (!me) return null;
-  const H = 0.46, holder = new THREE.Group();
-  me.model.scale.multiplyScalar(H / me.height); holder.add(me.model);
+  const H = 0.46, me = await loadMyCharacter({ height: H }); if (!me) return null;
+  const holder = new THREE.Group(); holder.add(me.model);
   me.model.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
   holder.updateMatrixWorld(true);
   const mixer = new THREE.AnimationMixer(me.mixerRoot || me.model), acts = {};
