@@ -41,6 +41,7 @@
 | [B26](B26-neck-gone-under-top.md) | 30 November 2026, 03:46 | Humanoid Laboratory: the neck disappeared above the top, then joined badly at the collar | fixed | `af4cea9`, then the second fix |
 | [B27](B27-vrm-before-release.md) | 30 November 2026, 04:25 | Your own VRM and your character in the games: four faults caught before the push | fixed, before release | this release's commit |
 | [B28](B28-vrm-outlines-in-game.md) | 30 November 2026, 05:15 | A VRM's head ornament buried in black in the game | fixed | this fix's commit |
+| [B29](B29-my-character-runs-funny.md) | 30 November 2026, 05:20 | The player's character ran funny in Clown Run | fixed | this fix's commit |
 
 ---
 By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)

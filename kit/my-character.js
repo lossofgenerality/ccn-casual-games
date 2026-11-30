@@ -6,6 +6,7 @@
 //                a character on a shell as its whole .glb (outfit, accessories, sculpting and CC0 motions baked in), or a VRM file.
 // A game asks loadMyCharacter(): null if there is none, else a figure ready to run:
 //   { kind, name, model (THREE.Object3D, standing on y = 0, facing +z; in metres, or as tall as asked), height, clips: { idle, run, … },
+//     (clips.run is the quick run a game wants: the shells' "sprint"; their slower jog is clips.jog),
 //     bone(role) → the bone for a kit role (Hips, Spine2, Head, LeftArm, …, HeadTop_End, LeftToeBase), as kit/ragdoll.js asks,
 //     tick(dt) after the game's mixer, each frame (a VRM's humanoid), licence (a VRM's, in plain words) }.
 // © Computational Classnotes · CC BY-NC-SA 4.0
@@ -82,6 +83,9 @@ export async function loadMyCharacter({ height = null } = {}) {
   try {
     const me = rec.kind === 'vrm' ? await fromVRM(rec) : await fromGLB(rec);
     if (height) { const k = height / me.height; me.resize(k); me.height = height; }
+    // a game's run: the shells' CC0 "sprint" (a quick stride, 0.83 s, its planted foot at about 2.8 m/s), not their "run", a slow
+    // bounding jog (1.17 s, the hips rising and falling 25 cm) that looked like skipping beside a running clown (B29)
+    if (me.clips.sprint) { me.clips.jog = me.clips.run; me.clips.run = me.clips.sprint; }
     return me;
   }
   catch (e) { console.warn('my character could not be read:', e); return null; }

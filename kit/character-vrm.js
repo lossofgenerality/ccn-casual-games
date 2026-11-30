@@ -23,6 +23,12 @@ const TO_VRM = { pelvis: 'hips', spine_01: 'spine', spine_02: 'chest', spine_03:
   clavicle_r: 'rightShoulder', upperarm_r: 'rightUpperArm', lowerarm_r: 'rightLowerArm', hand_r: 'rightHand',
   thigh_l: 'leftUpperLeg', calf_l: 'leftLowerLeg', foot_l: 'leftFoot', ball_l: 'leftToes',
   thigh_r: 'rightUpperLeg', calf_r: 'rightLowerLeg', foot_r: 'rightFoot', ball_r: 'rightToes' };
+// and the fingers, so that the hands close as the shells' do (without them a VRM ran with open, stiff hands)
+for (const [side, S] of [['l', 'left'], ['r', 'right']]) {
+  Object.assign(TO_VRM, { [`thumb_01_${side}`]: `${S}ThumbMetacarpal`, [`thumb_02_${side}`]: `${S}ThumbProximal`, [`thumb_03_${side}`]: `${S}ThumbDistal` });
+  for (const [f, F] of [['index', 'Index'], ['middle', 'Middle'], ['ring', 'Ring'], ['pinky', 'Little']])
+    Object.assign(TO_VRM, { [`${f}_01_${side}`]: `${S}${F}Proximal`, [`${f}_02_${side}`]: `${S}${F}Intermediate`, [`${f}_03_${side}`]: `${S}${F}Distal` });
+}
 // the kit's bone roles (as in kit/character.js) → the VRM's
 export const VRM_ROLES = { Hips: 'hips', Spine: 'spine', Spine1: 'chest', Spine2: 'upperChest', Neck: 'neck', Head: 'head',
   LeftShoulder: 'leftShoulder', LeftArm: 'leftUpperArm', LeftForeArm: 'leftLowerArm', LeftHand: 'leftHand',
