@@ -129,6 +129,33 @@ export function scaleVRM(vrm, holder, k) {
       m.outlineWidthFactor = m.userData.ccnOutline * k;
     }
   });
+  // The swaying hair and cloth (spring bones) work in metres too: a joint's stiffness and gravity move its tip by so many metres a
+  // second, and its own and its colliders' radii are in metres, so a figure at a quarter of its size swung four times as wildly
+  // for its size and its hair passed through its head. They are scaled with the figure, and started afresh from the new size.
+  const sb = vrm.springBoneManager; if (!sb) return;
+  for (const j of sb.joints) {
+    const was = SPRING_WAS.get(j) || { stiffness: j.settings.stiffness, gravityPower: j.settings.gravityPower, hitRadius: j.settings.hitRadius };
+    SPRING_WAS.set(j, was);
+    j.settings.stiffness = was.stiffness * k; j.settings.gravityPower = was.gravityPower * k; j.settings.hitRadius = was.hitRadius * k;
+  }
+  for (const c of sb.colliders) {
+    const sh = c.shape; if (sh.radius === undefined) continue;
+    if (!SPRING_WAS.has(sh)) SPRING_WAS.set(sh, sh.radius);
+    sh.radius = SPRING_WAS.get(sh) * k;
+  }
+  vrm.scene.updateMatrixWorld(true); sb.reset();
+}
+const SPRING_WAS = new WeakMap();      // each spring joint's and collider's own settings, as in the file
+
+/**
+ * Lets a VRM's hair and cloth sway with the figure, not with the world: their swing is reckoned in `center`'s space (the object
+ * that carries the figure), so the figure being carried, turned and set on a curved ground (Clown Run's donut) does not fling them;
+ * only the figure's own motions do. Null gives the world back.
+ */
+export function swayWith(vrm, center) {
+  const sb = vrm.springBoneManager; if (!sb) return;
+  for (const j of sb.joints) j.center = center;
+  vrm.scene.updateMatrixWorld(true); sb.reset();
 }
 
 /**

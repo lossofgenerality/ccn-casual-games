@@ -106,7 +106,7 @@ async function fromGLB(rec) {
   return { kind: 'glb', name: rec.name || 'My character', model, height: H, clips, bone, tick() {}, licence: null, face: NO_FACE, resize(k) { model.scale.multiplyScalar(k); } };
 }
 async function fromVRM(rec) {
-  const { readVRM, vrmClips, vrmHeight, scaleVRM, makeFace, VRM_ROLES } = await import('./character-vrm.js');
+  const { readVRM, vrmClips, vrmHeight, scaleVRM, swayWith, makeFace, VRM_ROLES } = await import('./character-vrm.js');
   const { vrm, licence } = await readVRM(rec.bytes);
   const model = new THREE.Group(); model.add(vrm.scene); scaleVRM(vrm, model, rec.height || 1);
   // the raw bones (those the skin follows): the ragdoll turns these, after the humanoid has copied the clip onto them
@@ -114,15 +114,17 @@ async function fromVRM(rec) {
   const H = vrmHeight(vrm) * (rec.height || 1);
   const extra = addMissing(raw, model, H), bone = (r) => extra[r] || raw(r);
   const face = makeFace(vrm);
+  swayWith(vrm, model);                      // the hair and cloth sway with the figure's own motions, not with the game's world
   return { kind: 'vrm', name: rec.name || licence.name, model, mixerRoot: vrm.scene, height: H, clips: await vrmClips(vrm), bone, vrm, licence, face,
-    resize(k) { scaleVRM(vrm, model, model.scale.x * k); },
-    /** after the game's mixer: everything a VRM does each frame (vrm.update) but its spring bones: the normalised bones onto the
-     *  skin's bones, the eyes, the expressions, the constraints, and the materials' own step (B30: without it, MToon parts cut out
-     *  of a picture, such as a hair ornament, were drawn with their see-through part black). The spring bones (swaying hair and
-     *  cloth) are left at rest in a game: carried round the donut at a fraction of its size they were flung out like spines. */
+    resize(k) { scaleVRM(vrm, model, model.scale.x * k); swayWith(vrm, model); },
+    /** after the game's mixer: everything a VRM does each frame (vrm.update): the normalised bones onto the skin's bones, the
+     *  eyes, the expressions, the constraints, the materials' own step (B30: without it, MToon parts cut out of a picture, such as
+     *  a hair ornament, were drawn with their see-through part black), and the swaying hair and cloth: sized with the figure
+     *  (scaleVRM) and reckoned in the figure's own space (swayWith), as at first, at a quarter of its size and carried round the
+     *  donut, they were flung out like spines. A long pause (over 1/20 s) is taken as 1/20 s, so the hair does not jump. */
     tick(dt) {
-      face.update(dt);
-      vrm.humanoid.update(); vrm.lookAt?.update(dt); vrm.expressionManager?.update(); vrm.nodeConstraintManager?.update();
-      vrm.materials?.forEach((m) => m.update?.(dt));
+      const t = Math.min(dt, 0.05);
+      face.update(t);
+      vrm.update(t);
     } };
 }
