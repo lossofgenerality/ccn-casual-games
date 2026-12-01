@@ -38,6 +38,8 @@ export const CHOICES = {
   nose:     { none: 'As the face', button: 'Button', clown: 'Clown bulb' },
   mouth:    { smile: 'Smile', neutral: 'Neutral', grin: 'Grin', open: 'Open' },
   makeup:   { none: 'None', blush: 'Blush', freckles: 'Freckles', clown: 'Clown greasepaint' },
+  // a VRM's own face (its file's expressions; kit/character-vrm.js), as it stands in the laboratory and in pictures
+  expression: { neutral: 'Neutral', happy: 'Happy', relaxed: 'Relaxed', surprised: 'Surprised', sad: 'Sad', angry: 'Angry' },
   neckwear: { none: 'None', tie: 'Tie', bowtie: 'Bow tie', scarf: 'Scarf', ruff: 'Clown ruff' },
   back:     { none: 'None', backpack: 'Backpack', cape: 'Cape', tank: 'Air tank' },
   // the CC0 outfits for the shells (Quaternius, Modular Character Outfits - Fantasy), part by part, in their colour versions
@@ -91,7 +93,7 @@ export function blank() {
     top: { pattern: 'plain', sleeves: first('sleeves'), length: first('topLength'), belt: false },
     bottom: { style: first('bottom'), pattern: 'plain' },
     shoes: first('shoes'), gloves: false,
-    face: { mouth: first('mouth'), makeup: first('makeup'), nose: first('nose'), eyeSize: 1 },
+    face: { mouth: first('mouth'), makeup: first('makeup'), nose: first('nose'), eyeSize: 1, expression: 'neutral', blink: true },
     hair: first('hair'), hat: first('hat'), glasses: first('glasses'), neckwear: first('neckwear'), back: first('back'),
     motion: first('motion'), pose: {}, wear: Object.fromEntries(WEAR_SLOTS.map(([k]) => [k, 'none'])),
   };
@@ -112,7 +114,8 @@ export function normalise(input) {
   o.top = { pattern: pick(s.top?.pattern, 'pattern', 'plain'), sleeves: pick(s.top?.sleeves, 'sleeves', d.top.sleeves), length: pick(s.top?.length, 'topLength', d.top.length), belt: s.top?.belt === true };
   o.bottom = { style: pick(s.bottom?.style, 'bottom', d.bottom.style), pattern: pick(s.bottom?.pattern, 'pattern', 'plain') };
   o.shoes = pick(s.shoes, 'shoes', d.shoes); o.gloves = s.gloves === true;
-  o.face = { mouth: pick(s.face?.mouth, 'mouth', d.face.mouth), makeup: pick(s.face?.makeup, 'makeup', d.face.makeup), nose: pick(s.face?.nose, 'nose', d.face.nose), eyeSize: num(s.face?.eyeSize, [0.6, 1.8, 1]) };
+  o.face = { mouth: pick(s.face?.mouth, 'mouth', d.face.mouth), makeup: pick(s.face?.makeup, 'makeup', d.face.makeup), nose: pick(s.face?.nose, 'nose', d.face.nose), eyeSize: num(s.face?.eyeSize, [0.6, 1.8, 1]),
+    expression: pick(s.face?.expression, 'expression', 'neutral'), blink: s.face?.blink !== false };
   for (const k of ['hair', 'hat', 'glasses', 'neckwear', 'back', 'motion']) o[k] = pick(s[k], k, d[k]);
   o.wear = Object.fromEntries(WEAR_SLOTS.map(([k]) => [k, pick(s.wear?.[k], 'wear', 'none')]));
   o.pose = {};

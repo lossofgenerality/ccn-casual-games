@@ -131,6 +131,52 @@ export function scaleVRM(vrm, holder, k) {
   });
 }
 
+/**
+ * A VRM's face, driven by mood, from the file's own expressions: { set(mood), blinking(on), update(dt) }, update() before
+ * vrm.update (or the expression manager's update) each frame. The moods: neutral, happy, relaxed, surprised, sad, angry (the file's
+ * expressions of those names; VRM 0.x's joy, fun and sorrow are read by three-vrm as happy, relaxed and sad, and its "Surprised",
+ * a name of its own, is found too), and two for games: hurt (a wince: eyes squeezed, a sad mouth) and dizzy (surprised, eyes half
+ * shut, mouth round). Moods ease in and out over about 0.15 s; the eyes blink by themselves every 2 to 6 s unless the mood holds
+ * them. An expression the file lacks is left out.
+ */
+export function makeFace(vrm) {
+  const em = vrm?.expressionManager;
+  if (!em) return { set() {}, blinking() {}, update() {} };
+  const has = (n) => !!em.getExpression(n);
+  const find = (...names) => names.find(has) || null;
+  const X = {
+    happy: find('happy', 'joy'), relaxed: find('relaxed', 'fun'), surprised: find('surprised', 'Surprised'),
+    sad: find('sad', 'sorrow'), angry: find('angry'), blink: find('blink'), oh: find('oh', 'o'), aa: find('aa', 'a'),
+  };
+  const MOODS = {
+    neutral: {}, happy: { happy: 1 }, relaxed: { relaxed: 1 }, surprised: { surprised: 1 }, sad: { sad: 1 }, angry: { angry: 1 },
+    hurt: { blink: 0.75, sad: 0.6 }, dizzy: { surprised: 0.45, blink: 0.45, oh: 0.5 }, won: { happy: 1, aa: 0.35 },
+  };
+  const now = {}, want = {};
+  for (const k of Object.keys(X)) if (X[k]) now[k] = 0;
+  let mood = 'neutral', blinkOn = true, nextBlink = 1 + Math.random() * 3, blinkT = -1;
+  return {
+    get mood() { return mood; },
+    set(m) { if (MOODS[m]) mood = m; },
+    blinking(on) { blinkOn = !!on; },
+    update(dt) {
+      const goal = MOODS[mood];
+      for (const k of Object.keys(now)) want[k] = goal[k] || 0;
+      // a blink of 0.16 s, unless the mood holds the eyes
+      if (blinkOn && !goal.blink && X.blink) {
+        nextBlink -= dt;
+        if (nextBlink <= 0 && blinkT < 0) { blinkT = 0; nextBlink = 2 + Math.random() * 4; }
+        if (blinkT >= 0) { blinkT += dt; want.blink = Math.max(want.blink, Math.sin(Math.min(1, blinkT / 0.16) * Math.PI)); if (blinkT >= 0.16) blinkT = -1; }
+      } else blinkT = -1;
+      const ease = Math.min(1, dt / 0.15);
+      for (const k of Object.keys(now)) {
+        now[k] = k === 'blink' && blinkT >= 0 ? want[k] : now[k] + (want[k] - now[k]) * ease;
+        em.setValue(X[k], now[k]);
+      }
+    },
+  };
+}
+
 /** The VRM's height standing (metres), from its skin. */
 export function vrmHeight(vrm) {
   const box = new THREE.Box3(); vrm.scene.updateMatrixWorld(true);
@@ -147,7 +193,7 @@ export function vrmHeight(vrm) {
  */
 export function makeVRMCharacter(asset, spec) {
   const root = new THREE.Group(); root.name = 'ccn-character';
-  let cur = normalise(spec), vrm = null, mixer = null, acts = {}, current = null, gone = false, baseH = 1.6;
+  let cur = normalise(spec), vrm = null, mixer = null, acts = {}, current = null, gone = false, baseH = 1.6, face = null;
   const bones = {}, e = new THREE.Euler(), qo = new THREE.Quaternion(), D = Math.PI / 180;
   let kept = [];                                    // [node, position, quaternion]: the clip's last values on each normalised bone
   function runMixer(dt) {
@@ -181,6 +227,7 @@ export function makeVRMCharacter(asset, spec) {
       if (current) runMixer(current.paused ? 0 : dt); else vrm.humanoid.resetNormalizedPose();
       for (const [name, r] of Object.entries(cur.pose)) { const b = bones[name]; if (!b) continue; e.set(r[0] * D, r[1] * D, r[2] * D); b.quaternion.multiply(qo.setFromEuler(e)); }
       if (root.scale.x !== cur.body.height) scaleVRM(vrm, root, cur.body.height);
+      face.set(cur.face.expression); face.blinking(cur.face.blink); face.update(dt);
       vrm.update(dt);
     },
     height() { return baseH * cur.body.height; },
@@ -189,7 +236,7 @@ export function makeVRMCharacter(asset, spec) {
   };
   api.dressed = (async () => {
     const r = await readVRM(asset.bytes); if (gone) { VRMUtils.deepDispose(r.vrm.scene); return; }
-    vrm = r.vrm; api.licence = r.licence; api.meta = r.meta; api.vrm = vrm;
+    vrm = r.vrm; api.licence = r.licence; api.meta = r.meta; api.vrm = vrm; face = makeFace(vrm);
     for (const [role, v] of Object.entries(VRM_ROLES)) { const n = vrm.humanoid.getNormalizedBoneNode(v); if (n) bones[role] = n; }
     baseH = vrmHeight(vrm);
     kept = Object.keys(vrm.humanoid.humanBones).map((k) => vrm.humanoid.getNormalizedBoneNode(k)).filter(Boolean).map((n) => [n, n.position.clone(), n.quaternion.clone()]);

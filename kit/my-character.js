@@ -8,7 +8,9 @@
 //   { kind, name, model (THREE.Object3D, standing on y = 0, facing +z; in metres, or as tall as asked), height, clips: { idle, run, … },
 //     (clips.run is the quick run a game wants: the shells' "sprint"; their slower jog is clips.jog),
 //     bone(role) → the bone for a kit role (Hips, Spine2, Head, LeftArm, …, HeadTop_End, LeftToeBase), as kit/ragdoll.js asks,
-//     tick(dt) after the game's mixer, each frame (a VRM's humanoid), licence (a VRM's, in plain words) }.
+//     tick(dt) after the game's mixer, each frame (a VRM's humanoid and face), licence (a VRM's, in plain words),
+//     face: { set(mood) } — neutral, happy, relaxed, surprised, sad, angry, hurt, dizzy, won (a VRM's own expressions; blinking
+//     by itself; nothing on a shell) }.
 // © Computational Classnotes · CC BY-NC-SA 4.0
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -49,6 +51,9 @@ export const keepPlayer = (rec) => put('player', { ...rec, savedAt: Date.now() }
 export const getPlayer = () => get('player');
 /** Forgets the games' character (the laboratory's own characters are not touched). */
 export const forgetPlayer = () => drop('player');
+
+// a figure with no face to move (a shell's): its moods do nothing
+const NO_FACE = { set() {}, blinking() {}, update() {} };
 
 // the kit's roles (Mixamo's names, as kit/ragdoll.js asks) on the shells' bones (Quaternius)
 const ON_SHELL = { Hips: 'pelvis', Spine: 'spine_01', Spine1: 'spine_02', Spine2: 'spine_03', Neck: 'neck_01', Head: 'Head',
@@ -98,23 +103,25 @@ async function fromGLB(rec) {
   const box = new THREE.Box3().setFromObject(model), H = box.max.y || 1.7;
   const extra = addMissing(roleBone, model, H), bone = (r) => extra[r] || roleBone(r);
   const clips = Object.fromEntries(gltf.animations.map((c) => [c.name, c]));
-  return { kind: 'glb', name: rec.name || 'My character', model, height: H, clips, bone, tick() {}, licence: null, resize(k) { model.scale.multiplyScalar(k); } };
+  return { kind: 'glb', name: rec.name || 'My character', model, height: H, clips, bone, tick() {}, licence: null, face: NO_FACE, resize(k) { model.scale.multiplyScalar(k); } };
 }
 async function fromVRM(rec) {
-  const { readVRM, vrmClips, vrmHeight, scaleVRM, VRM_ROLES } = await import('./character-vrm.js');
+  const { readVRM, vrmClips, vrmHeight, scaleVRM, makeFace, VRM_ROLES } = await import('./character-vrm.js');
   const { vrm, licence } = await readVRM(rec.bytes);
   const model = new THREE.Group(); model.add(vrm.scene); scaleVRM(vrm, model, rec.height || 1);
   // the raw bones (those the skin follows): the ragdoll turns these, after the humanoid has copied the clip onto them
   const raw = (r) => (VRM_ROLES[r] ? vrm.humanoid.getRawBoneNode(VRM_ROLES[r]) : null);
   const H = vrmHeight(vrm) * (rec.height || 1);
   const extra = addMissing(raw, model, H), bone = (r) => extra[r] || raw(r);
-  return { kind: 'vrm', name: rec.name || licence.name, model, mixerRoot: vrm.scene, height: H, clips: await vrmClips(vrm), bone, vrm, licence,
+  const face = makeFace(vrm);
+  return { kind: 'vrm', name: rec.name || licence.name, model, mixerRoot: vrm.scene, height: H, clips: await vrmClips(vrm), bone, vrm, licence, face,
     resize(k) { scaleVRM(vrm, model, model.scale.x * k); },
     /** after the game's mixer: everything a VRM does each frame (vrm.update) but its spring bones: the normalised bones onto the
      *  skin's bones, the eyes, the expressions, the constraints, and the materials' own step (B30: without it, MToon parts cut out
      *  of a picture, such as a hair ornament, were drawn with their see-through part black). The spring bones (swaying hair and
      *  cloth) are left at rest in a game: carried round the donut at a fraction of its size they were flung out like spines. */
     tick(dt) {
+      face.update(dt);
       vrm.humanoid.update(); vrm.lookAt?.update(dt); vrm.expressionManager?.update(); vrm.nodeConstraintManager?.update();
       vrm.materials?.forEach((m) => m.update?.(dt));
     } };

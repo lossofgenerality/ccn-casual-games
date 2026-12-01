@@ -163,7 +163,12 @@ function buildControls() {
     ? 'The mannequin: body, clothes, face and accessories are all made here.'
     : own ? 'Your own VRM (made in VRoid Studio or another tool): it keeps its own face, hair, clothes and expressions. Here: its height, its motions and a pose.'
     : 'A shell: a plain human body with its own face (kept as it is). Here: the body and the accessories; the skin tone too.'));
-  if (own) bs.append(el('div', { id: 'vrm-licence', class: 'small wide licence' }, 'Reading the file…'));
+  if (own) {
+    bs.append(el('div', { id: 'vrm-licence', class: 'small wide licence' }, 'Reading the file…'));
+    // its face: the file's own expressions, and blinking by itself
+    choice(bs, 'Face', CHOICES.expression, (s) => s.face.expression, (d, v) => { d.face.expression = v; });
+    toggle(bs, 'Blinks by itself', (s) => s.face.blink, (d, v) => { d.face.blink = v; });
+  }
   $('clothes-sec').hidden = own;
   for (const id of ['face-ctl', 'hair-ctl', 'acc-ctl']) $(id).closest('details').hidden = own;
   glbState();

@@ -326,7 +326,7 @@ async function loadMyRunner() {
   const mixer = new THREE.AnimationMixer(me.mixerRoot || me.model), acts = {};
   for (const [name, clip] of Object.entries(me.clips)) acts[name] = mixer.clipAction(clip);
   const dg = donutGround(holder);
-  holder.userData = { model: true, mine: me.name, mixer, acts, now: null, tick: me.tick,
+  holder.userData = { model: true, mine: me.name, mixer, acts, now: null, tick: me.tick, face: me.face,
     doll: makeRagdoll(me.model, holder, { height: H, gravity: dg.gravity, ground: dg.ground, bone: me.bone }) };
   return holder;
 }
@@ -453,6 +453,8 @@ function draw(alpha) {
   // the clown: his clips (idle, run), a stagger when struck, his fall at the end, a spin of joy; or, standing in, the simple clown's limbs
   const u = clown.userData;
   g.hit = Math.max(0, (g.hit || 0) - dt);
+  // the player's character's face (a VRM's own expressions): a smile when the round is won, a wince when struck, dazed while dizzy
+  clown.userData.face?.set(s.over ? (s.solved ? 'won' : 'sad') : s.dizzy > 0 ? 'dizzy' : g.hit > 0 ? 'hurt' : 'neutral');
   if (u.model && u.doll.active) {
     // the ragdoll: lying where the blast threw him (carried along the glaze with him while he is dizzy), then, when the dizziness is
     // nearly over and lives are left, getting up into his run
