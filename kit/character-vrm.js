@@ -224,8 +224,9 @@ export async function shrinkVRM(bytes, max = 512) {
   } finally { w.terminate(); }
 }
 
-/** A phone or a small tablet, as far as a page can tell (a touch screen as the main pointer, or little memory). */
-export const smallDevice = () => (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches) || (navigator.deviceMemory !== undefined && navigator.deviceMemory <= 4);
+/** A phone or a tablet, as far as a page can tell without asking about the device itself: a touch screen as the main pointer
+ *  (the player-safety audit forbids reading the device's memory or other traits: B31, point 8). */
+export const smallDevice = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 
 /** The VRM's height standing (metres), from its skin. */
 export function vrmHeight(vrm) {
