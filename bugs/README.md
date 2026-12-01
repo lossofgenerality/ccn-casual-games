@@ -43,6 +43,7 @@
 | [B28](B28-vrm-outlines-in-game.md) | 30 November 2026, 05:15 | A VRM's head ornament buried in black in the game | fixed | this fix's commit |
 | [B29](B29-my-character-runs-funny.md) | 30 November 2026, 05:20 | The player's character ran funny in Clown Run | fixed | this fix's commit |
 | [B30](B30-vrm-ornament-black.md) | 30 November 2026, 05:38 | A VRM's hair ornament still black in the game | fixed | this fix's commit |
+| [B31](B31-vrm-shrink-stalled.md) | 1 December 2026, 09:25 | Making a VRM's lighter copy stalled in the laboratory | fixed, before release | this release's commit |
 
 ---
 By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)

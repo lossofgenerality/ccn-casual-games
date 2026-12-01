@@ -87,12 +87,20 @@ export function loadBase(name = 'xbot') {
   return loaded[name];
 }
 
+let VRM_LIGHT = { key: '', bytes: null };   // the lighter copy made on a phone, for this file
 /** The VRM base: the file chosen in the laboratory (read afresh for each character, as a VRM cannot be cloned). */
 async function loadVRMBase() {
   const [{ getVRMFile }, vrmKit] = await Promise.all([import('./my-character.js'), import('./character-vrm.js')]);
   const f = await getVRMFile();
   if (!f || !f.bytes) throw new Error('No VRM file is chosen yet: choose one with “Your own .vrm file…”.');
-  return { name: 'vrm', conf: BASES.vrm, bytes: f.bytes, fileName: f.fileName, make: vrmKit.makeVRMCharacter, height: 1.6 };
+  // on a phone the laboratory shows a lighter copy (pictures at most 512 pixels, as the games; the file itself is kept as it is)
+  let bytes = f.bytes;
+  if (vrmKit.smallDevice()) {
+    const key = `${f.fileName}|${f.savedAt}`;
+    if (VRM_LIGHT.key !== key) VRM_LIGHT = { key, bytes: vrmKit.shrinkVRM(f.bytes, 512).then((r) => r.bytes) };
+    bytes = await VRM_LIGHT.bytes;
+  }
+  return { name: 'vrm', conf: BASES.vrm, bytes, original: f.bytes, fileName: f.fileName, make: vrmKit.makeVRMCharacter, height: 1.6 };
 }
 
 const PATTERN = Object.fromEntries(Object.keys(CHOICES.pattern).map((k, i) => [k, i]));

@@ -204,6 +204,29 @@ export function makeFace(vrm) {
   };
 }
 
+/**
+ * A lighter copy of a VRM for a phone or a game: each picture inside it no larger than `max` pixels on its longer side (halved
+ * until it fits, so a power of two stays one), the rest of the file (meshes, bones, expressions, licence) byte for byte. A VRoid
+ * character's 130 pictures took about 600 MB of graphics memory once drawn, more than a phone's browser allows; at 512 pixels
+ * about 100 MB, and in a game the figure is drawn a few hundred pixels tall, so nothing is lost to the eye. The pictures are
+ * read one at a time, so the copy can be made on a phone too. → { bytes, shrunk (pictures made smaller), before, after (bytes) }.
+ * The person's own file is not changed: this copy is kept beside it, on the device.
+ */
+export async function shrinkVRM(bytes, max = 512) {
+  // in a worker, off the page (B31: in the laboratory, drawing the figure, the page took minutes); a copy of the bytes goes to it
+  const w = new Worker(new URL('./vrm-shrink-worker.js', import.meta.url));
+  try {
+    return await new Promise((ok, no) => {
+      w.onmessage = ({ data }) => (data.error ? no(new Error(data.error)) : ok({ bytes: data.bytes, shrunk: data.shrunk, before: data.before, after: data.after }));
+      w.onerror = (e) => no(new Error(e.message || 'the worker failed'));
+      const copy = bytes.slice(0); w.postMessage({ id: 1, bytes: copy, max }, [copy]);
+    });
+  } finally { w.terminate(); }
+}
+
+/** A phone or a small tablet, as far as a page can tell (a touch screen as the main pointer, or little memory). */
+export const smallDevice = () => (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches) || (navigator.deviceMemory !== undefined && navigator.deviceMemory <= 4);
+
 /** The VRM's height standing (metres), from its skin. */
 export function vrmHeight(vrm) {
   const box = new THREE.Box3(); vrm.scene.updateMatrixWorld(true);

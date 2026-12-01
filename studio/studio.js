@@ -413,10 +413,17 @@ $('play-as').onclick = async () => {
   $('play-as').disabled = true; say('Getting the character ready for the games…');
   try {
     let rec;
-    if (OWN_LOOK.has(spec.base)) { const a = await loadBase('vrm'); rec = { kind: 'vrm', bytes: a.bytes, name: spec.name !== 'New character' ? spec.name : (ch.licence?.name || 'My VRM'), height: spec.body.height }; }
+    if (OWN_LOOK.has(spec.base)) {
+      // the games get a lighter copy: pictures at most 512 pixels (the figure is drawn small there, and a phone could not hold more)
+      const a = await loadBase('vrm'); say('Making a lighter copy for the games (and for phones)…');
+      const { shrinkVRM } = await import('../kit/character-vrm.js'), light = await shrinkVRM(a.original || a.bytes, 512);
+      rec = { kind: 'vrm', bytes: light.bytes, name: spec.name !== 'New character' ? spec.name : (ch.licence?.name || 'My VRM'), height: spec.body.height,
+        shrunk: light.shrunk, before: light.before, after: light.after };
+    }
     else rec = { kind: 'glb', bytes: await ch.exportGLB(), name: spec.name, height: 1 };
     const ok = await keepPlayer(rec);
-    say(ok ? `“${rec.name}” is your character in the games now (Clown Run).` : `“${rec.name}” is yours in the games for this visit (this browser keeps no files).`);
+    const mb = (n) => (n / 1048576).toFixed(1) + ' MB', lighter = rec.shrunk ? ` A lighter copy went (${rec.shrunk} pictures made smaller: ${mb(rec.before)} → ${mb(rec.after)}); your file is unchanged.` : '';
+    say((ok ? `“${rec.name}” is your character in the games now (Clown Run).` : `“${rec.name}” is yours in the games for this visit (this browser keeps no files).`) + lighter);
   } catch (e) { say('It could not be made ready: ' + (e?.message || e)); }
   finally { $('play-as').disabled = false; showPlayAs(); }
 };
