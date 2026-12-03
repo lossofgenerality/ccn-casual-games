@@ -118,8 +118,9 @@ function newGame({ round = null, seed = null, size = null } = {}) {
   view.dist = 0; build(); hud(); placeCamera();
 }
 let running = false;
+let startedAt = 0;
 function begin() {
-  g.started = true; $('end').disabled = false; $('undo').disabled = false;
+  g.started = true; startedAt = performance.now(); $('end').disabled = false; $('undo').disabled = false;
   if (!running) { running = true; globalThis.__ccngRunning = (globalThis.__ccngRunning || 0) + 1; }   // work in progress (kit/update.js)
   try { dispatchEvent(new Event('ccng-run')); } catch {}                                            // full screen on a phone (kit/playmode.js)
 }
@@ -227,10 +228,12 @@ addEventListener('keydown', (e) => {
   const f = e.key.toUpperCase();
   if (T.FACES.includes(f)) { request(turnOf(f, e.shiftKey || g.anti)); e.preventDefault(); }
 });
-$('undo').addEventListener('click', () => { if (anim || queue.length) return; const last = g.moves[g.moves.length - 1]; if (last) request(T.inverse(last)); });
-$('go').addEventListener('click', () => newGame());
+// the tap that starts a game also brings full-screen play on a phone, which moves the buttons: that tap's click must not land on them
+const justStarted = () => performance.now() - startedAt < 500;
+$('undo').addEventListener('click', () => { if (justStarted()) return; if (anim || queue.length) return; const last = g.moves[g.moves.length - 1]; if (last) request(T.inverse(last)); });
+$('go').addEventListener('click', () => { if (!justStarted()) newGame(); });
 $('size').addEventListener('change', () => newGame());
-$('end').addEventListener('click', () => { if (g.started && !g.done) finish(); });
+$('end').addEventListener('click', () => { if (justStarted()) return; if (g.started && !g.done) finish(); });
 addEventListener('pagehide', stopRunning);
 
 footer(); offlineReady('../../'); soundSwitch();

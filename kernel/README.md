@@ -17,6 +17,11 @@
 3. **Run it in a separate `wolframscript`,** never in a shared kernel, as in `noor/ccn-casual-games/work/run-tests.txt`. Hikari reads the account and the cloud objects before and after each run (reading only) and stops if anything changed.
 4. **It prints only** an association of True or False, and counts. Last run 29 November 2026, 14:21 (build 2026.11.29-1430, with Clown Run, Fluid Maze and Kirakira Hop added): 73 checks, all true, and every recorded game of all 19 kinds agreeing with the JavaScript (Fluid Maze's 38 games in 16 seconds).
 
+## 2a. Waiting to be placed in the release cell (front end)
+
+1. `kernel/clownrun.wl` (Clown Run's `clownReplay`), as before.
+2. **`kernel/busylanes.wl`** (3 December 2026): Busy Lanes' `busyReplay` and its line in the table of games (at the end of the file). It agreed with the JavaScript on all 37 games of `tests/busylanes-records.json` (Wolfram 15.0, pure functions only, no cloud call); `tests/GamesKernelTests.nb` should then read those records too.
+
 ## 3. Two cautions learnt on 28 November 2026
 
 1. **14:33:** a faulty build check released the cell's statements from their hold, and the cell wrote six objects to `ccn2`.
