@@ -144,7 +144,7 @@ export function attachThreeRecorder({ canvas, renderAt = null, setSize = null, n
     saveBtn.hidden = false;
     saveBtn.textContent = `⤓ Save ${file.endsWith('.webm') ? 'WebM' : 'MP4'}`;
     try { save(blob, file); } catch (e) {}
-    setSay(`${text} If nothing appeared in your downloads, press ⤓ Save.`);
+    setSay(`${text} Not in your downloads? Press ⤓ Save.`);
     if (onFile) try { onFile({ file, bytes: blob.size, type: blob.type }); } catch (e) {}
   }
   saveBtn.onclick = () => { if (lastFile) { save(lastFile.blob, lastFile.file); if (onFile) try { onFile({ file: lastFile.file, bytes: lastFile.blob.size, type: lastFile.blob.type, again: true }); } catch (e) {} } };
@@ -179,7 +179,7 @@ export function attachThreeRecorder({ canvas, renderAt = null, setSize = null, n
     if (!blob.size) return setSay(waitingForFrames
       ? 'Nothing was recorded: nothing was drawn while recording (the scene did not move). Start the game or move the view, then record.'
       : `Nothing was recorded: this browser gave no video (${liveMime}). Try Make film, or another browser.`);
-    offer(blob, file, `Recorded ${file} (${(blob.size / 1e6).toFixed(1)} MB${liveWithSound ? ', with sound' : ''}).`);
+    offer(blob, file, `Saved ${file} (${(blob.size / 1e6).toFixed(1)} MB${liveWithSound ? ', with sound' : ''}).`);
   }
 
   function startRecording(attempt = 0) {
@@ -211,7 +211,7 @@ export function attachThreeRecorder({ canvas, renderAt = null, setSize = null, n
       const tick = () => { const s = Math.floor((performance.now() - recStart) / 1000); recTime.replaceChildren(el('span', { class: 'dot' }), ` ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); };
       tick(); timer = setInterval(tick, 500);
     }
-    recordingSay = `Recording (${liveExt.toUpperCase()}${liveWithSound ? ', with the scene\'s sound' : ', picture only'}). Press Stop${keyName ? `, or ${keyName.toUpperCase()},` : ''} to save.`;
+    recordingSay = `Recording ${liveExt.toUpperCase()}${liveWithSound ? ' with the scene\'s sound' : ', picture only'}. Stop${keyName ? ` or ${keyName.toUpperCase()}` : ''} saves it.`;
     setSay(recordingSay);
     // no data after 2.5 s: ask the recorder for what it holds (Chrome's MP4 with sound keeps everything until asked or
     // stopped); still nothing half a second later means this format is not working here (Firefox's MP4): switch.

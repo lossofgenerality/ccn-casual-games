@@ -75,6 +75,7 @@
 37. **Recording a game** (3 December 2026, the owner, 01:41): the CCN Three Recorder on every game drawn on a canvas (13 games and Learn's torus): a red ● beside "♪ Sound", or the key R, records the game as played, with its own sound (`soundStream()` in `kit/sound.js`) and never the microphone, into a video in the player's downloads, listed in the 🛡 Report; live only (`kit/recorder.js`, `kit/three-recorder/` from GitHub ccn-scene-recorder 1.0a6; `docs/api.md`, 9h2; `PLAYER-SAFETY.md`, 2, 4a).
 38. **Recording in Firefox** (3 December 2026, B32): recording a game before it starts no longer fails in Firefox; the recorder waits for the game to move (CCN Three Recorder 1.0a7).
 39. **The recorder over the picture** (3 December 2026, the owner, 02:33: "either making it floating or put it next to the graphics scene"): the ● and + float over the top-right corner of the game's picture and follow it, instead of sitting in the row at the top of the page.
+40. **A smaller recorder over the picture** (3 December 2026, the owner, 02:41: the opened panel "occludes quarter of the game scene"): + now opens a small strip below the ● (the status line and ⤓ Save; the ● stays Record and Stop), 6% of the picture on a computer, 13% on a phone, shown only when asked for; shorter messages (CCN Three Recorder 1.0a8).
 
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0
