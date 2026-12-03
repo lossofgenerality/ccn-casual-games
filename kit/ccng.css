@@ -92,20 +92,20 @@ html.ccng-play .ccng-play-exit { display: block; position: fixed; top: max(6px, 
 html.ccng-play .ccng-report { display: none; }
 .ccng-update-say { cursor: pointer; }
 
-/* The CCN Three Recorder in the games (kit/recorder.js): in the game's row of small controls, beside "♪ Sound", as ● and +; + opens
-   the panel below it. The recorder's own style is kit/three-recorder/ccn-three-recorder.css; this only places it. */
-.ccnsr.ccng-recorder.in-hud { position: relative; right: auto; bottom: auto; z-index: 30; width: auto; box-shadow: none; align-self: center; }
-.ccnsr.ccng-recorder.in-hud header { padding: 4px 6px; gap: 6px; }
-.ccnsr.ccng-recorder.in-hud header b { font-size: 12px; }
-.ccnsr.ccng-recorder.in-hud .mini { display: inline-block; }
-.ccnsr.ccng-recorder.in-hud:not(.min) header > .mini { display: none; }
-.ccnsr.ccng-recorder.in-hud .body { position: absolute; right: 0; top: calc(100% + 6px); width: min(300px, calc(100vw - 24px)); background: #17202B;
-  border: 1px solid #FA8F2B; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+/* The CCN Three Recorder in the games (kit/recorder.js): ● and + floating over the top-right corner of the game's picture (placed
+   there by kit/recorder.js); + opens the panel below it, or on a phone as a sheet along the bottom. The recorder's own style is
+   kit/three-recorder/ccn-three-recorder.css; this only places it and makes it light over the game. */
+.ccnsr.ccng-recorder.on-scene { position: fixed; right: auto; bottom: auto; z-index: 45; width: auto; background: rgba(23, 32, 43, .72);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .35); backdrop-filter: blur(3px); }
+.ccnsr.ccng-recorder.on-scene header { padding: 4px 5px; gap: 5px; }
+.ccnsr.ccng-recorder.on-scene header b { font-size: 12px; }
+.ccnsr.ccng-recorder.on-scene.min header b { display: none; }
+.ccnsr.ccng-recorder.on-scene .mini { display: inline-block; }
+.ccnsr.ccng-recorder.on-scene:not(.min) header > .mini { display: none; }
+.ccnsr.ccng-recorder.on-scene .body { position: absolute; right: 0; top: calc(100% + 6px); width: min(300px, calc(100vw - 24px)); background: #17202B;
+  border: 1px solid #FA8F2B; border-radius: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, .45); }
 @media (max-width: 640px) {
-  .ccnsr.ccng-recorder header b { display: none; }
   /* on a phone the open panel is a sheet along the bottom of the screen, clear of both edges */
-  .ccnsr.ccng-recorder.in-hud .body { position: fixed; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right));
+  .ccnsr.ccng-recorder.on-scene .body { position: fixed; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right));
     top: auto; bottom: max(12px, env(safe-area-inset-bottom)); width: auto; z-index: 60; }
 }
-html.ccng-play .ccnsr.ccng-recorder header b { display: none; }
-
