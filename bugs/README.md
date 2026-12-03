@@ -44,6 +44,7 @@
 | [B29](B29-my-character-runs-funny.md) | 30 November 2026, 05:20 | The player's character ran funny in Clown Run | fixed | this fix's commit |
 | [B30](B30-vrm-ornament-black.md) | 30 November 2026, 05:38 | A VRM's hair ornament still black in the game | fixed | this fix's commit |
 | [B31](B31-vrm-shrink-stalled.md) | 1 December 2026, 09:25 | Making a VRM's lighter copy stalled in the laboratory | fixed, before release | this release's commit |
+| [B32](B32-recorder-firefox-idle.md) | 3 December 2026, 02:17 | Recording a game in Firefox: "This browser gave no video in any format" | fixed | this fix's commit |
 
 ---
 By Dara O Shayda and Hikari Noor Hoshino (星野ヌール)

@@ -164,6 +164,9 @@ export function attachThreeRecorder({ canvas, renderAt = null, setSize = null, n
   function liveType() { return liveCandidates()[0] || null; }
 
   let stopping = false, stopGuard = 0, liveStream = null, liveMime = '', liveExt = '', liveTry = 0, healthCheck = 0, liveBytes = 0;
+  let waitingForFrames = false, recordingSay = '';
+  /** Asks the canvas for a frame now (a canvas gives frames only when drawn; a game waiting to start draws nothing). */
+  const askFrame = () => { try { const v = liveStream && liveStream.getVideoTracks()[0]; if (v && typeof v.requestFrame === 'function') v.requestFrame(); } catch (e) {} };
 
   function finishRecording() {
     if (!recorder) return;
@@ -173,7 +176,9 @@ export function attachThreeRecorder({ canvas, renderAt = null, setSize = null, n
     if (liveStream) for (const t of liveStream.getTracks()) t.stop();
     recorder = null; stopping = false; liveStream = null;
     recBtn.textContent = '● Record'; recBtn.disabled = false; recTime.hidden = true; filmBtn.disabled = !renderAt;
-    if (!blob.size) return setSay(`Nothing was recorded: this browser gave no video (${liveMime}). Try Make film, or another browser.`);
+    if (!blob.size) return setSay(waitingForFrames
+      ? 'Nothing was recorded: nothing was drawn while recording (the scene did not move). Start the game or move the view, then record.'
+      : `Nothing was recorded: this browser gave no video (${liveMime}). Try Make film, or another browser.`);
     offer(blob, file, `Recorded ${file} (${(blob.size / 1e6).toFixed(1)} MB${liveWithSound ? ', with sound' : ''}).`);
   }
 
@@ -187,13 +192,17 @@ export function attachThreeRecorder({ canvas, renderAt = null, setSize = null, n
     liveStream = canvas.captureStream(Number(fps.value));
     const st = sound(); liveWithSound = !!st;
     if (st) for (const t of st.getAudioTracks()) liveStream.addTrack(t.clone()); // a clone, so that stopping it leaves the page's sound playing
-    chunks = []; liveBytes = 0;
+    chunks = []; liveBytes = 0; waitingForFrames = false;
     try { recorder = new MediaRecorder(liveStream, { mimeType: liveMime, videoBitsPerSecond: 8e6 }); }
     catch (e) { for (const t of liveStream.getTracks()) t.stop(); recorder = null; return startRecording(attempt + 1); }
-    recorder.ondataavailable = (e) => { if (e.data && e.data.size) { chunks.push(e.data); liveBytes += e.data.size; } };
+    recorder.ondataavailable = (e) => {
+      if (!e.data || !e.data.size) return;
+      chunks.push(e.data); liveBytes += e.data.size;
+      if (waitingForFrames) { waitingForFrames = false; setSay(recordingSay); }   // the scene moved: the recording has begun
+    };
     recorder.onstop = () => setTimeout(finishRecording, 0); // let a last dataavailable arrive first
     recorder.onerror = (e) => { setSay(`The recording stopped with an error: ${(e.error && e.error.message) || e.type}`); finishRecording(); };
-    try { recorder.start(1000); }
+    try { recorder.start(1000); askFrame(); }
     catch (e) { for (const t of liveStream.getTracks()) t.stop(); recorder = null; return startRecording(attempt + 1); }
     if (attempt === 0) {
       recStart = performance.now();
@@ -202,23 +211,34 @@ export function attachThreeRecorder({ canvas, renderAt = null, setSize = null, n
       const tick = () => { const s = Math.floor((performance.now() - recStart) / 1000); recTime.replaceChildren(el('span', { class: 'dot' }), ` ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); };
       tick(); timer = setInterval(tick, 500);
     }
-    setSay(`Recording (${liveExt.toUpperCase()}${liveWithSound ? ', with the scene\'s sound' : ', picture only'}). Press Stop${keyName ? `, or ${keyName.toUpperCase()},` : ''} to save.`);
+    recordingSay = `Recording (${liveExt.toUpperCase()}${liveWithSound ? ', with the scene\'s sound' : ', picture only'}). Press Stop${keyName ? `, or ${keyName.toUpperCase()},` : ''} to save.`;
+    setSay(recordingSay);
     // no data after 2.5 s: ask the recorder for what it holds (Chrome's MP4 with sound keeps everything until asked or
     // stopped); still nothing half a second later means this format is not working here (Firefox's MP4): switch.
     clearTimeout(healthCheck);
     healthCheck = setTimeout(() => {
       if (!recorder || stopping || liveBytes > 0) return;
+      askFrame();
       try { recorder.requestData(); } catch (e) {}
       healthCheck = setTimeout(() => {
         if (!recorder || stopping || liveBytes > 0) return;
+        const cands = liveCandidates();
+        const next = cands.findIndex(([, ext], i) => i > attempt && ext !== liveExt); // the other container, not another variant of this one
+        // Nothing else to try, or already switched once: the format is not at fault but the canvas, which is not being drawn
+        // (a game waiting to start). Firefox writes nothing until a first frame comes; keep recording and wait for the scene to move.
+        if (next < 0 || attempt > 0) {
+          waitingForFrames = true;
+          setSay('Recording, but nothing has been drawn yet: the recording begins when the scene moves (start the game, or turn the view).');
+          const nudge = () => { if (!recorder || liveBytes > 0) return; askFrame(); try { recorder.requestData(); } catch (e) {} healthCheck = setTimeout(nudge, 1000); };
+          healthCheck = setTimeout(nudge, 1000);
+          return;
+        }
         const r = recorder; r.ondataavailable = null; r.onstop = null; r.onerror = null;
         try { r.stop(); } catch (e) {}
         for (const t of liveStream.getTracks()) t.stop();
         recorder = null;
         setSay(`No video came in ${liveExt.toUpperCase()} (${liveMime}); trying the next format…`);
-        const cands = liveCandidates();
-        const next = cands.findIndex(([, ext], i) => i > attempt && ext !== liveExt); // the other container, not another variant of this one
-        startRecording(next > attempt ? next : cands.length);
+        startRecording(next);
         if (!recorder) { clearInterval(timer); recBtn.textContent = '● Record'; recTime.hidden = true; filmBtn.disabled = !renderAt; }
       }, 600);
     }, 2500);

@@ -423,6 +423,7 @@ Added 3 December 2026 (the owner, 01:41: "now we like to add this Three Recorder
 4. **Nothing else changes:** recording reads the canvas and the sound; it does not touch the rules, the clock, the records or the kernel. `kit/update.js`'s `busy()` waits for a recording to end. Each file saved is noted in the 🛡 Report (`noteSaved(file, bytes)` in `kit/session-audit.js`, "downloads (a recording the player made)").
 5. **The recorder itself:** `kit/three-recorder/` holds `ccn-three-recorder.js` and `.css` copied unchanged from GitHub ccn-scene-recorder (CCN Three Recorder 1.0a6; change them there, then copy). Its manual, one page per call: https://lossofgenerality.github.io/ccn-scene-recorder/docs/man/html/
 6. **Tested** (3 December 2026, headless Chrome, under each page's own security policy): recordings on all 14 pages with a canvas (13 games and Learn's torus), each with H.264 video and the game's sound (Opus), and each listed in the 🛡 Report; the player-safety audit passed.
+7. **Started before the game moves** (B32, 3 December 2026): a game waiting to start draws nothing, so its canvas gives no frames, and Firefox writes nothing until the first. The recorder then keeps recording and says "Recording, but nothing has been drawn yet: the recording begins when the scene moves"; once the game starts, it records.
 
 ## 9i. `kit/ragdoll.js`: a ragdoll for a humanoid
 
