@@ -34,7 +34,9 @@ export async function installRecorder() {
   const { attachThreeRecorder } = await import('./three-recorder/ccn-three-recorder.js');
   const recorder = attachThreeRecorder({
     canvas, name: `ccng-${gameName()}`, audio: soundStream, parent: document.body,
-    style: false, films: false, folded: true, key: 'r',
+    style: false, films: false, folded: true,
+    // the key R, unless the page uses it (Twist Cube turns its right face with R): <body data-recorder-key="none">
+    key: document.body.dataset.recorderKey === 'none' ? null : 'r',
     onFile: ({ file, bytes }) => noteSaved(file, bytes),   // the 🛡 Report lists every recording saved (kit/session-audit.js)
   });
   recorder.panel.classList.add('ccng-recorder', 'on-scene');
