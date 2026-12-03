@@ -38,6 +38,8 @@ Storage.prototype.removeItem = function (k) {
 };
 /** Called by kit/queue.js when a finished game is kept in IndexedDB. */
 export function noteKept(what, bytes) { note('writes', { where: 'IndexedDB (ccng / records)', key: what, bytes }); }
+/** Called by kit/recorder.js when the player saves a recording of a game: a file in the device's downloads, made by the player's click. */
+export function noteSaved(file, bytes) { note('writes', { where: 'downloads (a recording the player made)', key: file, bytes }); }
 
 // ---- the network: the CCN Cloud's calls (from kit/kernel.js), and every file the pages received (the browser's own timing list)
 /** Called by kit/kernel.js for every call to the CCN Cloud. */

@@ -4,6 +4,7 @@ import { installSessionReport } from './session-audit.js';   // first: it notes 
 import { installUpdate, buildDate } from './update.js';
 import { installPlayMode } from './playmode.js';
 import { installCommonKeys } from './controls.js';
+import { installRecorder } from './recorder.js';
 import { RELEASE, APP_BUILD } from './version.js';
 import { cloudConnected } from './kernel.js';
 import { flush } from './queue.js';
@@ -31,6 +32,7 @@ export function footer(root) {
   installUpdate();   // the Update button, in the header of every page (kit/update.js)
   installPlayMode(); // full-screen play, on every game page (kit/playmode.js)
   installCommonKeys(); // P pauses and goes on, in every game (kit/controls.js)
+  installRecorder();   // the CCN Three Recorder, on every game drawn on a canvas (kit/recorder.js)
   installSessionReport(); // 🛡 Report: this session's security report, in the header (kit/session-audit.js)
 }
 

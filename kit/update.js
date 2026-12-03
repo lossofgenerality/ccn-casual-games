@@ -27,8 +27,8 @@ if (/[?&]reinstall=/.test(location.search)) {
   history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
 }
 
-/** Work in progress: a game's clock running (kit/k3d.js TickClock) or games being sent (kit/queue.js flush). */
-export const busy = () => (globalThis.__ccngRunning || 0) > 0 || (globalThis.__ccngSending || 0) > 0;
+/** Work in progress: a game's clock running (kit/k3d.js TickClock), games being sent (kit/queue.js flush), or a recording (kit/recorder.js). */
+export const busy = () => (globalThis.__ccngRunning || 0) > 0 || (globalThis.__ccngSending || 0) > 0 || !!globalThis.ccngRecorder?.busy?.();
 
 /** "29 November 2026, 14:30 UTC" from a build stamp "2026.11.29-1430". */
 export function buildDate(build = APP_BUILD) {
@@ -59,7 +59,7 @@ function say(text, keep = false, ms = SAY_MS) {
 /** Reinstalls the app inside itself (2 to 4 above). */
 export async function reinstall() {
   if (location.protocol === 'file:') return say("Updating needs the app's web address.");
-  if (busy()) return say('A game is running or games are being sent: pause or finish first, then update.');
+  if (busy()) return say('A game is running, games are being sent or a recording is running: pause or finish first, then update.');
   say('Updating…', true);
   try { const r = await fetch(location.pathname + '?ccng-net=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error(String(r.status)); }
   catch { return say('No connection: the app was not changed. Try again online.'); }

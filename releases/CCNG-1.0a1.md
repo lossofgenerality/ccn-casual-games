@@ -72,6 +72,7 @@
 34. **A VRM's own face** (1 December 2026, build 2026.12.01-0911): it blinks by itself; the Humanoid Laboratory chooses its expression; in Clown Run it winces when struck, looks dazed while dizzy, smiles when the round is won (`makeFace` in `kit/character-vrm.js`).
 35. **A VRM's hair and clothes sway in the games** (1 December 2026): its spring bones sized with the figure (stiffness, gravity and radii were in metres, so at a quarter of its size they swung four times too hard) and reckoned in the runner's own space, so being carried round the donut no longer flings them (`scaleVRM`, `swayWith` in `kit/character-vrm.js`).
 36. **VRMs on phones** (1 December 2026): the games get a lighter copy of a VRM, its pictures at most 512 pixels (the owner's 48 MB character: about 970 MB of graphics memory once drawn, the copy about 140 MB), made in a worker off the page (B31); on a phone the laboratory shows such a copy too. The person's own file is unchanged.
+37. **Recording a game** (3 December 2026, the owner, 01:41): the CCN Three Recorder on every game drawn on a canvas (13 games and Learn's torus): a red ● beside "♪ Sound", or the key R, records the game as played, with its own sound (`soundStream()` in `kit/sound.js`) and never the microphone, into a video in the player's downloads, listed in the 🛡 Report; live only (`kit/recorder.js`, `kit/three-recorder/` from GitHub ccn-scene-recorder 1.0a6; `docs/api.md`, 9h2; `PLAYER-SAFETY.md`, 2, 4a).
 
 ---
 © Computational Classnotes · CC BY-NC-SA 4.0

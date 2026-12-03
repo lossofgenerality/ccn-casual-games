@@ -124,6 +124,19 @@ export function engineSound() {
 
 export const soundOn = () => on;
 
+let recordDest = null;
+/**
+ * The game's own sound as a MediaStream, for the CCN Three Recorder (kit/recorder.js): the master gain is also sent, digitally,
+ * to a MediaStreamDestination, so a recording carries exactly what the player hears, never the microphone. null while the
+ * sound is switched off (the recording is then picture only) or where the browser has no Web Audio.
+ */
+export function soundStream() {
+  if (!on) return null;
+  const c = audio(); if (!c || typeof c.createMediaStreamDestination !== 'function') return null;
+  if (!recordDest) { recordDest = c.createMediaStreamDestination(); master.connect(recordDest); }
+  return recordDest.stream;
+}
+
 /** Puts the "♪ Sound" switch into the page: into the game's score row if there is one, else after the title. */
 export function soundSwitch() {
   const b = document.createElement('button');

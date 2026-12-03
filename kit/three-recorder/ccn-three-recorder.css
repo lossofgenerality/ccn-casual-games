@@ -1,0 +1,26 @@
+/* CCN Three Recorder · the panel's style, for pages whose security policy refuses inline styles (attachThreeRecorder({ style: false })).
+   Made from RECORDER_CSS in ccn-three-recorder.js; keep the two the same. © Computational Classnotes · CC BY-NC-SA 4.0 */
+.ccnsr{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:9999;
+  width:min(300px,calc(100vw - 24px));background:#17202B;color:#F2F4F7;border:1px solid #FA8F2B;border-radius:12px;
+  font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+.ccnsr header{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #2c394b;cursor:default}
+.ccnsr header b{flex:1;font-weight:700} .ccnsr header b span{color:#FFB26B}
+.ccnsr button{font:inherit;color:#17202B;background:#FA8F2B;border:0;border-radius:8px;padding:7px 10px;font-weight:700;cursor:pointer}
+.ccnsr button.ghost{background:transparent;color:#F2F4F7;border:1px solid #3a4a60;padding:2px 8px}
+.ccnsr button:disabled{opacity:.45;cursor:default}
+.ccnsr .body{padding:10px;display:grid;gap:8px}
+.ccnsr .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ccnsr label{display:flex;gap:4px;align-items:center}
+.ccnsr input,.ccnsr select{font:inherit;background:#0f1722;color:#F2F4F7;border:1px solid #3a4a60;border-radius:6px;padding:3px 5px}
+.ccnsr input[type=number]{width:4.2em}
+.ccnsr .rec{background:#ff3b30;color:#fff}
+.ccnsr .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff3b30;animation:ccnsrblink 1s steps(2) infinite}
+@keyframes ccnsrblink{50%{opacity:.2}}
+.ccnsr progress{width:100%;height:8px;accent-color:#FA8F2B}
+.ccnsr .say{color:#c9d2e3;min-height:1.4em;word-break:break-word}
+.ccnsr.min .body{display:none}
+.ccnsr .mini{display:none;padding:3px 9px;background:#ff3b30;color:#fff}
+.ccnsr.min .mini{display:inline-block}
+.ccnsr.min{width:auto}
+.ccnsr.min header{border-bottom:0}
+.ccnsr [hidden]{display:none!important}

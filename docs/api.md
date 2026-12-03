@@ -1,6 +1,6 @@
 # CCN Casual Games: reference of every call
 
-*CCNG 1.0a1 · updated 29 November 2026, 15:20 (Europe/Dublin); 9f, 6a at 15:15; 9g at 17:20; 9h at 17:55; 9i at 19:45. Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
+*CCNG 1.0a1 · updated 29 November 2026, 15:20 (Europe/Dublin); 9f, 6a at 15:15; 9g at 17:20; 9h at 17:55; 9i at 19:45; 9h2 and soundStream on 3 December 2026, 02:00. Hikari Noor Hoshino (星野ヌール), AI System Programming Laboratory.*
 
 ## 1. How to read this
 
@@ -369,6 +369,7 @@ Every sound is made in code with the browser's Web Audio: there are no sound fil
 | `loop(kind)` | A continuous sound, `'roll'` (a rolling marble) or `'wind'`. Returns `{ set(level), stop() }`; `level` 0 to 1 sets its loudness and pitch. |
 | `engineSound()` | An engine: two sawtooth voices an octave apart through a soft low-pass, quiet. Returns `{ set(revs, load), stop() }`; `revs` 0 to 1 sets the pitch (38 to 158 Hz), `load` 0 to 1 (the throttle) opens the filter. Crumple Crossing's engine since 29 November 2026 (the `'roll'` hiss it had was no good). |
 | `soundOn()` | Whether sound is on. |
+| `soundStream()` | The game's sound as a `MediaStream`, for recording (3 December 2026): the master gain also goes, digitally, to a `MediaStreamDestination` (made on the first call), so a recording carries exactly what the player hears and never the microphone. `null` while the switch is off or without Web Audio. Used by `kit/recorder.js`. |
 | `soundSwitch()` | Adds the "♪ Sound on/off" button to the game's score row (`.hud`), or to the page. The choice is kept on the device (`localStorage` key `ccng.sound`). |
 
 ## 9d4h. `games/clownrun/clownrun-rules.js`: the rules of Clown Run
@@ -411,6 +412,17 @@ Where each game plays them: Ring Tower (fire, hit, break, crash, win); Sky Stack
 
 1. **`installCommonKeys()`** (called by `footer()`): P, in the capture phase, presses the play card's Pause button, or its Go on, Resume or Run button when paused, and stops the key there; it never presses Start or Run again.
 2. **`actionGestures(el, onAction)`**: on the element (in the capture phase), a quick tap (`QUICK` 260 ms, `SLOP` 10 px) of the right button, the right button pressed and let go while the left is held (it comes as a `pointermove` with `button` 2), a side button (3, 4; their `mouseup` and `auxclick` defaults prevented, so the browser does not go back), or a second touch pointer, each call `onAction()`. It returns `isActionPointer(id)`. Clown Run's jump uses it; its camera keeps the drags.
+
+## 9h2. `kit/recorder.js`: recording a game (CCN Three Recorder)
+
+Added 3 December 2026 (the owner, 01:41: "now we like to add this Three Recorder to CCN games").
+
+1. **`installRecorder()`** (called by `footer()`, so on every page; returns the recorder's controls, or `null`): finds the game's canvas (the first of `canvas#scene`, `canvas#board`, `canvas#torus3d`; none on Sudoku, Nonograms, Mines, Doubles, Hanoi, Tangram, which are drawn in HTML) and, where the browser can record a canvas (`captureStream`), links `kit/three-recorder/ccn-three-recorder.css` and attaches the CCN Three Recorder with `attachThreeRecorder({ canvas, name: 'ccng-<game>', audio: soundStream, parent: .hud or body, style: false, films: false, folded: true, key: 'r', onFile })`. The controls are also `window.ccngRecorder`.
+2. **What the player sees:** a red ● (and +) in the game's row of small controls, beside "♪ Sound" (`.ccnsr.ccng-recorder.in-hud` in `kit/ccng.css`); ● starts, ■ 0:12 stops and saves `ccng-<game>-YYYY-MM-DD-HHMMSS.mp4` (Chrome, Edge, Safari) or `.webm` (Firefox) to the downloads; + opens the panel (on a phone, a sheet along the bottom) with Record, ⤓ Save again and the status line. The key **R** starts and stops (not in fields; Tangram's R, which turns a piece, is on a page without a canvas, so no recorder there).
+3. **Live only:** the games are played, not drawn from time alone, so the recorder's exact films (`renderAt`) are off (`films: false`).
+4. **Nothing else changes:** recording reads the canvas and the sound; it does not touch the rules, the clock, the records or the kernel. `kit/update.js`'s `busy()` waits for a recording to end. Each file saved is noted in the 🛡 Report (`noteSaved(file, bytes)` in `kit/session-audit.js`, "downloads (a recording the player made)").
+5. **The recorder itself:** `kit/three-recorder/` holds `ccn-three-recorder.js` and `.css` copied unchanged from GitHub ccn-scene-recorder (CCN Three Recorder 1.0a6; change them there, then copy). Its manual, one page per call: https://lossofgenerality.github.io/ccn-scene-recorder/docs/man/html/
+6. **Tested** (3 December 2026, headless Chrome, under each page's own security policy): recordings on all 14 pages with a canvas (13 games and Learn's torus), each with H.264 video and the game's sound (Opus), and each listed in the 🛡 Report; the player-safety audit passed.
 
 ## 9i. `kit/ragdoll.js`: a ragdoll for a humanoid
 
