@@ -343,6 +343,34 @@ async function setUpRunner() {
   };
   if (sel.value === 'mine') { myRunner = await loadMyRunner(); if (myRunner) putRunner(myRunner); else { sel.value = 'clown'; if (clownHolder) putRunner(clownHolder); } }
 }
+// ---------- Donut Forest: a scene of trees and bushes round the donut's waist (drawing only; the rules are the same) ----------
+// The forest is CCN's own, grown in Blender by Free Form Accretions from the notebook forms/donut_forest.ff of GitHub ccn-blender-lab
+// (a torus of the same radii as this donut, 3 and 1.25, its own shape not drawn), and kept here as donut-forest.glb. Its foliage is
+// drawn in three flat tones, as leaves are painted in hand-drawn animation. It is loaded only when the scene is first chosen.
+const SCENERY_KEY = 'ccng.clownrun.scenery';
+let forest = null, forestLoading = false;
+function toonRamp() {
+  const t = new THREE.DataTexture(new Uint8Array([80, 80, 80, 255, 160, 160, 160, 255, 225, 225, 225, 255]), 3, 1, THREE.RGBAFormat);
+  t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
+}
+function showScenery(which) {
+  try { localStorage.setItem(SCENERY_KEY, which); } catch { /* not kept */ }
+  if (which === 'forest' && !forest && !forestLoading) {
+    forestLoading = true;
+    new GLTFLoader().load('./donut-forest.glb', (gltf) => {
+      const ramp = toonRamp(); forest = gltf.scene;
+      forest.traverse((o) => { if (o.isMesh) o.material = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp }); });
+      forest.visible = $('scenery').value === 'forest'; world.add(forest); forestLoading = false;
+    }, undefined, () => { forestLoading = false; $('scenery').value = 'donut'; });
+  }
+  if (forest) forest.visible = which === 'forest';
+}
+function setUpScenery() {
+  const sel = $('scenery');
+  try { sel.value = localStorage.getItem(SCENERY_KEY) === 'forest' ? 'forest' : 'donut'; } catch { sel.value = 'donut'; }
+  sel.addEventListener('change', () => { showScenery(sel.value); sel.blur(); });
+  showScenery(sel.value);
+}
 /** Plays one of his clips, fading from the last one. */
 function clownAct(name, fade = 0.25) {
   const u = clown.userData; if (!u.model || u.now === name || !u.acts[name]) return;
@@ -358,7 +386,7 @@ if (st.ok) {
   c.fillStyle = grad; c.fillRect(0, 0, 2, 256);
   st.scene.background = new THREE.CanvasTexture(sky); st.scene.fog = new THREE.Fog(0xb8d2ff, 9, 26);
   st.scene.add(world, decor, stars);
-  buildDonut(); buildDecor(); clown = buildClown(); world.add(clown); loadHumanClown(); setUpRunner();
+  buildDonut(); buildDecor(); clown = buildClown(); world.add(clown); loadHumanClown(); setUpRunner(); setUpScenery();
   for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.018), new THREE.MeshBasicMaterial({ color: 0xffe14d })); stars.add(s); }
   stars.visible = false;
   const sg = new THREE.CircleGeometry(0.1, 32); sg.rotateX(-Math.PI / 2);
